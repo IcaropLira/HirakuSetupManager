@@ -226,12 +226,12 @@ fn vim_alias_check(home: Option<&Path>) -> Option<HealthItem> {
     let nvim = !hits.is_empty() || what.contains("nvim");
     let where_ = hits.iter().map(|h| format!("{}:{} ({})", h.file.display(), h.line, h.text)).collect::<Vec<_>>().join("; ");
     let detail = if !hits.is_empty() {
-        format!("Achei em {where_}. Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. O Reparar comenta essa linha (com backup do arquivo); abra um terminal novo depois.")
+        format!("Achei em {where_}. Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. O sync comenta essa linha sozinho (com backup do arquivo), e o Reparar também; abra um terminal novo depois.")
     } else {
         format!("No terminal, `vim` roda: {what}. {}Não achei a linha nos arquivos de sempre (~/.bashrc, ~/.zshrc...): procure por \"alias vim\" e apague, depois abra um terminal novo.",
             if nvim { "Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. " } else { "" })
     };
-    let mut it = item(if nvim { "error" } else { "warn" }, if nvim { "vim é um apelido do nvim" } else { "vim é um apelido no seu shell" }, detail);
+    let mut it = item(if nvim { "error" } else { "warn" }, if nvim { "vim e nvim trocados por um apelido" } else { "vim é um apelido no seu shell" }, detail);
     it.fixable = !hits.is_empty();
     Some(it)
 }
@@ -282,7 +282,10 @@ fn nvim_checks(path: &str) -> Vec<HealthItem> {
             let first = v.lines().next().unwrap_or("").to_string();
             let minor = first.strip_prefix("NVIM v").and_then(|r| r.split('.').nth(1)).and_then(|m| m.parse::<u32>().ok());
             let major = first.strip_prefix("NVIM v").and_then(|r| r.split('.').next()).and_then(|m| m.parse::<u32>().ok());
-            if matches!((major, minor), (Some(0), Some(m)) if m < 10) {
+            if !first.starts_with("NVIM") {
+                let canon = std::fs::canonicalize(&found).unwrap_or_else(|_| found.clone());
+                out.push(item("error", "O comando nvim não abre o Neovim", format!("{} leva a {} ({first}). Desfaça o link e rode o sync: o hiraku instala o Neovim em ~/.local/bin/nvim.", found.display(), canon.display())));
+            } else if matches!((major, minor), (Some(0), Some(m)) if m < 10) {
                 out.push(item("error", "Neovim antigo", format!("{first} em {}: a configuração precisa do 0.10 ou mais novo. O {} na frente do PATH é o antigo.", found.display(), found.display())));
             } else {
                 out.push(item("ok", "Neovim", format!("{first} ({})", found.display())));
