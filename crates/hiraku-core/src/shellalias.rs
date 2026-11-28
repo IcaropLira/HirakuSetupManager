@@ -65,6 +65,79 @@ pub fn is_vim_to_nvim(line: &str) -> bool {
     f.starts_with("vim()") || f.starts_with("vim ()") || f.starts_with("vim {")
 }
 
+/// Pergunta ao próprio shell: abre o bash/zsh do usuário rastreando a inicialização
+/// (`set -x`) e pega a linha que cria o apelido, venha de que arquivo vier (um
+/// arquivo incluído por outro, /etc/profile.d...).
+pub fn trace(home: &Path) -> Vec<AliasHit> {
+    let shell = std::env::var("SHELL").unwrap_or_default();
+    let zsh = shell.ends_with("zsh");
+    let (prog, args): (&str, Vec<&str>) = if zsh {
+        ("zsh", vec!["-f", "-ic", "PS4='+@@%x:%I@@ '; setopt xtrace; for f in /etc/zshrc /etc/zsh/zshrc \"$HOME/.zshrc\"; do [ -f \"$f\" ] && source \"$f\"; done; :"])
+    } else {
+        ("bash", vec!["--norc", "--noprofile", "-ic", "PS4='+@@${BASH_SOURCE}:${LINENO}@@ '; set -x; [ -f \"$HOME/.bashrc\" ] && . \"$HOME/.bashrc\"; :"])
+    };
+    let out = std::process::Command::new(prog)
+        .args(&args)
+        .env("HOME", home)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .and_then(|child| wait_timeout(child, std::time::Duration::from_secs(6)));
+    let Ok(text) = out else { return Vec::new() };
+    let mut hits = Vec::new();
+    for l in text.lines() {
+        let Some(at) = l.find("@@") else { continue };
+        let rest = &l[at + 2..];
+        let Some(end) = rest.find("@@") else { continue };
+        let (loc, cmd) = (&rest[..end], rest[end + 2..].trim());
+        // o xtrace mostra `alias vim=nvim` ou `alias 'vim=nvim -p'`
+        let unq = cmd.replace('\'', "").replace('"', "");
+        if !(unq.starts_with("alias ") && unq["alias ".len()..].split_whitespace().any(|a| a.starts_with("vim=") && a.contains("nvim"))) {
+            continue;
+        }
+        let Some((file, line)) = loc.rsplit_once(':') else { continue };
+        let (Ok(line), false) = (line.parse::<usize>(), file.is_empty()) else { continue };
+        let text = fs::read_to_string(file).ok().and_then(|t| t.lines().nth(line.saturating_sub(1)).map(|s| s.trim().to_string())).unwrap_or_else(|| cmd.to_string());
+        hits.push(AliasHit { file: PathBuf::from(file), line, text });
+    }
+    hits
+}
+
+fn wait_timeout(mut child: std::process::Child, limit: std::time::Duration) -> std::io::Result<String> {
+    use std::io::Read;
+    let start = std::time::Instant::now();
+    let mut err = child.stderr.take().expect("stderr");
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = err.read_to_end(&mut buf);
+        String::from_utf8_lossy(&buf).to_string()
+    });
+    loop {
+        if child.try_wait()?.is_some() {
+            break;
+        }
+        if start.elapsed() > limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    Ok(reader.join().unwrap_or_default())
+}
+
+/// Tudo que achei: nos arquivos de sempre e no rastreio do shell (sem repetir).
+pub fn find(home: &Path) -> Vec<AliasHit> {
+    let mut all = scan(home);
+    for h in trace(home) {
+        if !all.iter().any(|a| a.file == h.file && a.line == h.line) {
+            all.push(h);
+        }
+    }
+    all
+}
+
 pub fn scan(home: &Path) -> Vec<AliasHit> {
     let mut out = Vec::new();
     for file in candidates(home) {
@@ -82,10 +155,18 @@ pub fn scan(home: &Path) -> Vec<AliasHit> {
 /// que foi feito, para o log.
 pub fn disable(home: &Path) -> Vec<String> {
     let mut done = Vec::new();
-    let hits = scan(home);
+    let hits = find(home);
     let mut files: Vec<&PathBuf> = hits.iter().map(|h| &h.file).collect();
+    files.sort();
     files.dedup();
+    let mut outside = false;
     for file in files {
+        // arquivo do sistema (/etc/...): não mexo; vale a trava no fim do rc do usuário
+        if !file.starts_with(home) {
+            outside = true;
+            continue;
+        }
+        let lines: Vec<usize> = hits.iter().filter(|h| &h.file == file).map(|h| h.line).collect();
         let Ok(text) = fs::read_to_string(file) else { continue };
         let stamp = crate::lockfile::now_secs();
         let backup = PathBuf::from(format!("{}.hiraku-{stamp}", file.display()));
@@ -94,12 +175,12 @@ pub fn disable(home: &Path) -> Vec<String> {
             continue;
         }
         let mut out = String::with_capacity(text.len() + 128);
-        for line in text.split_inclusive('\n') {
+        for (n, line) in text.split_inclusive('\n').enumerate() {
             let (body, nl) = match line.strip_suffix('\n') {
                 Some(b) => (b, "\n"),
                 None => (line, ""),
             };
-            if is_vim_to_nvim(body) {
+            if is_vim_to_nvim(body) || (lines.contains(&(n + 1)) && !body.trim_start().starts_with('#')) {
                 let indent: String = body.chars().take_while(|c| c.is_whitespace()).collect();
                 out.push_str(&format!("{indent}{MARK}{}{nl}", body.trim()));
                 done.push(format!("{}: desativei `{}` (backup em {})", file.display(), body.trim(), backup.display()));
@@ -111,8 +192,24 @@ pub fn disable(home: &Path) -> Vec<String> {
             done.push(format!("não consegui gravar {}: {e}", file.display()));
         }
     }
+    // Sobrou apelido (arquivo do sistema, ou criado de um jeito que não dá para
+    // comentar): uma trava no fim do rc do usuário desfaz o apelido depois de tudo.
+    if outside || !trace(home).is_empty() {
+        let zsh = std::env::var("SHELL").unwrap_or_default().ends_with("zsh");
+        let rc = home.join(if zsh { ".zshrc" } else { ".bashrc" });
+        let text = fs::read_to_string(&rc).unwrap_or_default();
+        if !text.contains(GUARD) {
+            let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
+            match fs::write(&rc, format!("{text}{sep}{GUARD}\n")) {
+                Ok(()) => done.push(format!("{}: o apelido vem de um arquivo do sistema; adicionei no fim `unalias vim`", rc.display())),
+                Err(e) => done.push(format!("não consegui gravar {}: {e}", rc.display())),
+            }
+        }
+    }
     done
 }
+
+const GUARD: &str = "unalias vim 2>/dev/null  # [hiraku] o módulo Vim está habilitado: `vim` é o Vim, não o Neovim";
 
 #[cfg(test)]
 mod tests {
@@ -134,6 +231,26 @@ mod tests {
         for no in ["# alias vim=nvim", "alias vi=nvim", "alias v=nvim", "alias vimdiff='nvim -d'", "alias vim=vim", "export EDITOR=nvim"] {
             assert!(!is_vim_to_nvim(no), "{no}");
         }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn trace_finds_aliases_in_sourced_files() {
+        if std::process::Command::new("bash").arg("--version").output().is_err() {
+            return;
+        }
+        std::env::set_var("SHELL", "/bin/bash");
+        let home = tempfile::tempdir().unwrap();
+        fs::create_dir_all(home.path().join(".config/x")).unwrap();
+        fs::write(home.path().join(".bashrc"), "[ -f ~/.config/x/a.sh ] && . ~/.config/x/a.sh\nalias ll='ls -l'\n").unwrap();
+        fs::write(home.path().join(".config/x/a.sh"), "export Z=1\nalias vim='nvim'\n").unwrap();
+        let hits = trace(home.path());
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert!(hits[0].file.ends_with(".config/x/a.sh"));
+        assert_eq!(hits[0].line, 2);
+        disable(home.path());
+        assert!(trace(home.path()).is_empty());
+        assert!(fs::read_to_string(home.path().join(".config/x/a.sh")).unwrap().contains("# [hiraku] desativado"));
     }
 
     #[test]

@@ -3,14 +3,17 @@ id = "kitty"
 name = "kitty"
 description = "Terminal com aceleração de GPU, com paleta e transparência configuráveis"
 platforms = ["linux", "macos"]
-requires = ["font-jetbrains-mono"]
+requires = ["font-jetbrains-mono", "font-fira-code", "font-caskaydia-cove"]
 
-# Aparência (equivale ao seletor interativo do install.sh): hiraku set kitty palette=nord opacity=90 blur=12
+# Opções do terminal, por área (Cores e fundo, Fonte, Janela, Cursor, Abas).
+# Vão para files/hiraku.conf (incluído por último no kitty.conf): hiraku set kitty font_size=130
 [options.palette]
 type = "choice"
 values = ["navy", "midnight", "graphite", "purple", "pastel", "pastel_blue", "solarized_dark", "solarized_light", "wine", "forest", "cyan", "amber", "indigo", "pink", "dracula", "nord", "gruvbox", "tokyo", "catppuccin", "onedark", "rosepine", "monokai", "ayu", "everforest", "kanagawa", "oled", "github", "sunset"]
 default = "navy"
-description = "Paleta de cores (arquivos em files/palettes)"
+label = "Paleta de cores"
+section = "Cores e fundo"
+description = "As 16 cores ANSI, o fundo e o texto do terminal (arquivos em files/palettes)."
 
 [options.opacity]
 type = "number"
@@ -18,14 +21,194 @@ min = 30
 max = 100
 default = 80
 divisor = 100
-description = "Opacidade do fundo, em % (100 = sólido)"
+label = "Opacidade do fundo (%)"
+section = "Cores e fundo"
+description = "100 = sólido."
 
 [options.blur]
 type = "number"
 min = 0
 max = 64
 default = 18
-description = "Desfoque do fundo (0 = desligado)"
+label = "Desfoque do fundo"
+section = "Cores e fundo"
+description = "0 = desligado. Precisa de um compositor que suporte (GNOME/KDE no Wayland, macOS)."
+
+[options.background_image]
+type = "string"
+default = ""
+label = "Imagem de fundo"
+section = "Cores e fundo"
+description = "Caminho de um PNG (ex.: ~/Imagens/fundo.png). Vazio = sem imagem."
+
+[options.background_image_layout]
+type = "choice"
+values = ["scaled", "cscaled", "centered", "tiled", "mirror-tiled", "clamped"]
+default = "cscaled"
+label = "Como a imagem preenche"
+section = "Cores e fundo"
+[options.background_image_layout.labels]
+"scaled" = "Esticada"
+"cscaled" = "Cobrindo, sem distorcer"
+"centered" = "Centralizada"
+"tiled" = "Repetida"
+"mirror-tiled" = "Repetida espelhada"
+"clamped" = "No canto"
+
+[options.background_tint]
+type = "number"
+min = 0
+max = 100
+default = 0
+divisor = 100
+label = "Escurecer a imagem (%)"
+section = "Cores e fundo"
+description = "Mistura o fundo da paleta por cima da imagem, para o texto ler melhor."
+
+[options.font_family]
+type = "choice"
+values = ["JetBrainsMono Nerd Font", "FiraCode Nerd Font", "CaskaydiaCove Nerd Font"]
+default = "JetBrainsMono Nerd Font"
+label = "Fonte"
+section = "Fonte"
+description = "As três vêm com ícones (Nerd Font) e são instaladas junto com o kitty."
+[options.font_family.labels]
+"JetBrainsMono Nerd Font" = "JetBrains Mono (leitura longa)"
+"FiraCode Nerd Font" = "Fira Code (ligaduras != => ===)"
+"CaskaydiaCove Nerd Font" = "Caskaydia Cove (Cascadia Code)"
+
+[options.font_size]
+type = "number"
+min = 80
+max = 240
+default = 115
+divisor = 10
+label = "Tamanho da fonte"
+section = "Fonte"
+description = "Em pontos, ×10 (115 = 11,5)."
+
+[options.line_height]
+type = "number"
+min = 90
+max = 150
+default = 110
+label = "Altura da linha (%)"
+section = "Fonte"
+
+[options.ligatures]
+type = "choice"
+values = ["never", "cursor", "always"]
+default = "never"
+label = "Ligaduras"
+section = "Fonte"
+description = "Juntar != em ≠, => em ⇒ (nas fontes que têm, como a Fira Code)."
+[options.ligatures.labels]
+"never" = "Ligadas"
+"cursor" = "Desligadas sob o cursor"
+"always" = "Desligadas"
+
+[options.padding]
+type = "number"
+min = 0
+max = 60
+default = 26
+label = "Espaço em volta do texto (padding)"
+section = "Janela"
+
+[options.hide_decorations]
+type = "bool"
+default = false
+label = "Esconder a barra de título"
+section = "Janela"
+description = "Some junto com os botões de minimizar/maximizar/fechar do sistema."
+
+[options.border_width]
+type = "number"
+min = 0
+max = 4
+default = 1
+label = "Espessura da borda entre painéis (pt)"
+section = "Janela"
+
+[options.active_border_color]
+type = "color"
+default = ""
+label = "Cor da borda do painel ativo"
+section = "Janela"
+description = "Vazio = a da paleta."
+
+[options.inactive_text_alpha]
+type = "number"
+min = 40
+max = 100
+default = 85
+divisor = 100
+label = "Brilho do painel inativo (%)"
+section = "Janela"
+description = "Painéis sem foco ficam um pouco apagados."
+
+[options.cursor_shape]
+type = "choice"
+values = ["beam", "block", "underline"]
+default = "beam"
+label = "Formato do cursor"
+section = "Cursor"
+description = "Fora do Vim/Neovim (eles escolhem o próprio)."
+[options.cursor_shape.labels]
+"beam" = "Barra"
+"block" = "Bloco"
+"underline" = "Sublinhado"
+
+[options.cursor_blink]
+type = "choice"
+values = ["0.5", "1.0", "0"]
+default = "0.5"
+label = "Cursor piscando"
+section = "Cursor"
+[options.cursor_blink.labels]
+"0.5" = "Piscando"
+"1.0" = "Piscando devagar"
+"0" = "Parado"
+
+[options.cursor_trail]
+type = "bool"
+default = true
+label = "Rastro animado do cursor"
+section = "Cursor"
+
+[options.tab_bar_style]
+type = "choice"
+values = ["powerline", "slant", "separator", "fade", "hidden"]
+default = "powerline"
+label = "Estilo das abas"
+section = "Abas"
+[options.tab_bar_style.labels]
+"powerline" = "Powerline"
+"slant" = "Inclinadas"
+"separator" = "Com separador"
+"fade" = "Esmaecidas"
+"hidden" = "Sem barra de abas"
+
+[options.tab_powerline_style]
+type = "choice"
+values = ["round", "angled", "slanted"]
+default = "round"
+label = "Ponta das abas powerline"
+section = "Abas"
+[options.tab_powerline_style.labels]
+"round" = "Arredondada"
+"angled" = "Seta"
+"slanted" = "Inclinada"
+
+[options.tab_bar_edge]
+type = "choice"
+values = ["bottom", "top"]
+default = "bottom"
+label = "Onde ficam as abas"
+section = "Abas"
+[options.tab_bar_edge.labels]
+"bottom" = "Embaixo"
+"top" = "Em cima"
 
 # Com root: pacote da distro.
 [[install]]
@@ -71,6 +254,12 @@ dest = { unix = "~/.config/kitty/kitty.conf" }
 [[config]]
 src = "files/transparency.conf"
 dest = { unix = "~/.config/kitty/transparency.conf" }
+template = true
+
+# Fonte, janela, cursor e abas escolhidos no app (incluído por último no kitty.conf).
+[[config]]
+src = "files/hiraku.conf"
+dest = { unix = "~/.config/kitty/hiraku.conf" }
 template = true
 
 # `src` com template: o arquivo vem da paleta escolhida.

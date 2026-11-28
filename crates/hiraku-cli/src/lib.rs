@@ -704,7 +704,11 @@ fn cmd_style(args: &[String]) -> Result<(), String> {
             for p in &m.presets {
                 if p.group != group {
                     group = &p.group;
-                    println!("\n{}:", if group == "aparencia" { "APARÊNCIA (como fica)" } else { "RECURSOS (quanto faz)" });
+                    println!("\n{}:", match group {
+                        "aparencia" => "APARÊNCIA (cores e margens)",
+                        "barras" => "BARRAS (em cima e embaixo)",
+                        _ => "RECURSOS (quanto faz)",
+                    });
                 }
                 let tag = p.tag.as_deref().map(|t| format!(" ({t})")).unwrap_or_default();
                 println!("{:<15} {}{tag}", p.id, p.name);

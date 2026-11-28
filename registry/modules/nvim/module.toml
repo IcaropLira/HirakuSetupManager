@@ -94,7 +94,7 @@ type = "choice"
 default = "auto"
 values = ["auto", "maria_isabel", "jales", "camelo", "sassa", "malvadao", "mateus_sao_paulino", "pedro_de", "belchior", "lucas_ribeiro", "alan_turing", "alan_turing_antiresenha", "henrique", "off_light", "geraldo", "cabeludo", "cookie", "ruiva", "baiana", "do_mal", "sofia", "guerra", "soares", "biscoitinho", "gvsl", "jf", "toyman", "massoni", "dijkstra", "ever_dream_this_man", "raul", "acesso_negado", "espresso", "plum", "flatui", "neocybervim", "sunbather", "tatami", "lucid", "lucario", "roti", "hotdog", "macvim_light", "farout", "burgundy", "o_do_lol", "petra", "tokyonight-night", "catppuccin-mocha", "kanagawa", "nightfox", "carbonfox"]
 label = "Tema"
-section = "Aparência"
+section = "Tema e cores"
 description = "Colorscheme do editor. \"O último escolhido no editor\" deixa a troca com F1/:Th."
 preview = "../icaro-themes/files/icaro-theme/colors/{value}.vim"
 [options.colorscheme.labels]
@@ -155,53 +155,378 @@ preview = "../icaro-themes/files/icaro-theme/colors/{value}.vim"
 type = "bool"
 default = false
 label = "Fundo transparente"
-section = "Aparência"
+section = "Tema e cores"
 description = "Usa o fundo do terminal no lugar do fundo do tema (combina com a opacidade do kitty)."
+
+[options.nerd_font]
+type = "bool"
+default = true
+label = "Ícones (Nerd Font)"
+section = "Tema e cores"
+description = "Ícones na árvore de arquivos, abas e barra de status. Precisa de uma Nerd Font no terminal (o kitty já vem com uma)."
+
+[options.color_bg]
+type = "color"
+default = ""
+label = "Fundo do editor"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_fg]
+type = "color"
+default = ""
+label = "Texto"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_statusline]
+type = "color"
+default = ""
+label = "Fundo da barra de status"
+section = "Criador de tema"
+description = "A barra de baixo (lualine pega as cores a partir daqui). Vazio = a cor do tema."
+
+[options.color_tabline]
+type = "color"
+default = ""
+label = "Fundo das abas"
+section = "Criador de tema"
+description = "A faixa de abas no topo. Vazio = a cor do tema."
+
+[options.color_cursorline]
+type = "color"
+default = ""
+label = "Linha do cursor"
+section = "Criador de tema"
+description = "Fundo da linha onde o cursor está. Vazio = a cor do tema."
+
+[options.color_linenr]
+type = "color"
+default = ""
+label = "Números das linhas"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_linenr_current]
+type = "color"
+default = ""
+label = "Número da linha atual"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_comment]
+type = "color"
+default = ""
+label = "Comentários"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_string]
+type = "color"
+default = ""
+label = "Textos entre aspas (strings)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_function]
+type = "color"
+default = ""
+label = "Funções"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_type]
+type = "color"
+default = ""
+label = "Tipos e classes"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_keyword]
+type = "color"
+default = ""
+label = "Palavras-chave (if, for, return...)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_operator]
+type = "color"
+default = ""
+label = "Operadores (+ - = <<...)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_number]
+type = "color"
+default = ""
+label = "Números e constantes"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_visual]
+type = "color"
+default = ""
+label = "Seleção (modo visual)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_search]
+type = "color"
+default = ""
+label = "Resultado da busca"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_error]
+type = "color"
+default = ""
+label = "Erros"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_warn]
+type = "color"
+default = ""
+label = "Avisos"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_info]
+type = "color"
+default = ""
+label = "Informações e dicas"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_border]
+type = "color"
+default = ""
+label = "Bordas das janelas"
+section = "Criador de tema"
+description = "Linha entre janelas divididas e bordas de popups. Vazio = a cor do tema."
+
+[options.color_popup]
+type = "color"
+default = ""
+label = "Fundo de menus e popups"
+section = "Criador de tema"
+description = "Autocomplete, documentação, janelas flutuantes. Vazio = a cor do tema."
+
+[options.plugin_lualine]
+type = "bool"
+default = true
+label = "Mostrar a barra de status (lualine)"
+section = "Barra de status"
+description = "Desligado, fica a linha simples do Neovim. Vale ao reabrir o Neovim."
+
+[options.statusline_style]
+type = "choice"
+default = "powerline"
+values = ["powerline", "slant", "bubbles", "blocks"]
+label = "Formato"
+section = "Barra de status"
+description = "Os separadores entre as partes da barra. Vale ao reabrir o Neovim."
+[options.statusline_style.labels]
+"powerline" = "Setas (powerline)"
+"slant" = "Inclinado"
+"bubbles" = "Bolhas"
+"blocks" = "Blocos retos"
+
+[options.statusline_global]
+type = "bool"
+default = true
+label = "Uma barra só, embaixo de tudo"
+section = "Barra de status"
+description = "Desligado: cada janela dividida ganha a própria barra. Vale ao reabrir o Neovim."
+
+[options.sl_mode]
+type = "bool"
+default = true
+label = "Modo (NORMAL, INSERT, VISUAL)"
+section = "Barra de status"
+
+[options.sl_file]
+type = "bool"
+default = false
+label = "Nome do arquivo e ícone"
+section = "Barra de status"
+description = "No Neovim o caminho já aparece no topo; ligue se esconder o topo."
+
+[options.sl_branch]
+type = "bool"
+default = true
+label = "Branch do git"
+section = "Barra de status"
+
+[options.sl_diff]
+type = "bool"
+default = true
+label = "Alterações do git (+12 ~3 -1)"
+section = "Barra de status"
+
+[options.sl_diagnostics]
+type = "bool"
+default = true
+label = "Erros e avisos"
+section = "Barra de status"
+
+[options.sl_filetype]
+type = "bool"
+default = true
+label = "Linguagem (cpp, python, markdown)"
+section = "Barra de status"
+
+[options.sl_lsp]
+type = "bool"
+default = true
+label = "Servidores de linguagem ativos (LSP)"
+section = "Barra de status"
+
+[options.sl_encoding]
+type = "bool"
+default = false
+label = "Codificação (UTF-8) e fim de linha"
+section = "Barra de status"
+
+[options.sl_progress]
+type = "bool"
+default = true
+label = "Quanto do arquivo já passou (%)"
+section = "Barra de status"
+
+[options.sl_location]
+type = "bool"
+default = true
+label = "Linha e coluna"
+section = "Barra de status"
+
+[options.sl_macro]
+type = "bool"
+default = true
+label = "Gravando macro (@q)"
+section = "Barra de status"
+
+[options.sl_project]
+type = "bool"
+default = false
+label = "Nome da pasta do projeto"
+section = "Barra de status"
+
+[options.sl_clock]
+type = "bool"
+default = true
+label = "Hora"
+section = "Barra de status"
+
+[options.sl_toggles]
+type = "bool"
+default = true
+label = "Indicadores da Central (AC, IH, PA)"
+section = "Barra de status"
+description = "Mostram se autocomplete, dicas e fecha-pares estão ligados."
+
+[options.header]
+type = "bool"
+default = true
+label = "Header no topo"
+section = "Abas e topo"
+description = "Shift+F12 liga e desliga com o editor aberto."
+
+[options.winbar_content]
+type = "choice"
+default = "tema"
+values = ["tema", "caminho", "simbolos"]
+label = "O que o header mostra"
+section = "Abas e topo"
+description = "Símbolos: a trilha (breadcrumbs) da função/classe onde o cursor está, via LSP (nvim-navic). Vale ao reabrir o Neovim."
+[options.winbar_content.labels]
+"tema" = "Tema, caminho e crédito"
+"caminho" = "Só o caminho do arquivo"
+"simbolos" = "Caminho + símbolos (breadcrumbs)"
+
+[options.plugin_bufferline]
+type = "bool"
+default = true
+label = "Abas dos arquivos abertos (bufferline)"
+section = "Abas e topo"
+description = "Vale ao reabrir o Neovim."
+
+[options.tab_separator]
+type = "choice"
+default = "slant"
+values = ["slant", "padded_slant", "slope", "thick", "thin"]
+label = "Separador entre as abas"
+section = "Abas e topo"
+description = "Sem Nerd Font, vira um traço fino. Vale ao reabrir o Neovim."
+[options.tab_separator.labels]
+"slant" = "Inclinado"
+"padded_slant" = "Inclinado com espaço"
+"slope" = "Rampa"
+"thick" = "Barra grossa"
+"thin" = "Barra fina"
+
+[options.tab_icons]
+type = "bool"
+default = true
+label = "Ícone de cada arquivo"
+section = "Abas e topo"
+
+[options.tab_close]
+type = "bool"
+default = false
+label = "Botão de fechar (×)"
+section = "Abas e topo"
+
+[options.tab_numbers]
+type = "choice"
+default = "none"
+values = ["none", "ordinal", "buffer_id"]
+label = "Números nas abas"
+section = "Abas e topo"
+description = "Ordem: 1, 2, 3...; Buffer: o número do buffer (:b 7)."
+[options.tab_numbers.labels]
+"none" = "Sem número"
+"ordinal" = "Ordem"
+"buffer_id" = "Número do buffer"
+
+[options.tab_diagnostics]
+type = "bool"
+default = true
+label = "Erros e avisos nas abas"
+section = "Abas e topo"
+
+[options.tab_always]
+type = "bool"
+default = true
+label = "Mostrar mesmo com um arquivo só"
+section = "Abas e topo"
 
 [options.number]
 type = "bool"
 default = true
 label = "Numeração das linhas"
-section = "Aparência"
+section = "Margem"
 
 [options.relativenumber]
 type = "bool"
 default = true
 label = "Numeração relativa"
-section = "Aparência"
+section = "Margem"
 description = "Mostra a distância até o cursor (bom para 5j, 3dd...)."
 
-[options.cursorline]
-type = "bool"
-default = true
-label = "Realçar a linha do cursor"
-section = "Aparência"
-
-[options.cursorcolumn]
+[options.numbers_by_mode]
 type = "bool"
 default = false
-label = "Realçar a coluna do cursor"
-section = "Aparência"
-
-[options.colorcolumn]
-type = "choice"
-default = "0"
-values = ["0", "80", "100", "120"]
-label = "Linha-guia vertical"
-section = "Aparência"
-description = "Uma coluna marcada para limitar o comprimento das linhas."
-[options.colorcolumn.labels]
-"0" = "Nenhuma"
-"80" = "80"
-"100" = "100"
-"120" = "120"
+label = "Número atual muda de cor com o modo"
+section = "Margem"
+description = "Verde no insert, roxo no visual, vermelho no replace."
 
 [options.signcolumn]
 type = "choice"
 default = "yes"
 values = ["yes", "auto", "no", "number"]
 label = "Coluna de sinais"
-section = "Aparência"
+section = "Margem"
 description = "Espaço à esquerda para erros, git e marcas."
 [options.signcolumn.labels]
 "yes" = "Sempre"
@@ -209,24 +534,50 @@ description = "Espaço à esquerda para erros, git e marcas."
 "no" = "Nunca"
 "number" = "Junto da numeração"
 
-[options.list]
-type = "bool"
-default = true
-label = "Mostrar tabs e espaços no fim"
-section = "Aparência"
-
-[options.wrap]
+[options.foldcolumn]
 type = "bool"
 default = false
-label = "Quebrar linhas longas"
-section = "Aparência"
+label = "Coluna de dobras (folds)"
+section = "Margem"
+description = "Setinhas para abrir e fechar blocos dobrados."
 
-[options.linebreak]
+[options.plugin_gitsigns]
 type = "bool"
 default = true
-label = "Quebrar entre palavras"
-section = "Aparência"
-description = "Só vale com a quebra de linhas ligada."
+label = "Marcas de git na margem (gitsigns)"
+section = "Margem"
+description = "Linhas adicionadas, mudadas e apagadas. Vale ao reabrir o Neovim."
+
+[options.cursorline]
+type = "bool"
+default = true
+label = "Realçar a linha do cursor"
+section = "Cursor e rolagem"
+
+[options.cursorcolumn]
+type = "bool"
+default = false
+label = "Realçar a coluna do cursor"
+section = "Cursor e rolagem"
+
+[options.cursor_shape]
+type = "choice"
+default = "moderno"
+values = ["moderno", "bloco", "barra", "sublinhado"]
+label = "Formato do cursor"
+section = "Cursor e rolagem"
+description = "No terminal: bloco, barra vertical ou sublinhado conforme o modo."
+[options.cursor_shape.labels]
+"moderno" = "Bloco no normal, barra no insert, sublinhado no replace"
+"bloco" = "Sempre bloco"
+"barra" = "Sempre barra"
+"sublinhado" = "Sempre sublinhado"
+
+[options.cursor_blink]
+type = "bool"
+default = false
+label = "Cursor piscando"
+section = "Cursor e rolagem"
 
 [options.scrolloff]
 type = "number"
@@ -234,46 +585,261 @@ default = 10
 min = 0
 max = 30
 label = "Linhas de contexto ao rolar"
-section = "Aparência"
+section = "Cursor e rolagem"
 description = "Quantas linhas ficam visíveis acima/abaixo do cursor."
 
-[options.nerd_font]
+[options.colorcolumn]
+type = "choice"
+default = "0"
+values = ["0", "80", "100", "120"]
+label = "Linha-guia vertical"
+section = "Cursor e rolagem"
+description = "Uma coluna marcada para limitar o comprimento das linhas."
+[options.colorcolumn.labels]
+"0" = "Nenhuma"
+"80" = "80"
+"100" = "100"
+"120" = "120"
+
+[options.plugin_smear]
+type = "bool"
+default = false
+label = "Rastro do cursor (smear-cursor)"
+section = "Cursor e rolagem"
+description = "O cursor deixa um rastro curto ao pular. Vale ao reabrir o Neovim."
+link = "https://github.com/sphamba/smear-cursor.nvim"
+
+[options.plugin_neoscroll]
+type = "bool"
+default = false
+label = "Rolagem suave (neoscroll)"
+section = "Cursor e rolagem"
+description = "Ctrl+d/u/f/b rolam animados. Vale ao reabrir o Neovim."
+link = "https://github.com/karb94/neoscroll.nvim"
+
+[options.plugin_scrollbar]
 type = "bool"
 default = true
-label = "Ícones (Nerd Font)"
-section = "Aparência"
-description = "Ícones na árvore de arquivos, abas e barra de status."
+label = "Barra de rolagem com marcas"
+section = "Cursor e rolagem"
+description = "Uma faixa fina à direita com a posição e as marcas abaixo. Vale ao reabrir o Neovim."
 
-[options.statusline_style]
-type = "choice"
-default = "powerline"
-values = ["powerline", "slant", "bubbles", "blocks"]
-label = "Formato da barra de status"
-section = "Barras"
-description = "Os separadores entre as partes da barra (lualine). Vale ao reabrir."
-[options.statusline_style.labels]
-"powerline" = "Setas (powerline)"
-"slant" = "Inclinado"
-"bubbles" = "Bolhas"
-"blocks" = "Blocos retos"
-
-[options.statusline_content]
-type = "choice"
-default = "completo"
-values = ["completo", "essencial"]
-label = "O que a barra mostra"
-section = "Barras"
-description = "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição."
-[options.statusline_content.labels]
-"completo" = "Completo"
-"essencial" = "Essencial"
-
-[options.statusline_global]
+[options.scrollbar_diagnostics]
 type = "bool"
 default = true
-label = "Uma barra só, embaixo de tudo"
-section = "Barras"
-description = "Desligado: cada janela dividida ganha a própria barra. Vale ao reabrir."
+label = "Marcas de erros e avisos na barra"
+section = "Cursor e rolagem"
+
+[options.scrollbar_git]
+type = "bool"
+default = true
+label = "Marcas do git na barra"
+section = "Cursor e rolagem"
+
+[options.list]
+type = "bool"
+default = true
+label = "Mostrar tabs e espaços no fim"
+section = "Indentação"
+
+[options.wrap]
+type = "bool"
+default = false
+label = "Quebrar linhas longas"
+section = "Indentação"
+
+[options.linebreak]
+type = "bool"
+default = true
+label = "Quebrar entre palavras"
+section = "Indentação"
+description = "Só vale com a quebra de linhas ligada."
+
+[options.plugin_indent_blankline]
+type = "bool"
+default = true
+label = "Guias de indentação"
+section = "Indentação"
+description = "Uma linha fina em cada nível. Vale ao reabrir o Neovim."
+
+[options.indent_char]
+type = "choice"
+default = "│"
+values = ["│", "┆", "┊", "▏", "¦"]
+label = "Símbolo da guia"
+section = "Indentação"
+[options.indent_char.labels]
+"│" = "│ contínua"
+"┆" = "┆ tracejada"
+"┊" = "┊ pontilhada"
+"▏" = "▏ fina à esquerda"
+"¦" = "¦ partida"
+
+[options.plugin_indent_scope]
+type = "bool"
+default = true
+label = "Destacar o bloco atual (mini.indentscope)"
+section = "Indentação"
+description = "A guia do bloco onde o cursor está fica em destaque. Vale ao reabrir o Neovim."
+
+[options.plugin_rainbow]
+type = "bool"
+default = false
+label = "Parênteses coloridos por nível (rainbow)"
+section = "Indentação"
+description = "( [ { de cada nível com uma cor. Vale ao reabrir o Neovim."
+link = "https://github.com/HiPhish/rainbow-delimiters.nvim"
+
+[options.plugin_neo_tree]
+type = "bool"
+default = true
+label = "Árvore de arquivos (Neo-tree, F2)"
+section = "Explorador"
+description = "Vale ao reabrir o Neovim."
+
+[options.tree_position]
+type = "choice"
+default = "left"
+values = ["left", "right", "float"]
+label = "Onde abre"
+section = "Explorador"
+[options.tree_position.labels]
+"left" = "À esquerda"
+"right" = "À direita"
+"float" = "Janela flutuante"
+
+[options.tree_width]
+type = "number"
+default = 32
+min = 20
+max = 70
+label = "Largura"
+section = "Explorador"
+description = "Em colunas."
+
+[options.tree_hidden]
+type = "bool"
+default = true
+label = "Mostrar arquivos ocultos (.algo)"
+section = "Explorador"
+
+[options.tree_git]
+type = "bool"
+default = true
+label = "Mostrar o estado do git"
+section = "Explorador"
+
+[options.tree_open_start]
+type = "bool"
+default = false
+label = "Abrir junto com o editor"
+section = "Explorador"
+description = "Fechado por padrão é melhor para contest: F2 abre quando precisar."
+
+[options.float_border]
+type = "choice"
+default = "rounded"
+values = ["rounded", "single", "double", "solid", "shadow", "none"]
+label = "Borda das janelas flutuantes"
+section = "Janelas e popups"
+description = "Documentação, diagnósticos, Telescope e afins."
+[options.float_border.labels]
+"rounded" = "Arredondada"
+"single" = "Simples"
+"double" = "Dupla"
+"solid" = "Sólida"
+"shadow" = "Sombra"
+"none" = "Sem borda"
+
+[options.plugin_noice]
+type = "bool"
+default = true
+label = "Linha de comando e mensagens flutuantes (noice)"
+section = "Janelas e popups"
+description = "Vale ao reabrir o Neovim."
+
+[options.cmdline_style]
+type = "choice"
+default = "centro"
+values = ["centro", "topo", "embaixo"]
+label = "Onde aparece o ':'"
+section = "Janelas e popups"
+description = "Com o noice ligado. Vale ao reabrir o Neovim."
+[options.cmdline_style.labels]
+"centro" = "No centro, como uma busca"
+"topo" = "No topo"
+"embaixo" = "Embaixo (clássico)"
+
+[options.plugin_notify]
+type = "bool"
+default = true
+label = "Notificações animadas (nvim-notify)"
+section = "Janelas e popups"
+description = "Vale ao reabrir o Neovim."
+
+[options.notify_style]
+type = "choice"
+default = "compact"
+values = ["compact", "default", "minimal", "simple", "wrapped-compact"]
+label = "Estilo das notificações"
+section = "Janelas e popups"
+[options.notify_style.labels]
+"compact" = "Compacta"
+"default" = "Com título e ícone"
+"minimal" = "Mínima"
+"simple" = "Simples"
+"wrapped-compact" = "Compacta, quebrando linha"
+
+[options.layout_start]
+type = "choice"
+default = "nenhum"
+values = ["nenhum", "ide", "estudo", "zen"]
+label = "Layout ao abrir"
+section = "Layouts"
+description = "IDE: árvore à esquerda e terminal embaixo. Estudo: enunciado à esquerda (enunciado.md/.txt da pasta), código à direita e terminal embaixo. Zen: só o código, centralizado. Com o editor aberto: :Layout ide | estudo | zen | normal."
+[options.layout_start.labels]
+"nenhum" = "Só o código"
+"ide" = "IDE"
+"estudo" = "Estudo"
+"zen" = "Zen"
+
+[options.layout_terminal]
+type = "number"
+default = 10
+min = 4
+max = 30
+label = "Altura do terminal (linhas)"
+section = "Layouts"
+
+[options.zen_width]
+type = "number"
+default = 100
+min = 60
+max = 160
+label = "Largura do texto no Zen"
+section = "Layouts"
+description = "Em colunas."
+
+[options.plugin_illuminate]
+type = "bool"
+default = true
+label = "Destacar outras ocorrências da palavra"
+section = "Extras visuais"
+description = "Vale ao reabrir o Neovim."
+
+[options.plugin_cursorword]
+type = "bool"
+default = true
+label = "Sublinhar a palavra sob o cursor"
+section = "Extras visuais"
+description = "Vale ao reabrir o Neovim."
+
+[options.plugin_todo_comments]
+type = "bool"
+default = true
+label = "Destacar TODO / FIXME / NOTE"
+section = "Extras visuais"
+description = "Vale ao reabrir o Neovim."
 
 [options.leader]
 type = "choice"
@@ -591,12 +1157,6 @@ default = true
 label = "Destacar o par de parênteses"
 section = "Central"
 
-[options.header]
-type = "bool"
-default = true
-label = "Header no topo da janela"
-section = "Central"
-
 [options.hints]
 type = "bool"
 default = false
@@ -690,13 +1250,6 @@ label = "Java (classe comum)"
 section = "Templates"
 description = "Texto de todo arquivo .java novo. __CURSOR__ marca onde o cursor começa; __CLASSNAME__ vira o nome do arquivo. Vazio = arquivo em branco."
 
-[options.plugin_neo_tree]
-type = "bool"
-default = true
-label = "Árvore de arquivos (Neo-tree, F2)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
 [options.plugin_telescope]
 type = "bool"
 default = true
@@ -711,20 +1264,6 @@ label = "Ajuda de atalhos ao digitar (which-key)"
 section = "Plugins"
 description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
 
-[options.plugin_bufferline]
-type = "bool"
-default = true
-label = "Abas de buffers no topo"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_lualine]
-type = "bool"
-default = true
-label = "Barra de status (lualine)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
 [options.plugin_dashboard]
 type = "bool"
 default = true
@@ -732,73 +1271,10 @@ label = "Tela inicial (dashboard)"
 section = "Plugins"
 description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
 
-[options.plugin_gitsigns]
-type = "bool"
-default = true
-label = "Marcas de git na margem"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_noice]
-type = "bool"
-default = true
-label = "Linha de comando e mensagens flutuantes (noice)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_notify]
-type = "bool"
-default = true
-label = "Notificações (nvim-notify)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_indent_blankline]
-type = "bool"
-default = true
-label = "Guias de indentação"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_indent_scope]
-type = "bool"
-default = true
-label = "Destaque do bloco atual (mini.indentscope)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_todo_comments]
-type = "bool"
-default = true
-label = "Destacar TODO/FIXME"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
 [options.plugin_trouble]
 type = "bool"
 default = true
 label = "Lista de erros (trouble)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_illuminate]
-type = "bool"
-default = true
-label = "Destacar outras ocorrências da palavra"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_cursorword]
-type = "bool"
-default = true
-label = "Sublinhar a palavra sob o cursor"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
-
-[options.plugin_scrollbar]
-type = "bool"
-default = true
-label = "Barra de rolagem com marcas"
 section = "Plugins"
 description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
 
@@ -1083,7 +1559,15 @@ description = "Partes da barra em pílulas arredondadas, com o conteúdo essenci
 includes = ["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"]
 [preset.options]
 statusline_style = "bubbles"
-statusline_content = "essencial"
+sl_file = "true"
+sl_branch = "false"
+sl_diff = "false"
+sl_diagnostics = "false"
+sl_filetype = "false"
+sl_progress = "false"
+sl_clock = "false"
+sl_toggles = "false"
+sl_lsp = "false"
 
 [[preset]]
 id = "blocos"
@@ -1105,7 +1589,15 @@ tag = "só embaixo"
 description = "Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela."
 includes = ["Sem header nem abas", "Barra essencial embaixo", "Separadores em seta"]
 [preset.options]
-statusline_content = "essencial"
+sl_file = "true"
+sl_branch = "false"
+sl_diff = "false"
+sl_diagnostics = "false"
+sl_filetype = "false"
+sl_progress = "false"
+sl_clock = "false"
+sl_toggles = "false"
+sl_lsp = "false"
 header = "false"
 plugin_bufferline = "false"
 

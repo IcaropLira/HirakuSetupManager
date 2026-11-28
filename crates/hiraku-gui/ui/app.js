@@ -44,7 +44,7 @@ const MODES = [
 ];
 const EDITORS = [["Vim e Neovim", ["vim", "nvim"], "Os dois, com os mesmos atalhos e temas.", "⇄"], ["Só Neovim", ["nvim"], "LSP nativo, Treesitter e lazy.nvim.", "N"], ["Só Vim", ["vim"], "Clássico, com coc.nvim e plugins.", "V"], ["Nenhum editor", [], "Só terminal, shell e utilitários.", "∅"]];
 const UPDATES = [[21600, "A cada 6 horas", "Fica sempre em dia sem você lembrar."], [86400, "Uma vez por dia", "Recomendado: atualiza em segundo plano."], [null, "Só quando eu mandar", "Nada roda sozinho; use Sincronizar."]];
-const GLYPH = { kitty: "K", tmux: "T", vim: "V", nvim: "N", node: "⬢", jdk: "J", shell: "$", starship: "✦", eza: "≡", bat: "B", zoxide: "Z", fzf: "F", fastfetch: "ℹ", ripgrep: "R", "font-jetbrains-mono": "Aa", "icaro-themes": "❖", "dev-prereqs": "⚙" };
+const GLYPH = { kitty: "K", tmux: "T", vim: "V", nvim: "N", node: "⬢", jdk: "J", shell: "$", starship: "✦", eza: "≡", bat: "B", zoxide: "Z", fzf: "F", fastfetch: "ℹ", ripgrep: "R", "font-jetbrains-mono": "Aa", "font-fira-code": "Fi", "font-caskaydia-cove": "Ca", "icaro-themes": "❖", "dev-prereqs": "⚙" };
 
 const applogo = () => '<svg class="applogo" viewBox="0 0 100 100" aria-hidden="true"><path fill="url(#lgA)" fill-rule="evenodd" d="M50 3C74 3 93 24 93 50S74 97 50 97 7 76 7 50 26 3 50 3ZM50 10C64 10 73 28 73 50S64 90 50 90 27 72 27 50 36 10 50 10Z"/><path fill="none" style="stroke:color-mix(in srgb,var(--acc) 70%,#fff)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" d="M40 38 50 48 40 58"/><path style="stroke:color-mix(in srgb,var(--acc) 70%,#fff)" stroke-width="5.5" stroke-linecap="round" d="M53 59H62"/></svg>';
 // Logos do projeto IcaroPintoLira (public/assets): uma por programa configurado.
@@ -294,7 +294,7 @@ function optionRow(spec, settings) {
     case "bool":
       return `<div class="st-row">${lbl}<label class="sw"><input type="checkbox" data-bool="${id}" ${v === "true" ? "checked" : ""}><i></i></label></div>`;
     case "color":
-      return `<div class="st-row">${lbl}<div class="colorpick"><input type="color" value="${esc(v)}" data-color="${id}"><input class="txt" value="${esc(v)}" data-colortext="${id}" maxlength="7" spellcheck="false"></div></div>`;
+      return `<div class="st-row">${lbl}<div class="colorpick ${v ? "" : "unset"}"><input type="color" value="${esc(v || "#888888")}" data-color="${id}" title="${v ? esc(v) : "A cor do tema (clique para escolher outra)"}"><input class="txt" value="${esc(v)}" data-colortext="${id}" maxlength="7" spellcheck="false" placeholder="${spec.default === "" ? "do tema" : ""}"></div></div>`;
     case "lines": {
       const presets = spec.module === "tmux" ? `<div class="bar presets">${TMUX_PRESETS.map(([t], i) => `<button class="chip" data-lines-preset="${id}" data-i="${i}">+ ${esc(t)}</button>`).join("")}</div>` : "";
       return `<div class="st-row col">${lbl}${presets}<textarea class="code-edit" rows="${Math.min(spec.key.startsWith("template_") ? 24 : 14, Math.max(4, v.split("\n").length + 1))}" data-lines="${id}" spellcheck="false" placeholder="${spec.key.startsWith("template_") ? "(sem template: o arquivo novo começa vazio)" : spec.module === "tmux" ? "bind -n M-z resize-pane -Z" : spec.module === "nvim" ? "vim.opt.spelllang = 'pt_br'" : "set spelllang=pt_br"}">${esc(v)}</textarea><small class="mut">Grava ao sair do campo.</small></div>`;
@@ -384,6 +384,8 @@ function hydrateCustom(root, settings, onChange) {
     const value = val === null || val === spec.default ? null : val;
     onChange(spec, value);
     term(spec.module);
+    const ep = root.querySelector(`[data-edprev="${spec.module}"]`);
+    if (ep) ep.innerHTML = editorPreview(modInfo(spec.module), null, true);
   };
   const saveKeymaps = box => {
     const rows = $$(".km-row", box).map(r => {
@@ -441,14 +443,15 @@ function hydrateCustom(root, settings, onChange) {
     if (t.matches("[data-lines]")) set(t.dataset.lines, t.value);
     if (t.matches("[data-colortext]")) {
       const v = t.value.trim().toLowerCase();
-      if (/^#[0-9a-f]{6}$/.test(v)) { t.previousElementSibling.value = v; set(t.dataset.colortext, v); }
+      if (/^#[0-9a-f]{6}$/.test(v)) { t.previousElementSibling.value = v; t.parentElement.classList.remove("unset"); set(t.dataset.colortext, v); }
+      else if (v === "" && specOf(t.dataset.colortext)?.default === "") { t.parentElement.classList.add("unset"); set(t.dataset.colortext, ""); }
       else toast("Cor inválida: use #rrggbb", "err");
     }
   });
   listen("input", e => {
     const t = e.target;
     if (t.matches("[data-num]")) { t.nextElementSibling.textContent = t.value + t.dataset.unit; set(t.dataset.num, t.value); }
-    if (t.matches("[data-color]")) { t.nextElementSibling.value = t.value; set(t.dataset.color, t.value); }
+    if (t.matches("[data-color]")) { t.nextElementSibling.value = t.value; t.parentElement.classList.remove("unset"); set(t.dataset.color, t.value); }
     if (t.matches("[data-filter-grid]")) {
       const q = t.value.trim().toLowerCase();
       $$(`[data-pal="${t.dataset.filterGrid}"] .th-card`, root).forEach(c => { c.hidden = q && !c.dataset.name.includes(q); });
@@ -584,8 +587,9 @@ const pIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const AUTO_PAL = { bg0: "#2b1a1e", bg1: "#3a2529", fg0: "#f3e6d8", comment: "#8f7470", red: "#fbf0d6", green: "#ece3a0", amber: "#f0b87a", blue: "#f0dfc4", cyan: "#d9a3a8" };
 const LEVEL = { bruto: 0, dalton: 1, competicao: 2, competicao_ac: 3, completo: 4 };
 
-/** Um editor de mentirinha com o tema, os números, as barras e os recursos do estilo. */
-function editorPreview(m, p) {
+/** Um editor de mentirinha com o tema, as cores, as barras, a margem e o layout do estilo
+ *  (ou das opções atuais, quando `p` é null). */
+function editorPreview(m, p, big) {
   const get = presetGetter(m, p), on = k => get(k) === "true" || get(k) === true;
   const nv = m.id === "nvim";
   if (p && p.module) return `<div class="ep old"><pre>" ~/.vimrc — 07/10/2026
@@ -596,17 +600,29 @@ colorscheme <b>icaro</b>
   const pals = PREV[m.id + ".colorscheme"] || {};
   const pal = pals[get("colorscheme")] || pals.o_do_lol || AUTO_PAL;
   const pick = (...n) => { for (const x of n) if (pal[x]) return pal[x]; };
-  const bg = pick("bg0", "bg", "background") || "#1d1c24", bg1 = pick("bg1", "bg2") || "rgba(255,255,255,.07)";
-  const fg = pick("fg0", "fg", "foreground") || "#ddd", cm = pick("comment", "fg1") || fg;
-  const lvl = LEVEL[get("perfil")] ?? 4, syn = lvl >= 1;
+  const own = k => { const v = get("color_" + k); return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : null; };
+  const bg = own("bg") || pick("bg0", "bg", "background") || "#1d1c24";
+  const bg1 = pick("bg1", "bg2") || "rgba(255,255,255,.07)";
+  const fg = own("fg") || pick("fg0", "fg", "foreground") || "#ddd";
+  const cm = own("comment") || pick("comment", "fg1") || fg;
+  const lvl = LEVEL[get("perfil")] ?? 4, syn = lvl >= 1, full = lvl >= 4, icons = on("nerd_font");
   const C = (c, t) => syn ? `<span style="color:${c}">${t}</span>` : t;
-  const kw = pick("red", "purple", "magenta"), st = pick("green"), fn = pick("blue", "cyan"), nu = pick("amber", "orange", "yellow");
+  const kw = own("keyword") || pick("red", "purple", "magenta"), st = own("string") || pick("green");
+  const fn = own("function") || pick("blue", "cyan"), nu = own("number") || pick("amber", "orange", "yellow");
+  const ty = own("type") || kw, op = own("operator");
+  const O = t => op && syn ? `<span style="color:${op}">${t}</span>` : t;
+  const accent = pick("blue", "cyan") || fn;
+  // guias de indentação (e o bloco atual mais forte)
+  const guides = (nv ? on("plugin_indent_blankline") : on("plugin_indentline")) && full;
+  const gch = get("indent_char") || "│";
+  const ind = (n, cur) => Array.from({ length: n }, (_, i) => guides ? `<span class="ig ${cur && i === n - 1 && nv && on("plugin_indent_scope") ? "sc" : ""}" style="color:${cur && i === n - 1 && nv && on("plugin_indent_scope") ? accent : cm}">${gch}</span>   ` : on("list") ? `<span class="ls">→</span>   ` : "    ").join("");
+  const rb = ["#e5c07b", "#c678dd", "#61afef"];
+  const br = (ch, lv) => on("plugin_rainbow") && full ? `<span style="color:${rb[lv % 3]}">${ch}</span>` : ch;
   const dot = on("list") ? `<span class="ls">·</span>` : " ";
-  const ind = n => (on("list") ? `<span class="ls">→</span>   ` : "    ").repeat(n);
   const writing = on("wrap") && !on("autocomplete_cpp");
+  const search = own("search");
   const code = writing ? [
-    `${C(kw, "#")} ${C(fn, "Relatório")}`,
-    ``,
+    `${C(kw, "#")} ${C(fn, "Relatório")}`, ``,
     `O algoritmo roda em ${C(nu, "O(n log n)")} e`,
     `usa ${C(st, "\`sort\`")} antes da ${on("spell") ? `<span class="sp">buzca</span>` : "busca"}`,
     `binária para achar a resposta.`,
@@ -614,47 +630,85 @@ colorscheme <b>icaro</b>
   ] : lvl >= 2 ? [
     `${C(kw, "#include")} ${C(st, "&lt;bits/stdc++.h&gt;")}`,
     `${C(kw, "using")}${dot}${C(kw, "namespace")} std;`,
-    `${C(kw, "int")} ${C(fn, "main")}() {`,
-    `${ind(1)}${C(kw, "int")} n; cin &gt;&gt; n;${lvl >= 4 && on("inlay") ? ` <span class="ih" style="color:${cm}">n: int</span>` : ""}`,
-    `${ind(1)}${C(fn, "solve")}(n);`,
-    `}`,
+    `${C(ty, "int")} ${C(fn, "main")}${br("(", 0)}${br(")", 0)} ${br("{", 0)}`,
+    `${ind(1, true)}${C(ty, "int")} n; cin ${O("&gt;&gt;")} n;${full && on("inlay") ? ` <span class="ih" style="color:${cm}">n: int</span>` : ""}`,
+    `${ind(1, true)}${search ? `<span style="background:${search};color:${bg}">solve</span>` : C(fn, "solve")}${br("(", 1)}n${br(")", 1)};`,
+    `${br("}", 0)}`,
   ] : [
     `${C(cm, "// soma.cpp")}`,
-    `${C(kw, "int")} ${C(fn, "soma")}(${C(kw, "int")} a, ${C(kw, "int")} b) {`,
-    `${ind(1)}${C(kw, "return")} a + b;`,
-    `}`,
-    ``,
-    `${C(kw, "int")} x = ${C(nu, "42")};`,
+    `${C(ty, "int")} ${C(fn, "soma")}(${C(ty, "int")} a, ${C(ty, "int")} b) {`,
+    `${ind(1)}${C(kw, "return")} a ${O("+")} b;`,
+    `}`, ``,
+    `${C(ty, "int")} x ${O("=")} ${C(nu, "42")};`,
   ];
   const cur = 3, num = on("number"), rel = on("relativenumber");
-  const gut = i => !num && !rel ? "" : `<span class="gn" style="color:${i === cur ? fg : cm}">${rel && i !== cur ? Math.abs(i - cur) : i + 1}</span>`;
+  const nrc = own("linenr") || cm, nrcur = own("linenr_current") || fg;
+  const gut = i => !num && !rel ? "" : `<span class="gn" style="color:${i === cur ? nrcur : nrc};${i === cur ? "font-weight:700" : ""}">${rel && i !== cur ? Math.abs(i - cur) : i + 1}</span>`;
   const sign = get("signcolumn") === "yes" && lvl >= 2 ? `<span class="sg"></span>` : "";
+  const fold = on("foldcolumn") ? i => `<span class="fd" style="color:${cm}">${i === 2 ? "▾" : " "}</span>` : () => "";
+  const git = i => nv && full && on("plugin_gitsigns") && (i === 3 || i === 4) ? `<i class="gs" style="background:${i === 3 ? pick("green") : pick("amber", "orange")}"></i>` : "";
+  const clc = own("cursorline") || bg1;
   const cl = i => i === cur && on("cursorline") && lvl >= 1;
-  const rows = code.map((t, i) => `<div class="ln" style="${cl(i) ? `background:${bg1}` : ""}">${sign}${gut(i)}<code>${t || " "}</code></div>`).join("");
-  const full = lvl >= 4, icons = on("nerd_font");
-  const tree = full && on(nv ? "plugin_neo_tree" : "plugin_nerdtree") && !writing
-    ? `<div class="tr" style="border-color:${bg1};color:${cm}"><b style="color:${fn}">${icons ? "▾ " : ""}contest</b><span>${icons ? `<i style="background:${fn}"></i>` : "- "}main.cpp</span><span>${icons ? `<i style="background:${st}"></i>` : "- "}input.txt</span></div>` : "";
+  const shape = get("cursor_shape") || "moderno";
+  const caret = `<span class="cu ${shape === "barra" ? "bar" : shape === "sublinhado" ? "und" : "blk"}" style="--cc:${fg}"></span>`;
+  const rows = code.map((t, i) => `<div class="ln" style="${cl(i) ? `background:${clc}` : ""}">${git(i)}${fold(i)}${sign}${gut(i)}<code>${i === cur ? t.replace(/(\s*)(\S)/, `$1${caret}$2`) : t || " "}</code></div>`).join("");
+  // árvore de arquivos
+  const layout = get("layout_start") || "nenhum";
+  const treeOn = full && on(nv ? "plugin_neo_tree" : "plugin_nerdtree") && !writing && (on("tree_open_start") || layout === "ide");
+  const treeRight = get("tree_position") === "right", treeFloat = get("tree_position") === "float";
+  const tw = Math.round(Math.min(46, Math.max(24, Number(get("tree_width")) || 32)));
+  const tree = treeOn ? `<div class="tr ${treeFloat ? "fl" : ""}" style="${treeFloat ? `background:${bg};border-color:${own("border") || cm}` : `width:${tw}%;border-color:${own("border") || bg1}`};color:${cm}"><b style="color:${fn}">${icons ? "▾ " : ""}contest</b>${on("tree_hidden") ? `<span>${icons ? `<i style="background:${cm}"></i>` : "- "}.git</span>` : ""}<span>${icons ? `<i style="background:${fn}"></i>` : "- "}main.cpp${on("tree_git") ? ` <em style="color:${pick("amber", "orange")}">M</em>` : ""}</span><span>${icons ? `<i style="background:${st}"></i>` : "- "}input.txt</span></div>` : "";
   // em cima: abas (bufferline / tabline do airline) e o header (winbar)
   const header = lvl >= 1 && on("header");
   const tabsOn = full && (nv ? on("plugin_bufferline") : on("plugin_airline") && header);
-  const tabs = tabsOn ? `<div class="tb" style="background:${bg1}"><span style="background:${bg};color:${fg}">${icons ? "● " : ""}main.cpp</span><span style="color:${cm}">input.txt</span></div>` : "";
-  const win = header && nv ? `<div class="wb" style="color:${cm}"><b style="background:${fn};color:${bg}">PKJ</b>contest/main.cpp<span class="r">Ícaro Lira</span></div>` : "";
-  // embaixo: a barra de status com o formato e o conteúdo escolhidos
-  const style = get("statusline_style") || "powerline", lean = get("statusline_content") === "essencial";
+  const tbg = own("tabline") || bg1;
+  const tn = i => ({ ordinal: `${i} `, buffer_id: `${i + 2} ` })[get("tab_numbers")] || "";
+  const tclose = on("tab_close") ? " ×" : "";
+  const tico = (nv ? on("tab_icons") : true) && icons ? "● " : "";
+  const tabs = tabsOn ? `<div class="tb sep-${nv ? get("tab_separator") || "slant" : "thin"}" style="background:${tbg}"><span style="background:${bg};color:${fg}">${tn(1)}${tico}main.cpp${tclose}</span><span style="color:${cm}">${tn(2)}${tico}input.txt${tclose}</span></div>` : "";
+  const wc = get("winbar_content") || "tema";
+  const win = header && nv ? `<div class="wb" style="color:${cm}">${wc === "tema" ? `<b style="background:${accent};color:${bg}">PKJ</b>` : ""}contest/main.cpp${wc === "simbolos" ? ` <span style="color:${fn}">› main › solve</span>` : ""}<span class="r">Ícaro Lira</span></div>` : "";
+  // embaixo: a barra de status com o formato e os pedaços escolhidos
+  const style = get("statusline_style") || "powerline";
   const barOn = full && on(nv ? "plugin_lualine" : "plugin_airline");
+  const W = k => on("sl_" + k);
+  const sbg = own("statusline") || bg1;
   const seg = (t, b, c) => `<b style="background:${b};color:${c}">${t}</b>`;
-  const statusbar = () => barOn
-    ? `<div class="sb st-${style}" style="background:${bg1};color:${fg}">${seg("NORMAL", fn, bg)}${lean ? "" : seg(icons ? " main" : "git:main", bg1 === bg ? cm : `color-mix(in srgb,${fn} 30%,${bg})`, fg)}<span class="mid">${lean ? "main.cpp" : `${icons ? "" : ""}main.cpp`}</span><span class="r">${lean ? "" : `<span class="dim">cpp</span>`}${lean ? "" : seg("70%", `color-mix(in srgb,${fn} 30%,${bg})`, fg)}${seg("4:12", fn, bg)}</span></div>`
-    : lvl >= 1 && barOn === false && full ? `<div class="sb plain" style="color:${cm}">-- NORMAL --</div>`
-    : lvl >= 1 ? `<div class="sb plain" style="color:${cm}">main.cpp<span class="r">4,12</span></div>` : `<div class="sb plain" style="color:${cm}">"main.cpp" 6L</div>`;
-  const pop = lvl >= 3 && !writing ? `<div class="pp" style="background:${bg1};color:${fg}"><span style="background:${fn};color:${bg}">solve</span><span>sort</span><span>swap</span></div>` : "";
-  const cc = Number(get("colorcolumn")) > 0 ? `<i class="cc" style="left:calc(${num || rel ? 18 : 6}px + ${Number(get("colorcolumn")) / 100 * 62}%);background:${bg1}"></i>` : "";
+  const mid = `color-mix(in srgb,${accent} 30%,${bg})`;
+  const statusbar = () => {
+    if (!barOn) return lvl >= 1 && full ? `<div class="sb plain" style="color:${cm}">-- NORMAL --</div>`
+      : lvl >= 1 ? `<div class="sb plain" style="color:${cm}">main.cpp<span class="r">4,12</span></div>` : `<div class="sb plain" style="color:${cm}">"main.cpp" 6L</div>`;
+    const left = [], center = [], right = [];
+    if (W("mode")) left.push(seg("NORMAL", accent, bg));
+    const b = [W("project") && "contest", W("branch") && (icons ? " main" : "git:main"), W("diff") && "+3 ~1"].filter(Boolean);
+    if (b.length) left.push(seg(b.join(" "), mid, fg));
+    if (!nv && W("theme")) center.push("[PKJ] PKJ Master");
+    if (W("file")) center.push("main.cpp");
+    if (W("diagnostics")) center.push(`<span style="color:${own("error") || pick("red")}">E:1</span> <span style="color:${own("warn") || pick("amber", "orange")}">W:2</span>`);
+    if (W("macro")) center.push(`<span style="color:#e05561;font-weight:700">gravando @q</span>`);
+    const x = [W("toggles") && "[AC:ON]", nv && W("lsp") && "clangd", W("encoding") && "utf-8 unix", W("filetype") && "cpp"].filter(Boolean);
+    if (x.length) right.push(`<span class="dim">${x.join(" ")}</span>`);
+    if (W("progress")) right.push(seg("70%", mid, fg));
+    const z = [W("location") && "4:12", W("clock") && "21:07", !nv && "Ícaro Lira"].filter(Boolean);
+    if (z.length) right.push(seg(z.join(" ‹ "), accent, bg));
+    return `<div class="sb st-${style}" style="background:${sbg};color:${fg}">${left.join("")}<span class="mid">${center.join(" › ")}</span><span class="r">${right.join("")}</span></div>`;
+  };
+  const pbg = own("popup") || bg1;
+  const pop = lvl >= 3 && !writing && layout !== "zen" ? `<div class="pp" style="background:${pbg};color:${fg};${nv && get("float_border") !== "none" ? `outline:1px ${get("float_border") === "double" ? "double" : "solid"} ${own("border") || cm};border-radius:${get("float_border") === "rounded" ? 4 : 0}px` : ""}"><span style="background:${accent};color:${bg}">solve</span><span>sort</span><span>swap</span></div>` : "";
+  const cc = Number(get("colorcolumn")) > 0 ? `<i class="cc" style="left:calc(${num || rel ? 18 : 6}px + ${Number(get("colorcolumn")) / 100 * 62}%);background:${clc}"></i>` : "";
+  const scroll = nv && full && on("plugin_scrollbar") ? `<div class="scb"><i style="top:30%;background:${cm}"></i>${on("scrollbar_diagnostics") ? `<i style="top:55%;background:${pick("red")}"></i>` : ""}${on("scrollbar_git") ? `<i style="top:70%;background:${pick("green")}"></i>` : ""}</div>` : "";
   const glass = on("transparent");
-  const perWin = nv && full && barOn && get("statusline_global") === false;
+  const perWin = nv && barOn && get("statusline_global") === false;
+  const border = own("border") || bg1;
+  // layouts: Estudo põe o enunciado ao lado; IDE e Estudo, um terminal embaixo
+  const study = layout === "estudo" && full ? `<div class="en" style="border-color:${border};color:${fg}"><b style="color:${fn}"># Enunciado</b><span>Dado n, imprima</span><span>a soma de 1..n.</span></div>` : "";
+  const term = (layout === "ide" || layout === "estudo") && full ? `<div class="tm" style="border-color:${border};color:${cm}">$ g++ main.cpp && ./a.out &lt; input.txt</div>` : "";
+  const zen = layout === "zen" && full;
   const editor = perWin
-    ? `<div class="ed split"><div>${cc}${rows}${statusbar()}</div><div style="border-color:${bg1}">${rows}${statusbar()}</div></div>`
-    : `<div class="ed">${cc}${rows}${pop}</div>`;
-  return `<div class="ep ${glass ? "glass-bg" : ""}" style="${glass ? "" : `background:${lvl >= 1 ? bg : "#111"};`}color:${lvl >= 1 ? fg : "#ccc"}">${tabs}${win}<div class="bd">${tree}${editor}</div>${perWin ? "" : statusbar()}</div>`;
+    ? `<div class="ed split"><div>${cc}${rows}${statusbar()}</div><div style="border-color:${border}">${rows}${statusbar()}</div></div>`
+    : `<div class="ed ${zen ? "zen" : ""}">${cc}${rows}${pop}${scroll}</div>`;
+  const body = `<div class="bd">${treeRight || treeFloat ? "" : tree}${study}${editor}${treeRight || treeFloat ? tree : ""}</div>`;
+  return `<div class="ep ${big ? "big" : ""} ${glass ? "glass-bg" : ""}" style="${glass ? "" : `background:${lvl >= 1 ? bg : "#111"};`}color:${lvl >= 1 ? fg : "#ccc"}">${zen ? "" : tabs + win}${body}${term}${perWin || zen ? "" : statusbar()}</div>`;
 }
 
 function presetsHTML(m) {
@@ -704,6 +758,42 @@ async function applyPreset(modId, presetId) {
   else toast(`${target}: será instalado na próxima sincronização.`);
 }
 
+// ------------------------------------------------------------------ áreas do Personalizar
+// Seções agrupadas por categoria: primeiro escolhe "o quê" (Visual, Layout, Edição...),
+// depois a parte da tela/comportamento. Seção sem categoria fica em "Outros".
+const SEC_CAT = {
+  "Tema e cores": "Visual", "Criador de tema": "Visual", "Barra de status": "Visual", "Abas e topo": "Visual",
+  "Margem": "Visual", "Cursor e rolagem": "Visual", "Indentação": "Visual", "Janelas e popups": "Visual", "Extras visuais": "Visual",
+  "Layouts": "Layout", "Explorador": "Layout",
+  "Edição": "Edição", "Copiar, recortar e colar": "Edição", "Busca": "Edição", "Templates": "Edição",
+  "Atalhos": "Atalhos", "Teclas de função": "Atalhos",
+  "Central": "Recursos", "Plugins": "Recursos", [DISC]: "Recursos",
+  "Avançado": "Avançado",
+  "Cores e fundo": "Visual", "Fonte": "Visual", "Janela": "Visual", "Cursor": "Visual", "Abas": "Visual",
+};
+const CAT_ORDER = ["Visual", "Layout", "Edição", "Atalhos", "Recursos", "Avançado", "Outros"];
+const CAT_ICON = { Visual: "drop", Layout: "split", "Edição": "pen", Atalhos: "bolt", Recursos: "cube", "Avançado": "terminal", Outros: "sparkle" };
+const SEC_INFO = {
+  "Tema e cores": "O colorscheme, o fundo e os ícones.",
+  "Criador de tema": "Troque cores específicas por cima do tema escolhido. Vazio = a cor do próprio tema; vale também quando você troca de tema com F1.",
+  "Barra de status": "A barra de baixo: o formato e cada pedaço (widget) que aparece nela.",
+  "Abas e topo": "O que fica em cima do código: o header e as abas dos arquivos abertos.",
+  "Margem": "A coluna da esquerda: números, sinais (erros e git) e dobras.",
+  "Cursor e rolagem": "Como o cursor aparece e como a tela rola.",
+  "Indentação": "Guias de indentação, parênteses coloridos e caracteres invisíveis.",
+  "Janelas e popups": "Bordas das janelas flutuantes, a linha de comando e as notificações.",
+  "Extras visuais": "Destaques pequenos no código.",
+  "Layouts": "Como as janelas se organizam ao abrir. Com o editor aberto, :Layout ide | estudo | zen | normal troca na hora.",
+  "Explorador": "A árvore de arquivos (F2 abre e fecha).",
+  "Cores e fundo": "Paleta, transparência e imagem de fundo do terminal.",
+  "Fonte": "A fonte, o tamanho e as ligaduras.",
+  "Janela": "Espaçamento, barra de título e bordas entre painéis.",
+  "Cursor": "O cursor do terminal (fora do Vim/Neovim).",
+  "Abas": "A barra de abas do kitty.",
+};
+let CZ_CAT = {};     // categoria aberta em cada programa
+const catOf = sec => SEC_CAT[sec] || "Outros";
+
 function viewCustom() {
   const mods = customMods();
   if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
@@ -725,13 +815,27 @@ function viewCustom() {
     ? specs.filter(s => (specLabel(s) + " " + s.key + " " + (s.description || "")).toLowerCase().includes(q))
     : specs.filter(s => (s.section || "") === CZ_SEC[m.id]);
   const presets = q ? "" : presetsHTML(m);
-  const tabs = secs.length > 1 && !q ? `<div class="cz-tabs" role="tablist">${secs.map(sec => {
-    const n = specs.filter(s => (s.section || "") === sec && optValue(s, SNAP.settings) !== s.default).length
-      + (sec === DISC ? dmods.filter(x => enabled(x.id)).length : 0);
+  const changedIn = sec => specs.filter(s => (s.section || "") === sec && optValue(s, SNAP.settings) !== s.default).length
+    + (sec === DISC ? dmods.filter(x => enabled(x.id)).length : 0);
+  // com seções de 2+ categorias: primeiro a categoria, depois as seções dela
+  const cats = CAT_ORDER.filter(c => secs.some(x => catOf(x) === c));
+  const twoLevel = cats.length > 1;
+  CZ_CAT[m.id] = catOf(CZ_SEC[m.id]);
+  const shownSecs = twoLevel ? secs.filter(x => catOf(x) === CZ_CAT[m.id]) : secs;
+  const catBar = twoLevel && !q ? `<div class="cz-cats" role="tablist" aria-label="Áreas">${cats.map(c => {
+    const n = secs.filter(x => catOf(x) === c).reduce((a, x) => a + changedIn(x), 0);
+    return `<button role="tab" class="${c === CZ_CAT[m.id] ? "on" : ""}" data-czcat="${esc(c)}">${pIcon(CAT_ICON[c])}<span>${esc(c)}</span>${n ? `<i>${n}</i>` : ""}</button>`;
+  }).join("")}</div>` : "";
+  const tabs = shownSecs.length > 1 && !q ? `<div class="cz-tabs" role="tablist">${shownSecs.map(sec => {
+    const n = changedIn(sec);
     return `<button role="tab" class="${sec === CZ_SEC[m.id] ? "on" : ""} ${sec === DISC ? "disc" : ""}" data-czsec="${esc(sec)}">${sec === DISC ? "✦ " : ""}${esc(sec || "Geral")}${n ? `<i>${n}</i>` : ""}</button>`;
   }).join("")}</div>` : "";
+  const info = !q && SEC_INFO[CZ_SEC[m.id]] ? `<p class="cz-info mut">${esc(SEC_INFO[CZ_SEC[m.id]])}</p>` : "";
+  // Vim/Neovim: prévia ao vivo nas áreas visuais (muda junto com as opções)
+  const live = (m.id === "vim" || m.id === "nvim") && !q && ["Visual", "Layout"].includes(catOf(CZ_SEC[m.id]))
+    ? `<div class="ed-live"><div data-edprev="${m.id}">${editorPreview(m, null, true)}</div><small class="mut">Prévia com as suas opções agora.</small></div>` : "";
   const hasTerm = m.options.some(o => o.key === "palette") && m.options.some(o => o.key === "opacity");
-  const live = ["vim", "nvim", "tmux", "kitty"].includes(m.id) ? `<span class="tag acc" title="O programa aberto percebe a mudança e reaplica sozinho">aplica com ele aberto</span>` : "";
+  const liveTag = ["vim", "nvim", "tmux", "kitty"].includes(m.id) ? `<span class="tag acc" title="O programa aberto percebe a mudança e reaplica sozinho">aplica com ele aberto</span>` : "";
   const off = !enabled(m.id) ? `<span class="tag">desabilitado no sync</span>` : "";
   const body = !q && CZ_SEC[m.id] === DISC ? discoverHTML(m, dopts, dmods)
     : shown.length ? shown.map(s => optionRow(s, SNAP.settings)).join("")
@@ -741,11 +845,13 @@ function viewCustom() {
       <div class="cz-live"><label class="sw"><input type="checkbox" id="live" ${UI.live ? "checked" : ""}><i></i></label><span>Aplicar ao vivo</span></div>
       ${rail}</aside>
     <section class="cz-page">
-      <header class="cz-head glass">${tile(m, "lg")}<div class="cz-title"><h2>${esc(m.name)}</h2><p class="mut">${esc(m.description)}</p><div class="cz-tags">${live}${off}</div></div>
+      <header class="cz-head glass">${tile(m, "lg")}<div class="cz-title"><h2>${esc(m.name)}</h2><p class="mut">${esc(m.description)}</p><div class="cz-tags">${liveTag}${off}</div></div>
         <input class="txt cz-search" id="czq" type="search" placeholder="Buscar em ${esc(m.name)}…" value="${esc(CZ_Q)}"></header>
       ${presets}
+      ${catBar}
       ${tabs}
       <div class="cz-sec glass" id="cz-${m.id}">
+        ${info}${live}
         ${hasTerm && (!q && (CZ_SEC[m.id] || "") === secs[0]) ? `<div class="termwrap"><div class="term" data-term="${m.id}"></div></div>` : ""}
         ${q ? `<div class="st-sec">Resultados em ${esc(m.name)}</div>` : ""}${body}
       </div>
@@ -803,13 +909,20 @@ function viewUpdates() {
 function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
     if (d.goto) { CZ_MOD = d.goto; CZ_Q = ""; return go("custom"); }
     if (d.czmod) { CZ_MOD = d.czmod; CZ_Q = ""; render(); $("#view").scrollTop = 0; return; }
     if (d.czsec !== undefined) { CZ_SEC[CZ_MOD] = d.czsec; render(); return; }
+    if (d.czcat !== undefined) {
+      const m = modInfo(CZ_MOD), hasP = (m.presets || []).length > 0;
+      const secs = sectionsOf(sortedSpecs([m])).filter(x => !(hasP && x === STYLE));
+      if (discoverMods(m.id).length && !secs.includes(DISC)) secs.push(DISC);
+      CZ_SEC[CZ_MOD] = secs.find(x => catOf(x) === d.czcat) || CZ_SEC[CZ_MOD];
+      render(); return;
+    }
     if (d.preset) return applyPreset(CZ_MOD, d.preset);
     if (t.hasAttribute("data-fixalias")) return fixAlias();
     if (d.filter) { MOD_FILTER = d.filter; return render(); }

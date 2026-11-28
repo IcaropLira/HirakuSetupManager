@@ -61,40 +61,183 @@ def editor(name):
     values = ["auto"] + [i for i, _ in themes]
     labels = {"auto": "O último escolhido no editor"} | {i: t for i, t in themes}
     O = []
-    A, E, C, B, T, P, X = "Aparência", "Edição", "Copiar, recortar e colar", "Busca", "Atalhos", "Plugins", "Avançado"
+    E, C, B, T, P, X = "Edição", "Copiar, recortar e colar", "Busca", "Atalhos", "Plugins", "Avançado"
+    # Áreas visuais, cada uma com o seu pedaço da tela.
+    TM, CR, SL, TB, MG, CU, IN, EX, PO, LY, VX = ("Tema e cores", "Criador de tema", "Barra de status", "Abas e topo",
+        "Margem", "Cursor e rolagem", "Indentação", "Explorador", "Janelas e popups", "Layouts", "Extras visuais")
+    ed = "Neovim" if nvim else "Vim"
+    reopen = f" Vale ao reabrir o {ed}."
     O += [
-        opt("colorscheme", "choice", "auto", "Tema", A,
+        opt("colorscheme", "choice", "auto", "Tema", TM,
             "Colorscheme do editor. \"O último escolhido no editor\" deixa a troca com F1/:Th.",
             values=values, labels=labels, preview="../icaro-themes/files/icaro-theme/colors/{value}.vim"),
-        opt("transparent", "bool", False, "Fundo transparente", A,
+        opt("transparent", "bool", False, "Fundo transparente", TM,
             "Usa o fundo do terminal no lugar do fundo do tema (combina com a opacidade do kitty)."),
-        opt("number", "bool", True, "Numeração das linhas", A),
-        opt("relativenumber", "bool", True, "Numeração relativa", A, "Mostra a distância até o cursor (bom para 5j, 3dd...)."),
-        opt("cursorline", "bool", True, "Realçar a linha do cursor", A),
-        opt("cursorcolumn", "bool", False, "Realçar a coluna do cursor", A),
-        opt("colorcolumn", "choice", "0", "Linha-guia vertical", A, "Uma coluna marcada para limitar o comprimento das linhas.",
-            values=["0", "80", "100", "120"], labels={"0": "Nenhuma", "80": "80", "100": "100", "120": "120"}),
-        opt("signcolumn", "choice", "yes", "Coluna de sinais", A, "Espaço à esquerda para erros, git e marcas.",
-            values=["yes", "auto", "no", "number"], labels={"yes": "Sempre", "auto": "Quando houver", "no": "Nunca", "number": "Junto da numeração"}),
-        opt("list", "bool", nvim, "Mostrar tabs e espaços no fim", A),
-        opt("wrap", "bool", False, "Quebrar linhas longas", A),
-        opt("linebreak", "bool", True, "Quebrar entre palavras", A, "Só vale com a quebra de linhas ligada."),
-        opt("scrolloff", "number", 10 if nvim else 5, "Linhas de contexto ao rolar", A, "Quantas linhas ficam visíveis acima/abaixo do cursor.", min=0, max=30),
-        opt("nerd_font", "bool", True, "Ícones (Nerd Font)", A, "Ícones na árvore de arquivos, abas e barra de status."),
+        opt("nerd_font", "bool", True, "Ícones (Nerd Font)", TM, "Ícones na árvore de arquivos, abas e barra de status. Precisa de uma Nerd Font no terminal (o kitty já vem com uma)."),
     ]
-    BR = "Barras"
+    # Criador de tema: por cima do tema escolhido. Vazio = a cor do próprio tema.
+    for k, label, d in [
+        ("bg", "Fundo do editor", ""), ("fg", "Texto", ""),
+        ("statusline", "Fundo da barra de status", "A barra de baixo (" + ("lualine" if nvim else "airline") + " pega as cores a partir daqui)."),
+        ("tabline", "Fundo das abas", "A faixa de abas no topo."),
+        ("cursorline", "Linha do cursor", "Fundo da linha onde o cursor está."),
+        ("linenr", "Números das linhas", ""), ("linenr_current", "Número da linha atual", ""),
+        ("comment", "Comentários", ""), ("string", "Textos entre aspas (strings)", ""),
+        ("function", "Funções", ""), ("type", "Tipos e classes", ""),
+        ("keyword", "Palavras-chave (if, for, return...)", ""), ("operator", "Operadores (+ - = <<...)", ""),
+        ("number", "Números e constantes", ""),
+        ("visual", "Seleção (modo visual)", ""), ("search", "Resultado da busca", ""),
+        ("error", "Erros", ""), ("warn", "Avisos", ""), ("info", "Informações e dicas", ""),
+        ("border", "Bordas das janelas", "Linha entre janelas divididas e bordas de popups."),
+        ("popup", "Fundo de menus e popups", "Autocomplete, documentação, janelas flutuantes."),
+    ]:
+        O.append(opt(f"color_{k}", "color", "", label, CR, (d + " " if d else "") + "Vazio = a cor do tema."))
+    # Barra de status: formato e cada pedaço (widget).
     O += [
-        opt("statusline_style", "choice", "powerline", "Formato da barra de status", BR,
-            "Os separadores entre as partes da barra (" + ("lualine" if nvim else "airline") + "). Vale ao reabrir.",
+        opt("plugin_lualine" if nvim else "plugin_airline", "bool", True, "Mostrar a barra de status (" + ("lualine" if nvim else "airline") + ")", SL,
+            "Desligado, fica a linha simples do " + ed + "." + reopen),
+        opt("statusline_style", "choice", "powerline", "Formato", SL, "Os separadores entre as partes da barra." + reopen,
             values=["powerline", "slant", "bubbles", "blocks"],
             labels={"powerline": "Setas (powerline)", "slant": "Inclinado", "bubbles": "Bolhas", "blocks": "Blocos retos"}),
-        opt("statusline_content", "choice", "completo", "O que a barra mostra", BR,
-            "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição.",
-            values=["completo", "essencial"], labels={"completo": "Completo", "essencial": "Essencial"}),
     ]
     if nvim:
-        O += [opt("statusline_global", "bool", True, "Uma barra só, embaixo de tudo", BR,
-                  "Desligado: cada janela dividida ganha a própria barra. Vale ao reabrir.")]
+        O.append(opt("statusline_global", "bool", True, "Uma barra só, embaixo de tudo", SL,
+                     "Desligado: cada janela dividida ganha a própria barra." + reopen))
+    widgets = [
+        ("mode", "Modo (NORMAL, INSERT, VISUAL)", True, ""),
+        ("file", "Nome do arquivo e ícone", not nvim, "No Neovim o caminho já aparece no topo; ligue se esconder o topo."),
+        ("branch", "Branch do git", True, ""),
+        ("diff", "Alterações do git (+12 ~3 -1)", True, "" if nvim else "Precisa do gitgutter (Descobrir)."),
+        ("diagnostics", "Erros e avisos", True, ""),
+        ("filetype", "Linguagem (cpp, python, markdown)", True, ""),
+        ("encoding", "Codificação (UTF-8) e fim de linha", False, ""),
+        ("progress", "Quanto do arquivo já passou (%)", True, ""),
+        ("location", "Linha e coluna", True, ""),
+        ("macro", "Gravando macro (@q)", True, ""),
+        ("project", "Nome da pasta do projeto", False, ""),
+        ("clock", "Hora", True, ""),
+        ("toggles", "Indicadores da Central (AC, IH, PA)", True, "Mostram se autocomplete, dicas e fecha-pares estão ligados."),
+    ]
+    if nvim:
+        widgets.insert(6, ("lsp", "Servidores de linguagem ativos (LSP)", True, ""))
+    else:
+        widgets.insert(2, ("theme", "Tema atual ([SIGLA] Nome)", True, ""))
+    for k, label, dflt, d in widgets:
+        O.append(opt(f"sl_{k}", "bool", dflt, label, SL, d))
+    # Topo: header (winbar) e abas.
+    O += [opt("header", "bool", True, "Header no topo" if nvim else "Faixa do topo (abas)", TB,
+              "Shift+F12 liga e desliga com o editor aberto." if nvim else "A faixa de abas do airline. Shift+F12 liga e desliga com o editor aberto.")]
+    if nvim:
+        O += [
+            opt("winbar_content", "choice", "tema", "O que o header mostra", TB,
+                "Símbolos: a trilha (breadcrumbs) da função/classe onde o cursor está, via LSP (nvim-navic)." + reopen,
+                values=["tema", "caminho", "simbolos"],
+                labels={"tema": "Tema, caminho e crédito", "caminho": "Só o caminho do arquivo", "simbolos": "Caminho + símbolos (breadcrumbs)"}),
+            opt("plugin_bufferline", "bool", True, "Abas dos arquivos abertos (bufferline)", TB, reopen.strip()),
+            opt("tab_separator", "choice", "slant", "Separador entre as abas", TB, "Sem Nerd Font, vira um traço fino." + reopen,
+                values=["slant", "padded_slant", "slope", "thick", "thin"],
+                labels={"slant": "Inclinado", "padded_slant": "Inclinado com espaço", "slope": "Rampa", "thick": "Barra grossa", "thin": "Barra fina"}),
+            opt("tab_icons", "bool", True, "Ícone de cada arquivo", TB),
+            opt("tab_close", "bool", False, "Botão de fechar (×)", TB),
+            opt("tab_numbers", "choice", "none", "Números nas abas", TB, "Ordem: 1, 2, 3...; Buffer: o número do buffer (:b 7).",
+                values=["none", "ordinal", "buffer_id"], labels={"none": "Sem número", "ordinal": "Ordem", "buffer_id": "Número do buffer"}),
+            opt("tab_diagnostics", "bool", True, "Erros e avisos nas abas", TB),
+            opt("tab_always", "bool", True, "Mostrar mesmo com um arquivo só", TB),
+        ]
+    else:
+        O += [
+            opt("tab_numbers", "choice", "none", "Números nas abas", TB, "Com números, <leader>1..9 pula para a aba.",
+                values=["none", "ordinal", "buffer_id"], labels={"none": "Sem número", "ordinal": "Ordem", "buffer_id": "Número do buffer"}),
+            opt("tab_close", "bool", False, "Botão de fechar (×)", TB),
+        ]
+    # Margem (números e sinais).
+    O += [
+        opt("number", "bool", True, "Numeração das linhas", MG),
+        opt("relativenumber", "bool", True, "Numeração relativa", MG, "Mostra a distância até o cursor (bom para 5j, 3dd...)."),
+        opt("numbers_by_mode", "bool", False, "Número atual muda de cor com o modo", MG, "Verde no insert, roxo no visual, vermelho no replace."),
+        opt("signcolumn", "choice", "yes", "Coluna de sinais", MG, "Espaço à esquerda para erros, git e marcas.",
+            values=["yes", "auto", "no", "number"], labels={"yes": "Sempre", "auto": "Quando houver", "no": "Nunca", "number": "Junto da numeração"}),
+        opt("foldcolumn", "bool", False, "Coluna de dobras (folds)", MG, "Setinhas para abrir e fechar blocos dobrados."),
+    ]
+    if nvim:
+        O.append(opt("plugin_gitsigns", "bool", True, "Marcas de git na margem (gitsigns)", MG, "Linhas adicionadas, mudadas e apagadas." + reopen))
+    # Cursor e rolagem.
+    O += [
+        opt("cursorline", "bool", True, "Realçar a linha do cursor", CU),
+        opt("cursorcolumn", "bool", False, "Realçar a coluna do cursor", CU),
+        opt("cursor_shape", "choice", "moderno", "Formato do cursor", CU, "No terminal: bloco, barra vertical ou sublinhado conforme o modo.",
+            values=["moderno", "bloco", "barra", "sublinhado"],
+            labels={"moderno": "Bloco no normal, barra no insert, sublinhado no replace", "bloco": "Sempre bloco", "barra": "Sempre barra", "sublinhado": "Sempre sublinhado"}),
+        opt("cursor_blink", "bool", False, "Cursor piscando", CU),
+        opt("scrolloff", "number", 10 if nvim else 5, "Linhas de contexto ao rolar", CU, "Quantas linhas ficam visíveis acima/abaixo do cursor.", min=0, max=30),
+        opt("colorcolumn", "choice", "0", "Linha-guia vertical", CU, "Uma coluna marcada para limitar o comprimento das linhas.",
+            values=["0", "80", "100", "120"], labels={"0": "Nenhuma", "80": "80", "100": "100", "120": "120"}),
+    ]
+    if nvim:
+        O += [
+            opt("plugin_smear", "bool", False, "Rastro do cursor (smear-cursor)", CU, "O cursor deixa um rastro curto ao pular." + reopen, link="https://github.com/sphamba/smear-cursor.nvim"),
+            opt("plugin_neoscroll", "bool", False, "Rolagem suave (neoscroll)", CU, "Ctrl+d/u/f/b rolam animados." + reopen, link="https://github.com/karb94/neoscroll.nvim"),
+            opt("plugin_scrollbar", "bool", True, "Barra de rolagem com marcas", CU, "Uma faixa fina à direita com a posição e as marcas abaixo." + reopen),
+            opt("scrollbar_diagnostics", "bool", True, "Marcas de erros e avisos na barra", CU),
+            opt("scrollbar_git", "bool", True, "Marcas do git na barra", CU),
+        ]
+    # Indentação e escopo.
+    O += [
+        opt("list", "bool", nvim, "Mostrar tabs e espaços no fim", IN),
+        opt("wrap", "bool", False, "Quebrar linhas longas", IN),
+        opt("linebreak", "bool", True, "Quebrar entre palavras", IN, "Só vale com a quebra de linhas ligada."),
+    ]
+    if nvim:
+        O.append(opt("plugin_indent_blankline", "bool", True, "Guias de indentação", IN, "Uma linha fina em cada nível." + reopen))
+    else:
+        O.append(opt("plugin_indentline", "bool", False, "Guias de indentação (indentLine)", IN,
+                     "Uma linha fina em cada nível. Baixa na hora, com o Vim aberto.", link="https://github.com/Yggdroot/indentLine"))
+    O.append(opt("indent_char", "choice", "│", "Símbolo da guia", IN, values=["│", "┆", "┊", "▏", "¦"],
+                 labels={"│": "│ contínua", "┆": "┆ tracejada", "┊": "┊ pontilhada", "▏": "▏ fina à esquerda", "¦": "¦ partida"}))
+    if nvim:
+        O.append(opt("plugin_indent_scope", "bool", True, "Destacar o bloco atual (mini.indentscope)", IN, "A guia do bloco onde o cursor está fica em destaque." + reopen))
+    O.append(opt("plugin_rainbow", "bool", False, "Parênteses coloridos por nível (rainbow)", IN,
+                 "( [ { de cada nível com uma cor." + (reopen if nvim else " Baixa na hora, com o Vim aberto."),
+                 link="https://github.com/HiPhish/rainbow-delimiters.nvim" if nvim else "https://github.com/luochen1990/rainbow"))
+    # Explorador de arquivos.
+    O += [
+        opt("plugin_neo_tree" if nvim else "plugin_nerdtree", "bool", True, "Árvore de arquivos (" + ("Neo-tree" if nvim else "NERDTree") + ", F2)", EX, reopen.strip()),
+        opt("tree_position", "choice", "left", "Onde abre", EX, values=["left", "right", "float"] if nvim else ["left", "right"],
+            labels={"left": "À esquerda", "right": "À direita", "float": "Janela flutuante"}),
+        opt("tree_width", "number", 32 if nvim else 30, "Largura", EX, "Em colunas.", min=20, max=70),
+        opt("tree_hidden", "bool", True, "Mostrar arquivos ocultos (.algo)", EX),
+        opt("tree_git", "bool", True, "Mostrar o estado do git", EX),
+        opt("tree_open_start", "bool", False, "Abrir junto com o editor", EX, "Fechado por padrão é melhor para contest: F2 abre quando precisar."),
+    ]
+    # Janelas, popups e mensagens (Neovim).
+    if nvim:
+        O += [
+            opt("float_border", "choice", "rounded", "Borda das janelas flutuantes", PO, "Documentação, diagnósticos, Telescope e afins.",
+                values=["rounded", "single", "double", "solid", "shadow", "none"],
+                labels={"rounded": "Arredondada", "single": "Simples", "double": "Dupla", "solid": "Sólida", "shadow": "Sombra", "none": "Sem borda"}),
+            opt("plugin_noice", "bool", True, "Linha de comando e mensagens flutuantes (noice)", PO, reopen.strip()),
+            opt("cmdline_style", "choice", "centro", "Onde aparece o ':'", PO, "Com o noice ligado." + reopen,
+                values=["centro", "topo", "embaixo"], labels={"centro": "No centro, como uma busca", "topo": "No topo", "embaixo": "Embaixo (clássico)"}),
+            opt("plugin_notify", "bool", True, "Notificações animadas (nvim-notify)", PO, reopen.strip()),
+            opt("notify_style", "choice", "compact", "Estilo das notificações", PO,
+                values=["compact", "default", "minimal", "simple", "wrapped-compact"],
+                labels={"compact": "Compacta", "default": "Com título e ícone", "minimal": "Mínima", "simple": "Simples", "wrapped-compact": "Compacta, quebrando linha"}),
+        ]
+    # Layouts de janelas.
+    O += [
+        opt("layout_start", "choice", "nenhum", "Layout ao abrir", LY,
+            "IDE: árvore à esquerda e terminal embaixo. Estudo: enunciado à esquerda (enunciado.md/.txt da pasta), código à direita e terminal embaixo. "
+            "Zen: só o código, centralizado. Com o editor aberto: :Layout ide | estudo | zen | normal.",
+            values=["nenhum", "ide", "estudo", "zen"], labels={"nenhum": "Só o código", "ide": "IDE", "estudo": "Estudo", "zen": "Zen"}),
+        opt("layout_terminal", "number", 10, "Altura do terminal (linhas)", LY, min=4, max=30),
+        opt("zen_width", "number", 100, "Largura do texto no Zen", LY, "Em colunas.", min=60, max=160),
+    ]
+    if nvim:
+        O += [
+            opt("plugin_illuminate", "bool", True, "Destacar outras ocorrências da palavra", VX, reopen.strip()),
+            opt("plugin_cursorword", "bool", True, "Sublinhar a palavra sob o cursor", VX, reopen.strip()),
+            opt("plugin_todo_comments", "bool", True, "Destacar TODO / FIXME / NOTE", VX, reopen.strip()),
+        ]
     O += [
         opt("leader", "choice", "space" if nvim else "backslash", "Tecla líder (<leader>)", E,
             "A tecla que começa os atalhos <leader>... Trocar muda todos esses atalhos.",
@@ -166,7 +309,6 @@ def editor(name):
     O += [
         opt("inlay", "bool", True, "Dicas de parâmetro no código (inlay hints)", CE, "Texto fantasma tipo nome: valor ao chamar funções."),
         opt("matchparen", "bool", True, "Destacar o par de parênteses", CE),
-        opt("header", "bool", True, "Header no topo da janela", CE),
     ]
     if nvim:
         O += [
@@ -187,19 +329,12 @@ def editor(name):
         O.append(opt(f"template_{k}", "lines", template_default(k), label, TP, tdesc.format(ext=ext, extra=extra)))
     if nvim:
         plugins = [
-            ("neo_tree", "Árvore de arquivos (Neo-tree, F2)"), ("telescope", "Busca de arquivos e texto (Telescope)"),
-            ("which_key", "Ajuda de atalhos ao digitar (which-key)"), ("bufferline", "Abas de buffers no topo"),
-            ("lualine", "Barra de status (lualine)"), ("dashboard", "Tela inicial (dashboard)"),
-            ("gitsigns", "Marcas de git na margem"), ("noice", "Linha de comando e mensagens flutuantes (noice)"),
-            ("notify", "Notificações (nvim-notify)"), ("indent_blankline", "Guias de indentação"),
-            ("indent_scope", "Destaque do bloco atual (mini.indentscope)"), ("todo_comments", "Destacar TODO/FIXME"),
-            ("trouble", "Lista de erros (trouble)"), ("illuminate", "Destacar outras ocorrências da palavra"),
-            ("cursorword", "Sublinhar a palavra sob o cursor"), ("scrollbar", "Barra de rolagem com marcas"),
+            ("telescope", "Busca de arquivos e texto (Telescope)"), ("which_key", "Ajuda de atalhos ao digitar (which-key)"),
+            ("dashboard", "Tela inicial (dashboard)"), ("trouble", "Lista de erros (trouble)"),
         ]
         desc = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Neovim)."
     else:
-        plugins = [("airline", "Barra de status (airline)"), ("nerdtree", "Árvore de arquivos (NERDTree, F2)"),
-                   ("fugitive", "Comandos de git (fugitive)"), ("coc", "Autocomplete e LSP (coc.nvim)")]
+        plugins = [("fugitive", "Comandos de git (fugitive)"), ("coc", "Autocomplete e LSP (coc.nvim)")]
         desc = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Vim)."
     for k, label in plugins:
         O.append(opt(f"plugin_{k}", "bool", True, label, P, desc))
@@ -228,7 +363,6 @@ def editor(name):
             ("tmux_navigator", "Navegar junto com o tmux", "Ctrl+h/j/k/l anda entre janelas do Vim e painéis do tmux. Ligue também no Descobrir do tmux.", "https://github.com/christoomey/vim-tmux-navigator"),
             ("startify", "Tela inicial com arquivos recentes (startify)", "Abrir o Vim sem arquivo mostra os recentes e as sessões salvas.", "https://github.com/mhinz/vim-startify"),
             ("goyo", "Modo foco (goyo)", "<leader>z centraliza o texto e esconde o resto da interface.", "https://github.com/junegunn/goyo.vim"),
-            ("indentline", "Guias de indentação (indentLine)", "Uma linha fininha marca cada nível de indentação.", "https://github.com/Yggdroot/indentLine"),
         ]
         tail = " Baixa na hora, com o Vim aberto."
     for k, label, d, link in found:
@@ -313,6 +447,9 @@ def presets(name):
         p["group"] = "recursos"
 
     bar = "plugin_lualine" if nvim else "plugin_airline"
+    # Barra essencial: modo, arquivo, macro e posição; o resto desligado.
+    lean = {"sl_file": "true", "sl_branch": "false", "sl_diff": "false", "sl_diagnostics": "false", "sl_filetype": "false",
+            "sl_progress": "false", "sl_clock": "false", "sl_toggles": "false", **({"sl_lsp": "false"} if nvim else {"sl_theme": "false"})}
     tabs = {"plugin_bufferline": "false"} if nvim else {}
     B = [
         dict(id="classico", name="Clássico", tag="setas powerline", icon="bars",
@@ -326,7 +463,7 @@ def presets(name):
         dict(id="bolhas", name="Bolhas", tag="cantos redondos", icon="bubbles",
              description="Partes da barra em pílulas arredondadas, com o conteúdo essencial: fica leve sem perder o modo e a posição.",
              includes=["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"],
-             options={"statusline_style": "bubbles", "statusline_content": "essencial"}),
+             options={"statusline_style": "bubbles", **lean}),
         dict(id="blocos", name="Blocos", tag="retos, sem setas", icon="blocks",
              description="Blocos retos lado a lado, sem setas nem glifos especiais: funciona em qualquer fonte e terminal.",
              includes=["Sem separadores especiais", "Barra completa", "Header no topo"],
@@ -334,7 +471,7 @@ def presets(name):
         dict(id="enxuto", name="Enxuto", tag="só embaixo", icon="minus",
              description="Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela.",
              includes=["Sem header" + (" nem abas" if nvim else ""), "Barra essencial embaixo", "Separadores em seta"],
-             options={"statusline_content": "essencial", "header": "false", **tabs}),
+             options={**lean, "header": "false", **tabs}),
     ]
     if nvim:
         B.append(dict(id="por-janela", name="Por janela", tag="splits com barra própria", icon="split",

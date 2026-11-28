@@ -313,6 +313,9 @@ function! HirakuApplyAll() abort
     call HirakuApplyToggles()
     call HirakuApplyTheme()
     call HirakuApplyAutopairs()
+    if exists('*HirakuApplyLook')
+        call HirakuApplyLook()
+    endif
     call HirakuApplyExtra()
     if exists('*HirakuApplyDiscover')
         call HirakuApplyDiscover()
@@ -357,13 +360,3 @@ function! HirakuAirlineSeps() abort
     let g:airline_powerline_fonts = l:nf
 endfunction
 
-function! HirakuAirlineSections() abort
-    if HirakuGet('statusline_content', 'completo') !=# 'essencial'
-        return
-    endif
-    let g:airline_section_b = ''
-    let g:airline_section_c = '%f%m'
-    let g:airline_section_x = ''
-    let g:airline_section_y = ''
-    let g:airline_section_z = '%l:%v ‹ %{CreditFooter()}'
-endfunction

@@ -1,0 +1,28 @@
+schema = 1
+id = "font-caskaydia-cove"
+name = "CaskaydiaCove Nerd Font"
+description = "Fonte com ícones (Nerd Font) a Cascadia Code da Microsoft, com ligaduras. Escolha no kitty → Fonte"
+platforms = ["linux", "macos"]
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "font-caskaydia-cove-nerd-font" }
+cask = true
+
+# Linux: sempre em user-space (não precisa de sudo); o fc-cache roda no hook abaixo.
+[[install]]
+when = { os = "linux" }
+method = "release"
+version = "3.5.1"
+url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v{version}/CascadiaCode.tar.xz"
+sha256 = "ae598e9401e2846aa3ee364513715de0490b844a4b54f0768991f45f23aa8369"
+dest = "~/.local/share/fonts/CaskaydiaCoveNerdFont"
+bump = { github = "ryanoasis/nerd-fonts" }
+
+[[hook]]
+name = "fc-cache"
+when = { os = "linux" }
+argv = ["fc-cache", "-f"]
+needs = ["fc-cache"]
+optional = true

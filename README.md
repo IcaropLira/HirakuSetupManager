@@ -72,9 +72,29 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   reabrir o editor. Mexer numa opção depois deixa o grupo como "personalizado".
   No terminal (máquina de prova sem interface): `hiraku style vim` lista e
   `hiraku style vim competicao && hiraku sync` troca.
-- **`vim` abrindo o Neovim**: se um `alias vim=nvim` no ~/.bashrc (ou ~/.zshrc...) faz o
-  `vim` abrir o Neovim, a página do Vim avisa e desativa a linha com um clique (com backup);
-  o Verificar integridade/Reparar também.
+- **Personalizar por área**: cada programa separa as opções em categorias (Visual, Layout,
+  Edição, Atalhos, Recursos, Avançado) e, dentro delas, por parte da tela. No Vim e no Neovim,
+  as áreas visuais mostram uma prévia do editor que muda junto com as opções:
+  - **Tema e cores** e **Criador de tema**: o colorscheme e cores próprias por cima dele (fundo,
+    texto, barra, abas, linha do cursor, números, comentários, strings, funções, tipos,
+    palavras-chave, operadores, seleção, busca, erros/avisos, bordas e popups);
+  - **Barra de status**: formato (setas, inclinado, bolhas, blocos) e cada pedaço: modo,
+    arquivo, branch, alterações do git, erros, linguagem, LSP, codificação, %, linha:coluna,
+    macro gravando, projeto, hora e indicadores da Central;
+  - **Abas e topo**: header (tema e caminho, só o caminho ou caminho + símbolos/breadcrumbs),
+    abas com ícone, botão de fechar, números, separador e erros;
+  - **Margem**, **Cursor e rolagem** (formato por modo, piscar, rastro, rolagem suave, barra de
+    rolagem com marcas), **Indentação** (guias, símbolo, bloco atual, parênteses coloridos),
+    **Janelas e popups** (bordas, onde aparece o `:`, notificações) e **Extras visuais**;
+  - **Explorador** (lado, largura, ocultos, git, abrir junto) e **Layouts** (IDE, Estudo com o
+    enunciado ao lado, Zen; `:Layout ide|estudo|zen|normal` com o editor aberto).
+- **kitty**: paleta, opacidade, desfoque, imagem de fundo, fonte (JetBrains Mono, Fira Code,
+  Caskaydia Cove, todas Nerd Font), tamanho, altura da linha, ligaduras, padding, barra de
+  título, bordas entre painéis, cursor e abas.
+- **`vim` abrindo o Neovim**: se um `alias vim=nvim` (em qualquer arquivo que o shell carregue:
+  o app rastreia a inicialização do bash/zsh) faz o `vim` abrir o Neovim, a página do Vim avisa
+  e desativa a linha com um clique (com backup); se o apelido vier de um arquivo do sistema, um
+  `unalias vim` vai para o fim do ~/.bashrc. O Verificar integridade/Reparar também.
 - **Personalizar**: tudo do kitty, tmux, Vim e Neovim, aplicado na hora — inclusive com o
   editor/terminal aberto:
   - **kitty**: paleta, opacidade, desfoque;

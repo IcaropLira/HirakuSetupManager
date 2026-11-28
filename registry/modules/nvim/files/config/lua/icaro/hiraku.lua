@@ -293,6 +293,7 @@ function M.apply_all()
   M.apply_theme()
   M.apply_autopairs()
   M.apply_toggles()
+  pcall(function() require("icaro.look").apply() end)
   M.apply_extra()
 end
 
@@ -309,6 +310,7 @@ function M.setup()
     group = group,
     callback = function() if M.get("transparent", false) then transparent() end end,
   })
+  pcall(function() require("icaro.look").setup() end)
   vim.api.nvim_create_user_command("HirakuReload", function() M.reload(true) end,
     { desc = "Reaplicar as opções do Hiraku Setup Manager" })
 

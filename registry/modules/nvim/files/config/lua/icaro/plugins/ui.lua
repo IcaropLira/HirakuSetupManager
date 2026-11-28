@@ -1,5 +1,8 @@
 require("icaro.ui")
 local nf = vim.g.icaro_nerd_font
+local H = require("icaro.hiraku")
+-- opção do app (Neovim → Personalizar); `d` quando o app não define
+local function O(k, d) local v = H.get(k, d); if v == nil then return d end; return v end
 
 return {
   { "nvim-lua/plenary.nvim", lazy = true },
@@ -16,7 +19,6 @@ return {
       -- Powerline: com Nerd Font usamos os separadores clássicos; sem ela,
       -- caímos para caracteres ASCII seguros.
       -- Estilo das barras (app → Neovim → Estilos → Barras): separadores e conteúdo.
-      local H = require("icaro.hiraku")
       local STYLES = {
         powerline = { nf and { left = "", right = "" } or { left = "|", right = "|" }, nf and { left = "", right = "" } or { left = ">", right = "<" } },
         slant = { { left = "/", right = "/" }, nf and { left = "", right = "" } or { left = "/", right = "/" } },
@@ -25,7 +27,6 @@ return {
       }
       local style = STYLES[H.get("statusline_style", "powerline")] or STYLES.powerline
       local sep, sec = style[1], style[2]
-      local essential = H.get("statusline_content", "completo") == "essencial"
       local function lsp_names()
         local names = {}
         for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do names[#names + 1] = c.name end
@@ -73,29 +74,48 @@ return {
           section_separators = sec,
           disabled_filetypes = { statusline = { "dashboard" }, winbar = winbar_off },
         },
-        sections = essential and {
-          lualine_a = { { "mode", fmt = function(s) return s:sub(1, 1) .. s:sub(2):lower() end } },
-          lualine_b = {},
-          lualine_c = { { "filename", path = 1, symbols = { modified = " ●", readonly = " [ro]", unnamed = "[sem nome]" } } },
-          lualine_x = {},
-          lualine_y = {},
-          lualine_z = { "location" },
-        } or {
-          lualine_a = {
-            { "mode", fmt = function(s) return s:sub(1, 1) .. s:sub(2):lower() end },
-          },
-          lualine_b = {
-            { "branch", icon = nf and " " or "git:" },
-            { "diff", symbols = nf and { added = " ", modified = " ", removed = " " } or { added = "+", modified = "~", removed = "-" } } },
-          lualine_c = { { "diagnostics", cond = function() return not vim.g.icaro_quiet and toggles.s.diag end,
-            symbols = nf and { error = " ", warn = " ", info = " ", hint = "󰌵 " } or { error = "E:", warn = "W:", info = "I:", hint = "H:" } } },
-          lualine_x = { { toggles.ac_label, color = function()
+        sections = (function()
+          -- cada pedaço da barra liga/desliga no app (Barra de status)
+          local function W(k, d) return O("sl_" .. k, d) ~= false end
+          local a, b, c, x, y, z = {}, {}, {}, {}, {}, {}
+          local function add(t, on, item) if on then t[#t + 1] = item end end
+          add(a, W("mode", true), { "mode", fmt = function(s) return s:sub(1, 1) .. s:sub(2):lower() end })
+          add(b, W("project", false), { function() return vim.fn.fnamemodify(vim.fn.getcwd(), ":t") end, icon = nf and "󰉋" or nil })
+          add(b, W("branch", true), { "branch", icon = nf and " " or "git:" })
+          add(b, W("diff", true), { "diff", symbols = nf and { added = " ", modified = " ", removed = " " } or { added = "+", modified = "~", removed = "-" } })
+          add(c, W("file", false), { "filename", path = 1, shorting_target = 40,
+            symbols = { modified = " ●", readonly = nf and " " or " [ro]", unnamed = "[sem nome]" } })
+          add(c, W("diagnostics", true), { "diagnostics", cond = function() return not vim.g.icaro_quiet and toggles.s.diag end,
+            symbols = nf and { error = " ", warn = " ", info = " ", hint = "󰌵 " } or { error = "E:", warn = "W:", info = "I:", hint = "H:" } })
+          add(c, W("macro", true), { function()
+            local r = vim.fn.reg_recording()
+            return r ~= "" and ("gravando @" .. r) or ""
+          end, color = { fg = "#e05561", gui = "bold" } })
+          add(x, W("toggles", true), { toggles.ac_label, color = function()
             return { fg = (not vim.g.icaro_quiet and toggles.completion_enabled()) and "#7ec16e" or "#d0707a" }
-          end }, lsp_names, "filetype" },
-          lualine_y = { "progress" },
-          lualine_z = { "location", { function() return os.date("%H:%M") end } },
-        },
-        winbar = {
+          end })
+          add(x, W("lsp", true), lsp_names)
+          add(x, W("encoding", false), "encoding")
+          add(x, W("encoding", false), "fileformat")
+          add(x, W("filetype", true), "filetype")
+          add(y, W("progress", true), "progress")
+          add(z, W("location", true), "location")
+          add(z, W("clock", true), { function() return os.date("%H:%M") end })
+          return { lualine_a = a, lualine_b = b, lualine_c = c, lualine_x = x, lualine_y = y, lualine_z = z }
+        end)(),
+        winbar = O("winbar_content", "tema") ~= "tema" and {
+          lualine_b = {
+            { "filetype", icon_only = true, colored = false, padding = { left = 1, right = 0 },
+              cond = function() return nf and file_cond() end },
+            { "filename", path = 1, shorting_target = 40, cond = file_cond,
+              symbols = { modified = " ●", readonly = " ", unnamed = "[sem nome]" } },
+          },
+          lualine_c = O("winbar_content", "tema") == "simbolos" and { {
+            function() return require("nvim-navic").get_location() end,
+            cond = function() return package.loaded["nvim-navic"] ~= nil and require("nvim-navic").is_available() end,
+          } } or {},
+          lualine_z = { { function() return CREDIT end, cond = file_cond } },
+        } or {
           lualine_a = { { function() return themes.badge() end, cond = file_cond } },
           lualine_b = {
             -- ícone do tipo de arquivo (só com Nerd Font + devicons)
@@ -143,7 +163,7 @@ return {
     opts = {
       timeout = 2500,
       stages = "fade_in_slide_out",
-      render = "compact",
+      render = O("notify_style", "compact"),
       max_width = 70,
       max_height = 12,
       top_down = false,
@@ -182,13 +202,14 @@ return {
         command_palette = true,
         long_message_to_split = true,
         inc_rename = false,
-        lsp_doc_border = true,
+        lsp_doc_border = O("float_border", "rounded") ~= "none",
       },
+      cmdline = { view = O("cmdline_style", "centro") == "embaixo" and "cmdline" or "cmdline_popup" },
       views = {
         cmdline_popup = {
-          position = { row = "30%", col = "50%" },
+          position = { row = O("cmdline_style", "centro") == "topo" and 2 or "30%", col = "50%" },
           size = { width = 70, height = "auto" },
-          border = { style = "rounded" },
+          border = { style = O("float_border", "rounded") },
         },
       },
     },
@@ -200,7 +221,7 @@ return {
     version = false,
     event = "VeryLazy",
     opts = {
-      symbol = "│",
+      symbol = O("indent_char", "│"),
       draw = { delay = 60, animation = function() return 1 end },
       options = { try_as_border = true },
     },
@@ -213,7 +234,7 @@ return {
     opts = {
       -- search = false: o handler de busca exige o plugin nvim-hlslens e, sem ele, mostrava
       -- "[scrollbar.nvim] hlslens module not available" ao abrir arquivos.
-      handlers = { cursor = true, diagnostic = true, gitsigns = true, search = false },
+      handlers = { cursor = true, diagnostic = O("scrollbar_diagnostics", true) ~= false, gitsigns = O("scrollbar_git", true) ~= false, search = false },
       marks = {
         Cursor = { text = "▎", priority = 0 },
         Search = { text = { "▎", "▎" }, priority = 10 },
@@ -261,11 +282,13 @@ return {
     opts = {
       options = {
         mode = "buffers",
-        diagnostics = "nvim",
-        always_show_bufferline = true,
-        separator_style = nf and "slant" or "thin",
-        show_buffer_close_icons = false,
+        diagnostics = O("tab_diagnostics", true) ~= false and "nvim_lsp" or false,
+        always_show_bufferline = O("tab_always", true) ~= false,
+        separator_style = nf and O("tab_separator", "slant") or "thin",
+        show_buffer_icons = O("tab_icons", true) ~= false,
+        show_buffer_close_icons = O("tab_close", false) == true,
         show_close_icon = false,
+        numbers = O("tab_numbers", "none"),
         offsets = { { filetype = "neo-tree", text = "Explorer", highlight = "Directory", text_align = "left", separator = true } },
       },
     },
@@ -279,19 +302,19 @@ return {
     dependencies = { "nvim-lua/plenary.nvim", "MunifTanjim/nui.nvim", nf and "nvim-tree/nvim-web-devicons" or nil },
     opts = {
       close_if_last_window = true,
-      popup_border_style = "rounded",
-      enable_git_status = true,
+      popup_border_style = O("float_border", "rounded") == "none" and "solid" or O("float_border", "rounded"),
+      enable_git_status = O("tree_git", true) ~= false,
       enable_diagnostics = true,
       default_component_configs = {
         indent = { with_expanders = true },
         git_status = { symbols = nf and nil or { added = "+", modified = "~", deleted = "x", renamed = "r", untracked = "?", ignored = "i", unstaged = "u", staged = "s", conflict = "!" } },
       },
-      window = { width = 32, mappings = { ["<space>"] = "none", ["l"] = "open", ["h"] = "close_node" } },
+      window = { position = O("tree_position", "left"), width = O("tree_width", 32), mappings = { ["<space>"] = "none", ["l"] = "open", ["h"] = "close_node" } },
       filesystem = {
         follow_current_file = { enabled = true },
         use_libuv_file_watcher = true,
         hijack_netrw_behavior = "open_default",
-        filtered_items = { visible = false, hide_dotfiles = false, hide_gitignored = true },
+        filtered_items = { visible = false, hide_dotfiles = O("tree_hidden", true) == false, hide_gitignored = true },
       },
     },
     init = function()
@@ -311,7 +334,7 @@ return {
     "lukas-reineke/indent-blankline.nvim",
     main = "ibl",
     event = "VeryLazy",
-    opts = { indent = { char = "│", tab_char = "│" }, scope = { show_start = false, show_end = false } },
+    opts = { indent = { char = O("indent_char", "│"), tab_char = O("indent_char", "│") }, scope = { show_start = false, show_end = false } },
   },
 
   -- Cursor e seleção com pequenos detalhes visuais, sem animações pesadas.
