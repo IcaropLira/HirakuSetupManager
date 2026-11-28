@@ -518,35 +518,135 @@ function discoverHTML(m, dopts, dmods) {
 
 // ------------------------------------------------------------------ Estilos (presets)
 // Um estilo é um pacote de opções (e às vezes outro módulo, como o Vim clássico).
-// Fica "ativo" quando tudo que ele define bate com o que está gravado.
+// Há dois grupos que se combinam: "recursos" (quanto o editor faz) e "aparencia"
+// (como ele fica). Aplicar um estilo zera antes o que os outros do mesmo grupo
+// mexem — igual ao backend — então ele fica "ativo" quando tudo isso bate.
 const STYLE = "Estilo";
-function presetState(m, p) {
-  if (p.module) return enabled(p.module) ? "on" : "";
-  if (!enabled(m.id)) return "";
-  // aplicar um estilo zera antes tudo que os outros mexem (igual ao backend)
-  const keys = new Set((m.presets || []).flatMap(q => Object.keys(q.options || {})));
-  return [...keys].every(k => {
+const PRESET_GROUPS = [
+  ["recursos", "Recursos", "quanto o editor faz"],
+  ["aparencia", "Aparência", "como ele fica — combina com qualquer recurso"],
+];
+const groupOf = p => p.group || "recursos";
+const groupKeys = (m, g) => new Set((m.presets || []).filter(q => groupOf(q) === g).flatMap(q => Object.keys(q.options || {})));
+/** Valor de cada opção se `p` fosse aplicado agora (o resto fica como está). */
+function presetGetter(m, p) {
+  const keys = p && !p.module ? groupKeys(m, groupOf(p)) : new Set();
+  return k => {
     const spec = m.options.find(o => o.key === k);
-    return spec && optValue(spec, SNAP.settings) === (k in (p.options || {}) ? p.options[k] : spec.default);
-  }) ? "on" : "";
+    if (!spec) return undefined;
+    if (p && !p.module && keys.has(k)) return k in (p.options || {}) ? p.options[k] : spec.default;
+    return optValue(spec, SNAP.settings);
+  };
 }
+function presetMatches(m, p) {
+  if (p.module) return enabled(p.module);
+  const now = presetGetter(m, null), then = presetGetter(m, p);
+  return [...groupKeys(m, groupOf(p))].every(k => now(k) === then(k));
+}
+
+// Ícones dos cards (traço 1.6, 24×24).
+const P_ICON = {
+  cube: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  drop: '<path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',
+  bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/>',
+  star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/>',
+  cassette: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8.5" cy="11" r="1.8"/><circle cx="15.5" cy="11" r="1.8"/><path d="M10.3 11h3.4M7 18l1.5-3h7L17 18"/>',
+  sparkle: '<path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7Z"/><path d="M19 16c.2 1.4.8 2 2.2 2.2-1.4.2-2 .8-2.2 2.2-.2-1.4-.8-2-2.2-2.2 1.4-.2 2-.8 2.2-2.2Z"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
+  moon: '<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/><path d="M16 4.5v3M14.5 6h3"/>',
+  zap: '<path d="M4 12h3l2-5 3 10 2-6 1.5 3H20"/>',
+  terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 9.5 3 2.5-3 2.5M12.5 15h4.5"/>',
+  tv: '<rect x="3" y="7" width="18" height="12" rx="2.5"/><path d="m8.5 3 3.5 4 3.5-4M17.5 11v4"/><rect x="6" y="10" width="8.5" height="6" rx="1"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h6M7 11h9"/>',
+  glass: '<path d="M6 4h12l-1.5 15a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3L6 4Z"/><path d="M6.6 10c2-.9 3.6.9 5.4 0s3.4-.9 5.4 0"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c3-4 6-6.5 9.5-8.5"/>',
+};
+const pIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P_ICON[name] || P_ICON.sparkle}</svg>`;
+
+// Paleta usada quando o tema é "o último escolhido no editor" (não dá para saber qual).
+const AUTO_PAL = { bg0: "#2b1a1e", bg1: "#3a2529", fg0: "#f3e6d8", comment: "#8f7470", red: "#fbf0d6", green: "#ece3a0", amber: "#f0b87a", blue: "#f0dfc4", cyan: "#d9a3a8" };
+const LEVEL = { bruto: 0, dalton: 1, competicao: 2, competicao_ac: 3, completo: 4 };
+
+/** Um editor de mentirinha com o tema, os números, as barras e os recursos do estilo. */
+function editorPreview(m, p) {
+  const get = presetGetter(m, p), on = k => get(k) === "true" || get(k) === true;
+  const nv = m.id === "nvim";
+  if (p && p.module) return `<div class="ep old"><pre>" ~/.vimrc — 07/10/2026
+set nocompatible
+syntax on
+colorscheme <b>icaro</b>
+<i>-- o Vim de antes do Neovim --</i></pre></div>`;
+  const pals = PREV[m.id + ".colorscheme"] || {};
+  const pal = pals[get("colorscheme")] || pals.o_do_lol || AUTO_PAL;
+  const pick = (...n) => { for (const x of n) if (pal[x]) return pal[x]; };
+  const bg = pick("bg0", "bg", "background") || "#1d1c24", bg1 = pick("bg1", "bg2") || "rgba(255,255,255,.07)";
+  const fg = pick("fg0", "fg", "foreground") || "#ddd", cm = pick("comment", "fg1") || fg;
+  const lvl = LEVEL[get("perfil")] ?? 4, syn = lvl >= 1;
+  const C = (c, t) => syn ? `<span style="color:${c}">${t}</span>` : t;
+  const kw = pick("red", "purple", "magenta"), st = pick("green"), fn = pick("blue", "cyan"), nu = pick("amber", "orange", "yellow");
+  const dot = on("list") ? `<span class="ls">·</span>` : " ";
+  const ind = n => (on("list") ? `<span class="ls">→</span>   ` : "    ").repeat(n);
+  const code = lvl >= 2 ? [
+    `${C(kw, "#include")} ${C(st, "&lt;bits/stdc++.h&gt;")}`,
+    `${C(kw, "using")}${dot}${C(kw, "namespace")} std;`,
+    `${C(kw, "int")} ${C(fn, "main")}() {`,
+    `${ind(1)}${C(kw, "int")} n; cin &gt;&gt; n;${lvl >= 4 && on("inlay") ? ` <span class="ih" style="color:${cm}">n: int</span>` : ""}`,
+    `${ind(1)}${C(fn, "solve")}(n);`,
+    `}`,
+  ] : [
+    `${C(cm, "// soma.cpp")}`,
+    `${C(kw, "int")} ${C(fn, "soma")}(${C(kw, "int")} a, ${C(kw, "int")} b) {`,
+    `${ind(1)}${C(kw, "return")} a + b;`,
+    `}`,
+    ``,
+    `${C(kw, "int")} x = ${C(nu, "42")};`,
+  ];
+  const cur = 3;
+  const num = on("number"), rel = on("relativenumber");
+  const gut = i => !num && !rel ? "" : `<span class="gn" style="color:${i === cur ? fg : cm}">${rel && i !== cur ? Math.abs(i - cur) : i + 1}</span>`;
+  const sign = get("signcolumn") === "yes" && lvl >= 2 ? `<span class="sg"></span>` : "";
+  const rows = code.map((t, i) => `<div class="ln ${i === cur && on("cursorline") && lvl >= 1 ? "cl" : ""}" style="${i === cur && on("cursorline") && lvl >= 1 ? `background:${bg1}` : ""}">${sign}${gut(i)}<code>${t || " "}</code></div>`).join("");
+  const full = lvl >= 4, icons = on("nerd_font");
+  const tree = full && on(nv ? "plugin_neo_tree" : "plugin_nerdtree")
+    ? `<div class="tr" style="border-color:${bg1};color:${cm}"><b style="color:${fn}">${icons ? "▾ " : ""}contest</b><span>${icons ? `<i style="background:${fn}"></i>` : "- "}main.cpp</span><span>${icons ? `<i style="background:${st}"></i>` : "- "}input.txt</span></div>` : "";
+  const tabs = full && nv && on("plugin_bufferline") ? `<div class="tb" style="background:${bg1}"><span style="background:${bg};color:${fg}">${icons ? "● " : ""}main.cpp</span><span style="color:${cm}">input.txt</span></div>` : "";
+  const bar = full && on(nv ? "plugin_lualine" : "plugin_airline")
+    ? `<div class="sb" style="background:${bg1};color:${fg}"><b style="background:${fn};color:${bg}">NORMAL</b><span>${icons ? " " : ""}main</span><span class="r">cpp · 4:12</span></div>`
+    : lvl >= 1 ? `<div class="sb plain" style="color:${cm}">main.cpp<span class="r">4,12</span></div>` : `<div class="sb plain" style="color:${cm}">"main.cpp" 6L</div>`;
+  const pop = lvl >= 3 ? `<div class="pp" style="background:${bg1};color:${fg}"><span style="background:${fn};color:${bg}">solve</span><span>sort</span><span>swap</span></div>` : "";
+  const cc = Number(get("colorcolumn")) > 0 ? `<i class="cc" style="left:calc(${num || rel ? 18 : 6}px + ${Number(get("colorcolumn")) / 100 * 62}%);background:${bg1}"></i>` : "";
+  const glass = on("transparent");
+  return `<div class="ep ${glass ? "glass-bg" : ""}" style="${glass ? "" : `background:${lvl >= 1 ? bg : "#111"};`}color:${lvl >= 1 ? fg : "#ccc"}">${tabs}<div class="bd">${tree}<div class="ed">${cc}${rows}${pop}</div></div>${bar}</div>`;
+}
+
 function presetsHTML(m) {
   const ps = m.presets || [];
   if (!ps.length) return "";
-  const states = ps.map(p => presetState(m, p));
-  // vários podem bater ao mesmo tempo (ex.: Full e Apresentação diferem em poucas
-  // opções); o mais específico (mais opções definidas) leva o selo.
-  let best = -1;
-  states.forEach((st, i) => { if (st && (best < 0 || Object.keys(ps[i].options || {}).length > Object.keys(ps[best].options || {}).length)) best = i; });
-  const cards = ps.map((p, i) => `<button class="ps-card ${i === best ? "on" : ""}" data-preset="${esc(p.id)}" aria-pressed="${i === best}">
-      <div class="ps-top"><b>${esc(p.name)}</b>${i === best ? `<span class="tag ok">ativo</span>` : p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}</div>
-      <p>${esc(p.description)}</p>
-      ${p.includes && p.includes.length ? `<ul>${p.includes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    </button>`).join("");
-  const note = best < 0 ? `<span class="tag warn">personalizado</span>` : "";
+  if (!PREV[m.id + ".colorscheme"] && m.options.some(o => o.key === "colorscheme" && o.has_preview)) previews(m.id, "colorscheme").then(() => { if (VIEW === "custom") render(); });
+  const oldSchool = ps.some(p => p.module && enabled(p.module));
+  const groups = PRESET_GROUPS.map(([g, title, sub]) => {
+    const list = ps.filter(p => groupOf(p) === g);
+    if (!list.length) return "";
+    const match = list.map(p => presetMatches(m, p));
+    // Old School vale por cima de tudo do grupo de recursos.
+    let best = oldSchool && g === "recursos" ? list.findIndex(p => p.module) : -1;
+    if (best < 0) match.forEach((ok, i) => { if (ok && (best < 0 || Object.keys(list[i].options || {}).length > Object.keys(list[best].options || {}).length)) best = i; });
+    const dim = oldSchool && g !== "recursos";
+    const cards = list.map((p, i) => `<button class="ps-card ${i === best && !dim ? "on" : ""}" data-preset="${esc(p.id)}" aria-pressed="${i === best}" ${dim ? "disabled" : ""}>
+        ${editorPreview(m, p)}
+        <div class="ps-top"><span class="ps-ic">${pIcon(p.icon)}</span><b>${esc(p.name)}</b>${i === best && !dim ? `<span class="tag ok">ativo</span>` : ""}</div>
+        ${p.tag ? `<small class="ps-tag">${esc(p.tag)}</small>` : ""}
+        <p>${esc(p.description)}</p>
+        ${p.includes && p.includes.length ? `<ul>${p.includes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      </button>`).join("");
+    const note = dim ? `<span class="tag">o Vim clássico usa o visual da época</span>` : best < 0 ? `<span class="tag warn">personalizado</span>` : "";
+    return `<div class="ps-group ${dim ? "dim" : ""}"><h4>${esc(title)} <span class="mut">· ${esc(sub)}</span> ${note}</h4><div class="ps-grid">${cards}</div></div>`;
+  }).join("");
   return `<section class="ps glass" aria-label="Estilos de ${esc(m.name)}">
-    <div class="ps-head"><div><h3>Estilos ${note}</h3><p class="mut">Troque de perfil com um clique — os plugins continuam instalados, então voltar é instantâneo. Vale ao reabrir o ${esc(m.name)}.</p></div></div>
-    <div class="ps-grid">${cards}</div></section>`;
+    <div class="ps-head"><h3>Estilos</h3><p class="mut">Um clique troca o perfil inteiro. Os plugins continuam instalados, então voltar é instantâneo. Vale ao reabrir o ${esc(m.name)}.</p></div>
+    ${groups}</section>`;
 }
 async function applyPreset(modId, presetId) {
   const m = modInfo(modId), p = (m.presets || []).find(x => x.id === presetId);
@@ -554,9 +654,9 @@ async function applyPreset(modId, presetId) {
   try { target = await call("apply_preset", { module: modId, preset: presetId }); }
   catch (e) { return fail(e); }
   await reload();
-  toast(`Estilo “${p ? p.name : presetId}” aplicado. Reabra o ${m ? m.name : modId} para ver.`);
-  if (UI.live && row(target)?.installed) runSync(target, { quiet: true });
-  else if (!row(target)?.installed) toast(`${target}: será instalado na próxima sincronização.`);
+  toast(`Estilo “${p ? p.name : presetId}” aplicado no ${m ? m.name : modId}. Reabra o editor para ver.`);
+  if (row(target)?.installed) runSync(target, { quiet: true });
+  else toast(`${target}: será instalado na próxima sincronização.`);
 }
 
 function viewCustom() {
@@ -1277,7 +1377,7 @@ const MOCK = {
         const m = this.cat().find(x => x.id === a.module), p = m && (m.presets || []).find(x => x.id === a.preset);
         if (!p) throw `estilo '${a.preset}' não existe em ${a.module}`;
         const o = s.options[a.module] = s.options[a.module] || {};
-        if (!p.module) m.presets.forEach(q => Object.keys(q.options || {}).forEach(k => delete o[k]));
+        if (!p.module) m.presets.filter(q => (q.group || "recursos") === (p.group || "recursos")).forEach(q => Object.keys(q.options || {}).forEach(k => delete o[k]));
         Object.assign(o, p.options);
         const target = p.module || a.module, other = target === "vim" ? "vim-classico" : target === "vim-classico" ? "vim" : null;
         if (!s.modules.includes(target)) s.modules.push(target);
