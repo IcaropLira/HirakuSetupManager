@@ -236,6 +236,21 @@ fn vim_alias_check(home: Option<&Path>) -> Option<HealthItem> {
     Some(it)
 }
 
+/// (9, 1, 1234) a partir do `vim --version` ("VIM - Vi IMproved 9.1 ..." e "Included patches: 1-1234").
+fn vim_version(text: &str) -> Option<(u32, u32, u32)> {
+    let first = text.lines().next()?;
+    let ver = first.strip_prefix("VIM - Vi IMproved ")?.split_whitespace().next()?;
+    let (major, minor) = ver.split_once('.')?;
+    let patch = text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("Included patches: "))
+        .and_then(|p| p.split(',').next_back())
+        .and_then(|p| p.trim().rsplit('-').next())
+        .and_then(|p| p.trim().parse().ok())
+        .unwrap_or(0);
+    Some((major.parse().ok()?, minor.parse().ok()?, patch))
+}
+
 fn vim_checks(path: &str, home: Option<&Path>) -> Vec<HealthItem> {
     let mut out = Vec::new();
     let Some(found) = which_in(path, "vim") else {
@@ -256,6 +271,15 @@ fn vim_checks(path: &str, home: Option<&Path>) -> Vec<HealthItem> {
         let canon = std::fs::canonicalize(&real).unwrap_or_else(|_| real.clone());
         out.push(item("error", "O comando vim abre o Neovim", format!("{} leva a {} (Neovim). As opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. Desfaça o link (ex.: sudo rm {} e instale o vim de verdade: Fedora sudo dnf install vim-enhanced; Ubuntu sudo apt install vim) e rode o sync.", found.display(), canon.display(), found.display())));
         return out;
+    }
+    // O autocomplete (coc.nvim) exige o Vim 9.0.0438+; num mais velho a config deixa ele de fora.
+    if let Some((major, minor, patch)) = vim_version(&version) {
+        if (major, minor, patch) < (9, 0, 438) {
+            out.push(item("warn", "Vim velho demais para o autocomplete", format!(
+                "{} é o Vim {major}.{minor}.{patch:04}; o autocomplete (coc.nvim) precisa do 9.0.0438 ou mais novo, então fica desligado (o resto funciona). No Ubuntu 22.04: sudo add-apt-repository ppa:jonathonf/vim && sudo apt install vim; ou use o Neovim, que tem autocomplete.",
+                real.display()
+            )));
+        }
     }
     let missing: Vec<&str> = ["+eval", "+timers", "+job", "+popupwin"]
         .into_iter()
@@ -423,5 +447,19 @@ impl Services {
             }
         }
         Ok(HealthReport { general, modules, fixable, problems })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_vim_version_and_patch() {
+        let v82 = "VIM - Vi IMproved 8.2 (2019 Dec 12, compiled Oct 01 2021)\nIncluded patches: 1-3995, 4563, 4646\n";
+        assert_eq!(vim_version(v82), Some((8, 2, 4646)));
+        let v91 = "VIM - Vi IMproved 9.1 (2024 Jan 02)\nIncluded patches: 1-1234\n";
+        assert_eq!(vim_version(v91), Some((9, 1, 1234)));
+        assert_eq!(vim_version("NVIM v0.12.6"), None);
     }
 }
