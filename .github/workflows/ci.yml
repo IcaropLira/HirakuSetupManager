@@ -42,3 +42,26 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y vim git
       - name: Vim e Neovim abrem sem erro
         run: python3 scripts/smoke-editors.py
+
+  # O `hiraku` estático que vai para a release (roda em PC de laboratório sem sudo)
+  # e o instalar-sem-sudo.sh: compila, confere que é estático e roda.
+  cli-estatico:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools shellcheck
+      - run: cargo build --release -p hiraku-cli --target x86_64-unknown-linux-musl
+      - name: Estático e roda
+        run: |
+          B=target/x86_64-unknown-linux-musl/release/hiraku
+          file $B
+          file $B | grep -q "statically linked\|static-pie"
+          $B env | head -3
+      - name: instalar-sem-sudo.sh
+        run: |
+          sh -n scripts/instalar-sem-sudo.sh
+          shellcheck -s sh scripts/instalar-sem-sudo.sh

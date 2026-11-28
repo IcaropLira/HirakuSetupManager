@@ -15,8 +15,31 @@ Baixe o instalador do seu sistema na [última release](https://github.com/Icarop
 | Ubuntu / Debian | `.deb` |
 | Fedora | `.rpm` |
 | Qualquer Linux | `.AppImage` |
+| Linux sem sudo / sem FUSE (laboratório) | o instalador abaixo |
+| Só o terminal, qualquer Linux x86_64 | `hiraku-linux-x86_64` |
 | macOS | `.dmg` |
 | Windows | `.msi` ou `-setup.exe` |
+
+### Sem sudo e sem FUSE (PC de laboratório)
+
+```sh
+curl -fsSL https://github.com/IcaropLira/HirakuSetupManager/releases/latest/download/instalar-sem-sudo.sh | sh
+```
+
+Tudo fica na sua pasta pessoal: o comando `hiraku` e o app em `~/.local`, com atalho no menu
+(abre também com `hiraku-setup-manager`). Sem FUSE, o app roda no modo "extrair e rodar" do
+AppImage, descompactando em `~/.cache` (o `/tmp` de laboratório às vezes não deixa executar).
+Só o terminal: `... | sh -s -- --so-terminal`.
+
+Já baixou o `.AppImage` e o PC não tem FUSE? Dá para abrir direto:
+
+```sh
+chmod +x Hiraku*.AppImage
+./Hiraku*.AppImage --appimage-extract-and-run
+```
+
+Os programas que o app instala também vão para a pasta pessoal quando não há sudo (o
+assistente pergunta).
 
 ### Fedora pelo dnf
 
