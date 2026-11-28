@@ -10,9 +10,9 @@ discover = ["shell", "nvim"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["bat"]
 method = "release"
-version = "0.26.1"
+version = "0.27.0"
 url = "https://github.com/sharkdp/bat/releases/download/v{version}/bat-v{version}-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "0dcd8ac79732c0d5b136f11f4ee00e581440e16a44eab5b3105b611bbf2cf191"
+sha256 = "350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c"
 dest = "~/.local/share/hiraku/bat"
 strip_components = 1
 bins = [{ src = "bat", link = "~/.local/bin/bat" }]
@@ -22,9 +22,9 @@ bump = { github = "sharkdp/bat" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["bat"]
 method = "release"
-version = "0.26.1"
+version = "0.27.0"
 url = "https://github.com/sharkdp/bat/releases/download/v{version}/bat-v{version}-aarch64-unknown-linux-musl.tar.gz"
-sha256 = "6369242c584065f195fb20cb36fbd7cb63ae690605bbe89868a7596b596c2c23"
+sha256 = "4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd"
 dest = "~/.local/share/hiraku/bat"
 strip_components = 1
 bins = [{ src = "bat", link = "~/.local/bin/bat" }]

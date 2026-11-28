@@ -24,7 +24,7 @@ group = "plugin-vim-airline"
 optional = true
 method = "git"
 url = "https://github.com/vim-airline/vim-airline"
-rev = "00f4a8fca9eca8c5dbdf182dd698364c75a71f71"
+rev = "059052c8ed4252e90398271c831a9aafd35a84c9"
 dest = "~/.vim/pack/plugins/opt/vim-airline"
 bump = {}
 
