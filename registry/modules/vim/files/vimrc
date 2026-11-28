@@ -55,6 +55,8 @@ if HirakuLevel() == 0
     filetype off
     finish
 endif
+" Visual do app: cores, cursor, abas, árvore, barra de status e :Layout.
+source ~/.vim/config/look.vim
 " Powerline pode ser usado independentemente dos ícones da Nerd Font.
 " O padrão é 1 para manter winbar/statusline com os separadores reais.
 let g:icaro_powerline = get(g:, 'icaro_powerline', 1)
@@ -241,7 +243,9 @@ if HirakuPlugin('fugitive')
 endif
 if HirakuPlugin('nerdtree')
     silent! packadd! nerdtree
-    silent! packadd! nerdtree-git-plugin
+    if HirakuGet('tree_git', v:true)
+        silent! packadd! nerdtree-git-plugin
+    endif
 endif
 
 " vim-devicons (ícones por tipo de arquivo) só é carregado se você

@@ -40,10 +40,11 @@ return {
   -- Modo foco: <leader>z centraliza o texto e esconde o resto.
   {
     "folke/zen-mode.nvim",
-    enabled = on("zen_mode"),
+    -- também quando o layout Zen é o de abertura
+    enabled = on("zen_mode") or hiraku.get("layout_start", "nenhum") == "zen",
     cmd = "ZenMode",
     keys = { { "<leader>z", "<cmd>ZenMode<cr>", desc = "Modo foco" } },
-    opts = { window = { width = 100 } },
+    opts = { window = { width = tonumber(hiraku.get("zen_width", 100)) or 100 } },
   },
 
   -- Ctrl+h/j/k/l anda entre janelas do Neovim e painéis do tmux sem diferença.

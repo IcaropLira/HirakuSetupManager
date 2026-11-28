@@ -211,7 +211,7 @@ fn vim_alias_check(home: Option<&Path>) -> Option<HealthItem> {
     if cfg!(windows) {
         return None;
     }
-    let hits = home.map(hiraku_core::shellalias::scan).unwrap_or_default();
+    let hits = home.map(hiraku_core::shellalias::find).unwrap_or_default();
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
     let seen = run(&shell, &["-ic", "printf '@@%s@@' \"$(command -v vim)\""], Duration::from_secs(5)).and_then(|(_, out)| {
         let start = out.find("@@")? + 2;

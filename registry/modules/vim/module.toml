@@ -151,7 +151,7 @@ type = "choice"
 default = "auto"
 values = ["auto", "maria_isabel", "jales", "camelo", "sassa", "malvadao", "mateus_sao_paulino", "pedro_de", "belchior", "lucas_ribeiro", "alan_turing", "alan_turing_antiresenha", "henrique", "off_light", "geraldo", "cabeludo", "cookie", "ruiva", "baiana", "do_mal", "sofia", "guerra", "soares", "biscoitinho", "gvsl", "jf", "toyman", "massoni", "dijkstra", "ever_dream_this_man", "raul", "acesso_negado", "espresso", "plum", "flatui", "neocybervim", "sunbather", "tatami", "lucid", "lucario", "roti", "hotdog", "macvim_light", "farout", "burgundy", "o_do_lol", "petra"]
 label = "Tema"
-section = "Aparência"
+section = "Tema e cores"
 description = "Colorscheme do editor. \"O último escolhido no editor\" deixa a troca com F1/:Th."
 preview = "../icaro-themes/files/icaro-theme/colors/{value}.vim"
 [options.colorscheme.labels]
@@ -207,53 +207,321 @@ preview = "../icaro-themes/files/icaro-theme/colors/{value}.vim"
 type = "bool"
 default = false
 label = "Fundo transparente"
-section = "Aparência"
+section = "Tema e cores"
 description = "Usa o fundo do terminal no lugar do fundo do tema (combina com a opacidade do kitty)."
+
+[options.nerd_font]
+type = "bool"
+default = true
+label = "Ícones (Nerd Font)"
+section = "Tema e cores"
+description = "Ícones na árvore de arquivos, abas e barra de status. Precisa de uma Nerd Font no terminal (o kitty já vem com uma)."
+
+[options.color_bg]
+type = "color"
+default = ""
+label = "Fundo do editor"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_fg]
+type = "color"
+default = ""
+label = "Texto"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_statusline]
+type = "color"
+default = ""
+label = "Fundo da barra de status"
+section = "Criador de tema"
+description = "A barra de baixo (airline pega as cores a partir daqui). Vazio = a cor do tema."
+
+[options.color_tabline]
+type = "color"
+default = ""
+label = "Fundo das abas"
+section = "Criador de tema"
+description = "A faixa de abas no topo. Vazio = a cor do tema."
+
+[options.color_cursorline]
+type = "color"
+default = ""
+label = "Linha do cursor"
+section = "Criador de tema"
+description = "Fundo da linha onde o cursor está. Vazio = a cor do tema."
+
+[options.color_linenr]
+type = "color"
+default = ""
+label = "Números das linhas"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_linenr_current]
+type = "color"
+default = ""
+label = "Número da linha atual"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_comment]
+type = "color"
+default = ""
+label = "Comentários"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_string]
+type = "color"
+default = ""
+label = "Textos entre aspas (strings)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_function]
+type = "color"
+default = ""
+label = "Funções"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_type]
+type = "color"
+default = ""
+label = "Tipos e classes"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_keyword]
+type = "color"
+default = ""
+label = "Palavras-chave (if, for, return...)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_operator]
+type = "color"
+default = ""
+label = "Operadores (+ - = <<...)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_number]
+type = "color"
+default = ""
+label = "Números e constantes"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_visual]
+type = "color"
+default = ""
+label = "Seleção (modo visual)"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_search]
+type = "color"
+default = ""
+label = "Resultado da busca"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_error]
+type = "color"
+default = ""
+label = "Erros"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_warn]
+type = "color"
+default = ""
+label = "Avisos"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_info]
+type = "color"
+default = ""
+label = "Informações e dicas"
+section = "Criador de tema"
+description = "Vazio = a cor do tema."
+
+[options.color_border]
+type = "color"
+default = ""
+label = "Bordas das janelas"
+section = "Criador de tema"
+description = "Linha entre janelas divididas e bordas de popups. Vazio = a cor do tema."
+
+[options.color_popup]
+type = "color"
+default = ""
+label = "Fundo de menus e popups"
+section = "Criador de tema"
+description = "Autocomplete, documentação, janelas flutuantes. Vazio = a cor do tema."
+
+[options.plugin_airline]
+type = "bool"
+default = true
+label = "Mostrar a barra de status (airline)"
+section = "Barra de status"
+description = "Desligado, fica a linha simples do Vim. Vale ao reabrir o Vim."
+
+[options.statusline_style]
+type = "choice"
+default = "powerline"
+values = ["powerline", "slant", "bubbles", "blocks"]
+label = "Formato"
+section = "Barra de status"
+description = "Os separadores entre as partes da barra. Vale ao reabrir o Vim."
+[options.statusline_style.labels]
+"powerline" = "Setas (powerline)"
+"slant" = "Inclinado"
+"bubbles" = "Bolhas"
+"blocks" = "Blocos retos"
+
+[options.sl_mode]
+type = "bool"
+default = true
+label = "Modo (NORMAL, INSERT, VISUAL)"
+section = "Barra de status"
+
+[options.sl_file]
+type = "bool"
+default = true
+label = "Nome do arquivo e ícone"
+section = "Barra de status"
+description = "No Neovim o caminho já aparece no topo; ligue se esconder o topo."
+
+[options.sl_theme]
+type = "bool"
+default = true
+label = "Tema atual ([SIGLA] Nome)"
+section = "Barra de status"
+
+[options.sl_branch]
+type = "bool"
+default = true
+label = "Branch do git"
+section = "Barra de status"
+
+[options.sl_diff]
+type = "bool"
+default = true
+label = "Alterações do git (+12 ~3 -1)"
+section = "Barra de status"
+description = "Precisa do gitgutter (Descobrir)."
+
+[options.sl_diagnostics]
+type = "bool"
+default = true
+label = "Erros e avisos"
+section = "Barra de status"
+
+[options.sl_filetype]
+type = "bool"
+default = true
+label = "Linguagem (cpp, python, markdown)"
+section = "Barra de status"
+
+[options.sl_encoding]
+type = "bool"
+default = false
+label = "Codificação (UTF-8) e fim de linha"
+section = "Barra de status"
+
+[options.sl_progress]
+type = "bool"
+default = true
+label = "Quanto do arquivo já passou (%)"
+section = "Barra de status"
+
+[options.sl_location]
+type = "bool"
+default = true
+label = "Linha e coluna"
+section = "Barra de status"
+
+[options.sl_macro]
+type = "bool"
+default = true
+label = "Gravando macro (@q)"
+section = "Barra de status"
+
+[options.sl_project]
+type = "bool"
+default = false
+label = "Nome da pasta do projeto"
+section = "Barra de status"
+
+[options.sl_clock]
+type = "bool"
+default = true
+label = "Hora"
+section = "Barra de status"
+
+[options.sl_toggles]
+type = "bool"
+default = true
+label = "Indicadores da Central (AC, IH, PA)"
+section = "Barra de status"
+description = "Mostram se autocomplete, dicas e fecha-pares estão ligados."
+
+[options.header]
+type = "bool"
+default = true
+label = "Faixa do topo (abas)"
+section = "Abas e topo"
+description = "A faixa de abas do airline. Shift+F12 liga e desliga com o editor aberto."
+
+[options.tab_numbers]
+type = "choice"
+default = "none"
+values = ["none", "ordinal", "buffer_id"]
+label = "Números nas abas"
+section = "Abas e topo"
+description = "Com números, <leader>1..9 pula para a aba."
+[options.tab_numbers.labels]
+"none" = "Sem número"
+"ordinal" = "Ordem"
+"buffer_id" = "Número do buffer"
+
+[options.tab_close]
+type = "bool"
+default = false
+label = "Botão de fechar (×)"
+section = "Abas e topo"
 
 [options.number]
 type = "bool"
 default = true
 label = "Numeração das linhas"
-section = "Aparência"
+section = "Margem"
 
 [options.relativenumber]
 type = "bool"
 default = true
 label = "Numeração relativa"
-section = "Aparência"
+section = "Margem"
 description = "Mostra a distância até o cursor (bom para 5j, 3dd...)."
 
-[options.cursorline]
-type = "bool"
-default = true
-label = "Realçar a linha do cursor"
-section = "Aparência"
-
-[options.cursorcolumn]
+[options.numbers_by_mode]
 type = "bool"
 default = false
-label = "Realçar a coluna do cursor"
-section = "Aparência"
-
-[options.colorcolumn]
-type = "choice"
-default = "0"
-values = ["0", "80", "100", "120"]
-label = "Linha-guia vertical"
-section = "Aparência"
-description = "Uma coluna marcada para limitar o comprimento das linhas."
-[options.colorcolumn.labels]
-"0" = "Nenhuma"
-"80" = "80"
-"100" = "100"
-"120" = "120"
+label = "Número atual muda de cor com o modo"
+section = "Margem"
+description = "Verde no insert, roxo no visual, vermelho no replace."
 
 [options.signcolumn]
 type = "choice"
 default = "yes"
 values = ["yes", "auto", "no", "number"]
 label = "Coluna de sinais"
-section = "Aparência"
+section = "Margem"
 description = "Espaço à esquerda para erros, git e marcas."
 [options.signcolumn.labels]
 "yes" = "Sempre"
@@ -261,24 +529,43 @@ description = "Espaço à esquerda para erros, git e marcas."
 "no" = "Nunca"
 "number" = "Junto da numeração"
 
-[options.list]
+[options.foldcolumn]
 type = "bool"
 default = false
-label = "Mostrar tabs e espaços no fim"
-section = "Aparência"
+label = "Coluna de dobras (folds)"
+section = "Margem"
+description = "Setinhas para abrir e fechar blocos dobrados."
 
-[options.wrap]
-type = "bool"
-default = false
-label = "Quebrar linhas longas"
-section = "Aparência"
-
-[options.linebreak]
+[options.cursorline]
 type = "bool"
 default = true
-label = "Quebrar entre palavras"
-section = "Aparência"
-description = "Só vale com a quebra de linhas ligada."
+label = "Realçar a linha do cursor"
+section = "Cursor e rolagem"
+
+[options.cursorcolumn]
+type = "bool"
+default = false
+label = "Realçar a coluna do cursor"
+section = "Cursor e rolagem"
+
+[options.cursor_shape]
+type = "choice"
+default = "moderno"
+values = ["moderno", "bloco", "barra", "sublinhado"]
+label = "Formato do cursor"
+section = "Cursor e rolagem"
+description = "No terminal: bloco, barra vertical ou sublinhado conforme o modo."
+[options.cursor_shape.labels]
+"moderno" = "Bloco no normal, barra no insert, sublinhado no replace"
+"bloco" = "Sempre bloco"
+"barra" = "Sempre barra"
+"sublinhado" = "Sempre sublinhado"
+
+[options.cursor_blink]
+type = "bool"
+default = false
+label = "Cursor piscando"
+section = "Cursor e rolagem"
 
 [options.scrolloff]
 type = "number"
@@ -286,39 +573,145 @@ default = 5
 min = 0
 max = 30
 label = "Linhas de contexto ao rolar"
-section = "Aparência"
+section = "Cursor e rolagem"
 description = "Quantas linhas ficam visíveis acima/abaixo do cursor."
 
-[options.nerd_font]
+[options.colorcolumn]
+type = "choice"
+default = "0"
+values = ["0", "80", "100", "120"]
+label = "Linha-guia vertical"
+section = "Cursor e rolagem"
+description = "Uma coluna marcada para limitar o comprimento das linhas."
+[options.colorcolumn.labels]
+"0" = "Nenhuma"
+"80" = "80"
+"100" = "100"
+"120" = "120"
+
+[options.list]
+type = "bool"
+default = false
+label = "Mostrar tabs e espaços no fim"
+section = "Indentação"
+
+[options.wrap]
+type = "bool"
+default = false
+label = "Quebrar linhas longas"
+section = "Indentação"
+
+[options.linebreak]
 type = "bool"
 default = true
-label = "Ícones (Nerd Font)"
-section = "Aparência"
-description = "Ícones na árvore de arquivos, abas e barra de status."
+label = "Quebrar entre palavras"
+section = "Indentação"
+description = "Só vale com a quebra de linhas ligada."
 
-[options.statusline_style]
-type = "choice"
-default = "powerline"
-values = ["powerline", "slant", "bubbles", "blocks"]
-label = "Formato da barra de status"
-section = "Barras"
-description = "Os separadores entre as partes da barra (airline). Vale ao reabrir."
-[options.statusline_style.labels]
-"powerline" = "Setas (powerline)"
-"slant" = "Inclinado"
-"bubbles" = "Bolhas"
-"blocks" = "Blocos retos"
+[options.plugin_indentline]
+type = "bool"
+default = false
+label = "Guias de indentação (indentLine)"
+section = "Indentação"
+description = "Uma linha fina em cada nível. Baixa na hora, com o Vim aberto."
+link = "https://github.com/Yggdroot/indentLine"
 
-[options.statusline_content]
+[options.indent_char]
 type = "choice"
-default = "completo"
-values = ["completo", "essencial"]
-label = "O que a barra mostra"
-section = "Barras"
-description = "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição."
-[options.statusline_content.labels]
-"completo" = "Completo"
-"essencial" = "Essencial"
+default = "│"
+values = ["│", "┆", "┊", "▏", "¦"]
+label = "Símbolo da guia"
+section = "Indentação"
+[options.indent_char.labels]
+"│" = "│ contínua"
+"┆" = "┆ tracejada"
+"┊" = "┊ pontilhada"
+"▏" = "▏ fina à esquerda"
+"¦" = "¦ partida"
+
+[options.plugin_rainbow]
+type = "bool"
+default = false
+label = "Parênteses coloridos por nível (rainbow)"
+section = "Indentação"
+description = "( [ { de cada nível com uma cor. Baixa na hora, com o Vim aberto."
+link = "https://github.com/luochen1990/rainbow"
+
+[options.plugin_nerdtree]
+type = "bool"
+default = true
+label = "Árvore de arquivos (NERDTree, F2)"
+section = "Explorador"
+description = "Vale ao reabrir o Vim."
+
+[options.tree_position]
+type = "choice"
+default = "left"
+values = ["left", "right"]
+label = "Onde abre"
+section = "Explorador"
+[options.tree_position.labels]
+"left" = "À esquerda"
+"right" = "À direita"
+"float" = "Janela flutuante"
+
+[options.tree_width]
+type = "number"
+default = 30
+min = 20
+max = 70
+label = "Largura"
+section = "Explorador"
+description = "Em colunas."
+
+[options.tree_hidden]
+type = "bool"
+default = true
+label = "Mostrar arquivos ocultos (.algo)"
+section = "Explorador"
+
+[options.tree_git]
+type = "bool"
+default = true
+label = "Mostrar o estado do git"
+section = "Explorador"
+
+[options.tree_open_start]
+type = "bool"
+default = false
+label = "Abrir junto com o editor"
+section = "Explorador"
+description = "Fechado por padrão é melhor para contest: F2 abre quando precisar."
+
+[options.layout_start]
+type = "choice"
+default = "nenhum"
+values = ["nenhum", "ide", "estudo", "zen"]
+label = "Layout ao abrir"
+section = "Layouts"
+description = "IDE: árvore à esquerda e terminal embaixo. Estudo: enunciado à esquerda (enunciado.md/.txt da pasta), código à direita e terminal embaixo. Zen: só o código, centralizado. Com o editor aberto: :Layout ide | estudo | zen | normal."
+[options.layout_start.labels]
+"nenhum" = "Só o código"
+"ide" = "IDE"
+"estudo" = "Estudo"
+"zen" = "Zen"
+
+[options.layout_terminal]
+type = "number"
+default = 10
+min = 4
+max = 30
+label = "Altura do terminal (linhas)"
+section = "Layouts"
+
+[options.zen_width]
+type = "number"
+default = 100
+min = 60
+max = 160
+label = "Largura do texto no Zen"
+section = "Layouts"
+description = "Em colunas."
 
 [options.leader]
 type = "choice"
@@ -603,12 +996,6 @@ default = true
 label = "Destacar o par de parênteses"
 section = "Central"
 
-[options.header]
-type = "bool"
-default = true
-label = "Header no topo da janela"
-section = "Central"
-
 [options.template_cpp]
 type = "lines"
 default = "#include \"bits/stdc++.h\"\nusing namespace std;\n//#pragma once\n//#pragma GCC optimize(\"O3,unroll-loops\")\n//#pragma GCC target(\"avx2,bmi,bmi2,lzcnt,popcnt\")\n\n#define endl '\\n'\n#define rep(i, a, b) for (int i = a; i < (b); i++)\n#define all(x) (x).begin(), (x).end()\n#define sz(x) (int)(x).size()\n#define sq(x) (x)*(x)\ntemplate<class T, class U> inline void chmin(T& a, U b) { if (a > b) a = b; }\ntemplate<class T, class U> inline void chmax(T& a, U b) { if (a < b) a = b; }\nmt19937 rng((int) chrono::steady_clock::now().time_since_epoch().count());\ntypedef long long ll;\ntypedef long double ld;\ntypedef __int128 i128;\n\nvoid solve_tc() {\n}\n\nint main() {\n    cin.tie(0)->sync_with_stdio(0);\n    int tc = 1;\n    cin >> tc;\n    while (tc--) solve_tc();\n}\n\n"
@@ -643,20 +1030,6 @@ default = "public class __CLASSNAME__ {\n\n    public static void main(String[] 
 label = "Java (classe comum)"
 section = "Templates"
 description = "Texto de todo arquivo .java novo. __CURSOR__ marca onde o cursor começa; __CLASSNAME__ vira o nome do arquivo. Vazio = arquivo em branco."
-
-[options.plugin_airline]
-type = "bool"
-default = true
-label = "Barra de status (airline)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Vim)."
-
-[options.plugin_nerdtree]
-type = "bool"
-default = true
-label = "Árvore de arquivos (NERDTree, F2)"
-section = "Plugins"
-description = "Desligar não apaga o plugin; ele só deixa de carregar (reabra o Vim)."
 
 [options.plugin_fugitive]
 type = "bool"
@@ -727,14 +1100,6 @@ label = "Modo foco (goyo)"
 section = "Descobrir"
 description = "<leader>z centraliza o texto e esconde o resto da interface. Baixa na hora, com o Vim aberto."
 link = "https://github.com/junegunn/goyo.vim"
-
-[options.plugin_indentline]
-type = "bool"
-default = false
-label = "Guias de indentação (indentLine)"
-section = "Descobrir"
-description = "Uma linha fininha marca cada nível de indentação. Baixa na hora, com o Vim aberto."
-link = "https://github.com/Yggdroot/indentLine"
 
 [options.extra]
 type = "lines"
@@ -919,7 +1284,15 @@ description = "Partes da barra em pílulas arredondadas, com o conteúdo essenci
 includes = ["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"]
 [preset.options]
 statusline_style = "bubbles"
-statusline_content = "essencial"
+sl_file = "true"
+sl_branch = "false"
+sl_diff = "false"
+sl_diagnostics = "false"
+sl_filetype = "false"
+sl_progress = "false"
+sl_clock = "false"
+sl_toggles = "false"
+sl_theme = "false"
 
 [[preset]]
 id = "blocos"
@@ -941,7 +1314,15 @@ tag = "só embaixo"
 description = "Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela."
 includes = ["Sem header", "Barra essencial embaixo", "Separadores em seta"]
 [preset.options]
-statusline_content = "essencial"
+sl_file = "true"
+sl_branch = "false"
+sl_diff = "false"
+sl_diagnostics = "false"
+sl_filetype = "false"
+sl_progress = "false"
+sl_clock = "false"
+sl_toggles = "false"
+sl_theme = "false"
 header = "false"
 
 [[preset]]

@@ -329,18 +329,23 @@ fn apply_preset(state: State<AppState>, module: String, preset: String) -> Res<S
     services(&state)?.apply_preset(&module, &preset)
 }
 
-/// Linhas `alias vim=nvim` nos arquivos do shell (com elas o Vim nunca abre).
+/// Onde está o `alias vim=nvim` (com ele o Vim nunca abre). Roda o shell do usuário
+/// para rastrear a inicialização, então fica fora da thread da janela.
 #[tauri::command]
-fn vim_alias(state: State<AppState>) -> Res<Vec<hiraku_core::shellalias::AliasHit>> {
-    let s = services(&state)?;
-    Ok(s.env.home.as_deref().map(hiraku_core::shellalias::scan).unwrap_or_default())
+async fn vim_alias(state: State<'_, AppState>) -> Res<Vec<hiraku_core::shellalias::AliasHit>> {
+    let home = services(&state)?.env.home.clone();
+    tauri::async_runtime::spawn_blocking(move || home.as_deref().map(hiraku_core::shellalias::find).unwrap_or_default())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Comenta essas linhas (com backup) e devolve o que foi feito.
 #[tauri::command]
-fn fix_vim_alias(state: State<AppState>) -> Res<Vec<String>> {
-    let s = services(&state)?;
-    Ok(s.env.home.as_deref().map(hiraku_core::shellalias::disable).unwrap_or_default())
+async fn fix_vim_alias(state: State<'_, AppState>) -> Res<Vec<String>> {
+    let home = services(&state)?.env.home.clone();
+    tauri::async_runtime::spawn_blocking(move || home.as_deref().map(hiraku_core::shellalias::disable).unwrap_or_default())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Desinstala módulos (vazio = tudo que o hiraku tocou).

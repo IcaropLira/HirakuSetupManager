@@ -124,7 +124,8 @@ pub fn resolve_options(
             }
             OptionKind::Color { default } => {
                 let v = chosen.cloned().unwrap_or_else(|| default.clone());
-                if !is_hex_color(&v) {
+                // vazio = "sem cor própria" (ex.: usar a do tema)
+                if !v.is_empty() && !is_hex_color(&v) {
                     return Err(bad(format!("opção '{key}': '{v}' não é uma cor #rrggbb")));
                 }
                 v
@@ -202,7 +203,8 @@ pub fn render_template(src: &str, vars: &BTreeMap<String, String>) -> Result<Str
             Error::Unsupported("template: '{{' sem '}}' correspondente".to_string())
         })?;
         // `{{ nome }}` insere o valor como está; `{{ nome | json }}` insere como string
-        // JSON (aspas e escapes); `{{ nome | onoff }}` troca true/false por on/off.
+        // JSON (aspas e escapes); `onoff`, `yesno` e `01` trocam true/false por on/off,
+        // yes/no e 1/0; `ornone` troca vazio por none.
         let expr = after[..end].trim();
         let (name, filter) = match expr.split_once('|') {
             Some((n, f)) => (n.trim(), Some(f.trim())),
@@ -216,6 +218,11 @@ pub fn render_template(src: &str, vars: &BTreeMap<String, String>) -> Result<Str
             Some("json") => out.push_str(&serde_json::Value::String(value.clone()).to_string()),
             // Booleans no formato do tmux.
             Some("onoff") => out.push_str(if value == "true" { "on" } else { "off" }),
+            // ... e no do kitty.
+            Some("yesno") => out.push_str(if value == "true" { "yes" } else { "no" }),
+            Some("01") => out.push_str(if value == "true" { "1" } else { "0" }),
+            // Texto/cor opcional: vazio vira `none`.
+            Some("ornone") => out.push_str(if value.is_empty() { "none" } else { value }),
             Some(other) => {
                 return Err(Error::Unsupported(format!("template: filtro desconhecido '{other}'")))
             }
@@ -1059,6 +1066,18 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn template_filters_for_kitty() {
+        let vars = BTreeMap::from([
+            ("a".to_string(), "true".to_string()),
+            ("b".to_string(), "false".to_string()),
+            ("c".to_string(), String::new()),
+            ("d".to_string(), "#ff0000".to_string()),
+        ]);
+        let out = render_template("{{ a | yesno }} {{ b | yesno }} {{ a | 01 }} {{ b | 01 }} {{ c | ornone }} {{ d | ornone }}", &vars).unwrap();
+        assert_eq!(out, "yes no 1 0 none #ff0000");
+    }
     use crate::env::{Arch, Os, Privilege};
     use crate::event::VecSink;
 

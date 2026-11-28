@@ -1,0 +1,28 @@
+schema = 1
+id = "font-fira-code"
+name = "FiraCode Nerd Font"
+description = "Fonte com ícones (Nerd Font) com ligaduras (!=, =>, ===). Escolha no kitty → Fonte"
+platforms = ["linux", "macos"]
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "font-fira-code-nerd-font" }
+cask = true
+
+# Linux: sempre em user-space (não precisa de sudo); o fc-cache roda no hook abaixo.
+[[install]]
+when = { os = "linux" }
+method = "release"
+version = "3.5.1"
+url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v{version}/FiraCode.tar.xz"
+sha256 = "68e3bd6164864b8b514605bc34e3a87ac401c8c48682fcce6478c70263340207"
+dest = "~/.local/share/fonts/FiraCodeNerdFont"
+bump = { github = "ryanoasis/nerd-fonts" }
+
+[[hook]]
+name = "fc-cache"
+when = { os = "linux" }
+argv = ["fc-cache", "-f"]
+needs = ["fc-cache"]
+optional = true

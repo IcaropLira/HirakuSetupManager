@@ -544,7 +544,7 @@ impl Manifest {
 
         for (key, option) in &self.options {
             match &option.kind {
-                OptionKind::Color { default } if !crate::configs::is_hex_color(default) => {
+                OptionKind::Color { default } if !default.is_empty() && !crate::configs::is_hex_color(default) => {
                     return Err(bad(format!("option '{key}': default '{default}' não é uma cor #rrggbb")));
                 }
                 OptionKind::Keymaps { default } => {

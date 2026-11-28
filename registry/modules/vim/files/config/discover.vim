@@ -17,6 +17,7 @@ let s:extras = {
       \ 'startify':       [['https://github.com/mhinz/vim-startify', 'vim-startify']],
       \ 'goyo':           [['https://github.com/junegunn/goyo.vim', 'goyo.vim']],
       \ 'indentline':     [['https://github.com/Yggdroot/indentLine', 'indentLine']],
+      \ 'rainbow':        [['https://github.com/luochen1990/rainbow', 'rainbow']],
       \ }
 
 let s:dir = expand('~/.vim/pack/hiraku-extras/opt')
@@ -50,8 +51,11 @@ function! s:Setup(key) abort
         set updatetime=300
         silent! GitGutterEnable
     elseif a:key ==# 'indentline'
-        let g:indentLine_char = '│'
+        let g:indentLine_char = HirakuGet('indent_char', '│')
         silent! IndentLinesReset
+    elseif a:key ==# 'rainbow'
+        let g:rainbow_active = 1
+        silent! RainbowToggleOn
     endif
 endfunction
 

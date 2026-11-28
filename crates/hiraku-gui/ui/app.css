@@ -469,3 +469,38 @@ p.small{font-size:12px}
 .ps-alias{margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,#e05561 55%,transparent);background:color-mix(in srgb,#e05561 12%,var(--pn));font-size:12.5px;line-height:1.55}
 .ps-alias code{font-size:11.5px}
 .ps-alias .btn{margin-left:6px}
+/* Personalizar: categorias (Visual, Layout, Edição...) acima das seções */
+.cz-cats{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.cz-cats button{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);color:var(--mut);font:600 13.5px var(--sans);cursor:pointer}
+.cz-cats button svg{width:16px;height:16px}
+.cz-cats button:hover{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 40%,var(--ln))}
+.cz-cats button.on{color:var(--acc-ink);background:var(--acc);border-color:var(--acc)}
+.cz-cats i{font-style:normal;font-size:10px;min-width:16px;height:16px;display:inline-grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.cz-info{margin:0 0 12px;font-size:12.5px;line-height:1.5}
+.ed-live{margin:0 0 14px;display:flex;flex-direction:column;gap:4px;max-width:560px}
+.ed-live small{font-size:11px}
+.colorpick.unset input[type=color]{opacity:.35;background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(127,127,127,.35) 4px 8px)}
+/* mini editor: detalhes novos */
+.ep.big{height:236px;font-size:12px}
+.ep.big .sb,.ep.big .tb,.ep.big .wb{font-size:11px}
+.ep .ig{opacity:.55}
+.ep .ig.sc{opacity:1}
+.ep .fd{width:9px;flex:none;text-align:center}
+.ep .gs{width:2px;flex:none;margin-right:2px}
+.ep .ln:not(:has(.gs)) .sg+.gn{margin-left:0}
+.ep .cu{display:inline-block;width:.6em;height:1.2em;vertical-align:-.25em;margin-right:-.6em;position:relative;z-index:0}
+.ep .cu.blk{background:var(--cc);opacity:.55}
+.ep .cu.bar{width:2px;margin-right:-2px;background:var(--cc)}
+.ep .cu.und{height:2px;vertical-align:-.2em;background:var(--cc)}
+.ep .tr.fl{position:absolute;left:22%;top:18%;width:56%;height:auto;border:1px solid;border-radius:6px;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.ep .bd{position:relative}
+.ep .en{width:36%;border-right:1px solid;padding:4px 6px;display:flex;flex-direction:column;gap:1px;overflow:hidden;white-space:nowrap}
+.ep .tm{border-top:1px solid;padding:2px 6px;font-size:.9em;height:2.6em;overflow:hidden;white-space:nowrap}
+.ep .scb{position:absolute;right:1px;top:4px;bottom:4px;width:3px}
+.ep .scb i{position:absolute;left:0;width:3px;height:8%;border-radius:2px;opacity:.85}
+.ep .ed.zen{padding-left:18%;padding-right:18%}
+.ep .tb.sep-thin span+span,.ep .tb.sep-thick span+span{border-left:1px solid rgba(127,127,127,.5)}
+.ep .tb.sep-thick span+span{border-left-width:3px}
+.ep .tb.sep-slant span,.ep .tb.sep-padded_slant span,.ep .tb.sep-slope span{clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);padding:1px 12px}
+.ep .tb.sep-padded_slant span{margin-right:3px}
+.ep .tb.sep-slope span{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 100%,0 100%)}
