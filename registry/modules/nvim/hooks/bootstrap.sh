@@ -10,7 +10,9 @@ if [ -z "$NVIM" ]; then echo "nvim não encontrado: bootstrap pulado"; exit 0; f
 run() {
     if command -v timeout >/dev/null 2>&1; then timeout 900 "$@"; else "$@"; fi
 }
+# Só as versões testadas pelo hiraku (hiraku-lock.json): nada de `Lazy sync`/`update`,
+# que puxava a última versão de todo plugin e trouxe quebras (nvim-scrollbar v2).
+run "$NVIM" --headless "+lua require('icaro.bootstrap').lock()" +qa || echo "aviso: não consegui aplicar as versões testadas"
 run "$NVIM" --headless "+Lazy! restore" +qa || echo "aviso: Lazy restore terminou com erro"
-run "$NVIM" --headless "+Lazy! sync" +qa || echo "aviso: Lazy sync terminou com erro"
 run "$NVIM" --headless "+lua require('icaro.bootstrap').run()" +qa || echo "aviso: bootstrap da config terminou com erro"
 echo "bootstrap do nvim concluído"

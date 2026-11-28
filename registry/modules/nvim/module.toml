@@ -42,11 +42,19 @@ names = { scoop = "neovim" }
 src = "files/config"
 dest = { unix = "~/.config/nvim" }
 
-# lazy-lock.json é reescrito pelo lazy.nvim a cada :Lazy sync: é estado do usuário, criado uma vez.
+# lazy-lock.json é reescrito pelo lazy.nvim: é estado do usuário, criado uma vez.
 [[config]]
 src = "files/seed/lazy-lock.json"
 dest = { unix = "~/.config/nvim/lazy-lock.json" }
 mode = "seed"
+
+# As versões testadas dos plugins (o lazy nunca escreve aqui). Mudou = o bootstrap
+# aplica por cima do lazy-lock.json e roda `Lazy! restore`.
+[[config]]
+src = "files/seed/lazy-lock.json"
+dest = { unix = "~/.config/nvim/hiraku-lock.json" }
+mode = "copy"
+backup = false
 
 # Instala os plugins na primeira vez e sempre que a config ou o nvim mudarem.
 

@@ -162,6 +162,9 @@ registry.yml (toda segunda)                      sync agendado (systemd/launchd/
   commit no main                                   confere a assinatura (keys/registry.pub)
   assina (minisign) → release "registry"   ───►    instala o que mudou
 
+  antes: scripts/smoke-editors.py abre o Vim e
+  o Neovim com tudo ligado; erro = não publica
+
 tag v* → release.yml                             app aberto
   instaladores + latest.json assinado      ───►    tauri-plugin-updater baixa e instala
   dnf.yml: .rpm assinado no GitHub Pages   ───►    sudo dnf upgrade
@@ -179,6 +182,13 @@ cargo run -p hiraku-cli -- tui     # versão de terminal
 ```
 
 Publicar uma versão do app: `git tag v0.2.0 && git push origin v0.2.0`.
+
+Plugins do Neovim: o hiraku instala só as versões testadas, as de
+`registry/modules/nvim/files/seed/lazy-lock.json` (vai para `~/.config/nvim/hiraku-lock.json`;
+o bootstrap aplica por cima do `lazy-lock.json` e roda `Lazy! restore`, nunca `Lazy sync`).
+Para atualizar: `:Lazy update` numa pasta pessoal de teste, copie o `lazy-lock.json` para o
+registry e rode `python3 scripts/smoke-editors.py` (o CI roda também): ele abre o Vim e o Neovim
+com todos os plugins ligados e falha em qualquer erro.
 
 ## Instalador antigo
 

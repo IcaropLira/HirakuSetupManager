@@ -230,6 +230,8 @@ return {
   -- Barra de scrollbar lateral com diagnóstico e posição no arquivo.
   {
     "petertriho/nvim-scrollbar",
+    -- o v2 (nov/2026) reescreveu a configuração inteira; fica no v1 até migrarmos
+    branch = "v1",
     event = "VeryLazy",
     opts = {
       -- search = false: o handler de busca exige o plugin nvim-hlslens e, sem ele, mostrava

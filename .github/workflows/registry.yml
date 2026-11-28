@@ -43,6 +43,19 @@ jobs:
             echo "::warning::o bump falhou em algum módulo; os outros seguem (veja o log acima)"
           fi
 
+      # Versões novas (Neovim, plugins do Vim) só são publicadas se os editores abrirem
+      # sem erro com elas; senão o job falha e nada é commitado nem publicado.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vim e Neovim abrem sem erro com as versões novas
+        run: |
+          sudo apt-get update && sudo apt-get install -y vim
+          if ! python3 scripts/smoke-editors.py; then
+            echo "::error::os editores dão erro com as versões novas: nada foi publicado (veja o log acima)"
+            exit 1
+          fi
+
       - name: Comparar com o registry publicado
         id: cmp
         run: |
