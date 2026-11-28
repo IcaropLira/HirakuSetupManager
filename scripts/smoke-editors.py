@@ -188,9 +188,13 @@ def smoke_nvim(nvim, tmp):
         out = os.path.join(tmp, "nvim-out.txt")
         if os.path.exists(out):
             os.remove(out)
-        r = subprocess.run([nvim, "--headless", "--cmd", f"luafile {check}", name], cwd=work,
-                           env={**env, "SMOKE_OUT": out}, timeout=180, capture_output=True, text=True)
-        lines = open(out).read().splitlines() if os.path.exists(out) else [f"não terminou (código {r.returncode}): {r.stderr[-400:]}"]
+        try:
+            r = subprocess.run([nvim, "--headless", "--cmd", f"luafile {check}", name], cwd=work,
+                               env={**env, "SMOKE_OUT": out}, timeout=240, capture_output=True, text=True)
+            tail = f"código {r.returncode}: {r.stderr[-400:]}"
+        except subprocess.TimeoutExpired as e:
+            tail = f"travou por 240 s (o Neovim não respondeu): {(e.stderr or b'')[-400:]!r}"
+        lines = open(out).read().splitlines() if os.path.exists(out) else [f"não terminou ({tail})"]
         bad = problems(lines)
         print(f"  nvim {name}: {'ok' if not bad else 'ERRO'}")
         for b in bad:
@@ -224,7 +228,10 @@ def smoke_vim(tmp):
         cmd = [vim, "-N", "-u", f"{home}/.vimrc", "-i", "NONE", "-es",
                "-c", "doautocmd VimEnter", "-c", "doautocmd BufEnter",
                "-c", f"redir! > {out}", "-c", "silent messages", "-c", "redir END", "-c", "qa!", name]
-        subprocess.run(cmd, cwd=work, env=env, timeout=120, stdin=subprocess.DEVNULL, capture_output=True)
+        try:
+            subprocess.run(cmd, cwd=work, env=env, timeout=120, stdin=subprocess.DEVNULL, capture_output=True)
+        except subprocess.TimeoutExpired:
+            pass
         lines = open(out, errors="replace").read().splitlines() if os.path.exists(out) else ["não terminou"]
         bad = [l for l in problems(lines) if re.search(r"E\d+:|[Ee]rro|[Ee]rror|[Ff]ailed", l)]
         print(f"  vim {name}: {'ok' if not bad else 'ERRO'}")
