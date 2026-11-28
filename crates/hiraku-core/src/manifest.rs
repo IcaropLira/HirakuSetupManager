@@ -50,6 +50,10 @@ pub struct Manifest {
     pub presets: Vec<Preset>,
 }
 
+fn default_preset_group() -> String {
+    "recursos".to_string()
+}
+
 /// Um estilo pronto de configuração do módulo.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Preset {
@@ -69,6 +73,13 @@ pub struct Preset {
     /// Usa outro módulo no lugar deste (ex.: o Vim clássico, que conflita com o Vim).
     #[serde(default)]
     pub module: Option<String>,
+    /// Eixo do estilo: estilos de grupos diferentes se combinam (ex.: recursos de
+    /// "Competição" com a aparência "Papel"); dentro do grupo, um exclui o outro.
+    #[serde(default = "default_preset_group")]
+    pub group: String,
+    /// Ícone do card no app (nome de um ícone embutido; desconhecido = genérico).
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 /// Uma opção configurável do módulo: o tipo (`kind`) e os metadados comuns que a
@@ -496,6 +507,16 @@ impl Manifest {
                 .map_err(|e| bad(format!("preset '{}': {e}", p.id)))?;
             if p.module.as_deref().is_some_and(|m| !is_valid_id(m) || m == self.id) {
                 return Err(bad(format!("preset '{}': module inválido", p.id)));
+            }
+            if !is_valid_id(&p.group) {
+                return Err(bad(format!("preset '{}': grupo inválido", p.id)));
+            }
+            // Aplicar um estilo zera as opções do grupo dele: uma opção mexida por dois
+            // grupos faria um desfazer o outro.
+            if let Some(k) = p.options.keys().find(|k| {
+                self.presets.iter().any(|q| q.group != p.group && q.options.contains_key(*k))
+            }) {
+                return Err(bad(format!("preset '{}': opção '{k}' usada por estilos de outro grupo", p.id)));
             }
         }
         if let Some(bad_id) = self.conflicts.iter().find(|d| !is_valid_id(d) || *d == &self.id) {

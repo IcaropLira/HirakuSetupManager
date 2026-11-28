@@ -132,7 +132,7 @@ impl Settings {
     /// Aplica um estilo pronto (`[[preset]]` do manifest de `module`) e devolve o
     /// módulo que passa a valer (o próprio ou o do estilo, como o Vim clássico).
     ///
-    /// Tudo que algum estilo do módulo mexe volta ao padrão antes, para que trocar
+    /// Tudo que algum estilo do mesmo grupo mexe volta ao padrão antes, para que trocar
     /// de estilo dê sempre o mesmo resultado, venha de onde vier. O módulo alvo é
     /// habilitado e os que conflitam com ele, desabilitados.
     pub fn apply_preset(
@@ -151,7 +151,8 @@ impl Settings {
         })?;
         if p.module.is_none() {
             if let Some(opts) = self.options.get_mut(module) {
-                for k in m.presets.iter().flat_map(|q| q.options.keys()) {
+                let same_group = m.presets.iter().filter(|q| q.group == p.group);
+                for k in same_group.flat_map(|q| q.options.keys()) {
                     opts.remove(k);
                 }
                 if opts.is_empty() {

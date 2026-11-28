@@ -44,8 +44,9 @@ USO:
   hiraku uninstall <módulo>...|--all  desfaz o que o hiraku fez: configs (os arquivos de antes
                                       voltam), plugins e programas baixados; desabilita o módulo
   hiraku set <módulo> chave=valor     define uma opção de módulo (ex.: style=solid)
-  hiraku style <módulo> [<estilo>]    lista os estilos prontos (vim, nvim) ou troca para um
-                                      (ex.: hiraku style nvim competicao; depois hiraku sync)
+  hiraku style <módulo> [<estilo>]    lista os estilos prontos (vim, nvim) ou troca para um; um de
+                                      recursos e um de aparência se combinam
+                                      (ex.: hiraku style nvim competicao && hiraku style nvim papel)
   hiraku pin <módulo> <versão>        fixa a versão do binário (ex.: 0.10.*); unpin remove
   hiraku mode user|system|auto        define o modo de instalação padrão
   hiraku settings                     mostra as preferências
@@ -699,7 +700,12 @@ fn cmd_style(args: &[String]) -> Result<(), String> {
             if m.presets.is_empty() {
                 println!("{id} não tem estilos prontos.");
             }
+            let mut group = "";
             for p in &m.presets {
+                if p.group != group {
+                    group = &p.group;
+                    println!("\n{}:", if group == "aparencia" { "APARÊNCIA (como fica)" } else { "RECURSOS (quanto faz)" });
+                }
                 let tag = p.tag.as_deref().map(|t| format!(" ({t})")).unwrap_or_default();
                 println!("{:<15} {}{tag}", p.id, p.name);
                 if !p.description.is_empty() {

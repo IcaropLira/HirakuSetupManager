@@ -19,7 +19,7 @@ use crate::configstate::{state_path, ConfigState};
 use crate::elevate::Elevator;
 use crate::env::{Environment, Privilege};
 use crate::error::{io_err, Error, Result};
-use crate::event::EventSink;
+use crate::event::{Event, EventSink};
 use crate::hooks::{self, HookContext, HookOutcome};
 use crate::installer::{self, ComponentState, InstallOutcome};
 use crate::lockfile::{now_secs, Lockfile};
@@ -393,6 +393,27 @@ fn apply_outcome(report: &mut ModuleReport, outcome: &InstallOutcome) {
     }
 }
 
+/// Módulos desabilitados que conflitam com `manifest` e ainda têm arquivos aplicados.
+fn replaced_modules(ctx: &SyncContext, manifest: &Manifest, cstate: &ConfigState) -> Vec<String> {
+    let id = manifest.id.as_str();
+    let conflicts_with = |other: &str| {
+        manifest.conflicts.iter().any(|c| c == other)
+            || ctx
+                .manifests
+                .iter()
+                .any(|(m, _)| m.id == other && m.conflicts.iter().any(|c| c == id))
+    };
+    let mut out: Vec<String> = cstate
+        .files
+        .values()
+        .map(|f| f.module.clone())
+        .filter(|m| m != id && conflicts_with(m) && !ctx.settings.modules.contains(m))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
 fn sync_module(
     ctx: &SyncContext,
     manifest: &Manifest,
@@ -449,7 +470,21 @@ fn sync_module(
 
     let choices = ctx.settings.options.get(id).cloned().unwrap_or_default();
     let mut configs_changed = false;
-    let applied = if ctx.repair {
+    // Este módulo está voltando no lugar de outro que conflita com ele (ex.: Vim
+    // moderno depois do Vim clássico, que reescreveu o ~/.vimrc). O que o outro deixou
+    // não é edição do usuário: as configs deste valem por cima (com backup).
+    let replaced = replaced_modules(ctx, manifest, cstate);
+    let takeover = !replaced.is_empty();
+    if takeover {
+        sink.emit(Event::Log {
+            module: id.to_string(),
+            line: format!(
+                "assumindo os arquivos deixados por {} (os anteriores vão para o backup)",
+                replaced.join(", ")
+            ),
+        });
+    }
+    let applied = if ctx.repair || takeover {
         configs::repair_module_configs(manifest, module_dir, env, ctx.state_dir, &choices, cstate, sink)
     } else {
         configs::apply_module_configs(manifest, module_dir, env, ctx.state_dir, &choices, ctx.first_apply, cstate, sink)
@@ -467,6 +502,9 @@ fn sync_module(
                             | configs::Outcome::Linked
                     )
             });
+            if takeover {
+                cstate.files.retain(|_, f| !replaced.contains(&f.module));
+            }
             report.configs = files
                 .into_iter()
                 .map(|f| ConfigResult {

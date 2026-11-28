@@ -232,59 +232,103 @@ def toml_value(v):
     return q(v)
 
 def presets(name):
-    """Estilos prontos do Vim/Neovim, do mais cru ao mais completo."""
+    """Estilos prontos do Vim/Neovim em dois eixos que se combinam:
+    recursos (quanto o editor faz) e aparência (como ele fica)."""
     nvim = name == "nvim"
     ed = "Neovim" if nvim else "Vim"
     ac = {"autocomplete_cpp": "true", "autocomplete_java": "true", "autocomplete_python": "true"}
     if nvim:
         ac["autocomplete_outros"] = "true"
     quiet_lsp = {"hints": "false", "lsp_progress": "false"} if nvim else {}
-    P = [
-        dict(id="bruto", name="Bruto", tag="de fábrica",
+    R = [
+        dict(id="bruto", name="Bruto", tag="de fábrica", icon="cube",
              description=f"O {ed} sem nada: sem tema, sem destaque de sintaxe, sem atalhos nem plugins. Para treinar do jeito que vem na máquina da prova.",
              includes=[f"{ed} puro, como vem instalado", "Nenhum plugin, abre na hora", "Suas configurações continuam guardadas para voltar"],
              options={"perfil": "bruto"}),
-        dict(id="dalton", name="Dalton", tag="só destaque de sintaxe",
+        dict(id="dalton", name="Dalton", tag="só destaque de sintaxe", icon="drop",
              description="Cores no código e nada mais: tema, destaque de sintaxe, número das linhas e as opções básicas do app.",
              includes=["Destaque de sintaxe e tema"] + (["Treesitter (sintaxe mais precisa)"] if nvim else []) + ["Número das linhas, busca e indentação do app", "Sem atalhos de compilar, sem autocomplete"],
-             options={"perfil": "dalton", "relativenumber": "false", "header": "false"}),
-        dict(id="competicao", name="Competição", tag="maratona e contest",
+             options={"perfil": "dalton", "header": "false"}),
+        dict(id="competicao", name="Competição", tag="maratona e contest", icon="trophy",
              description="O kit de maratona: template pronto ao criar o arquivo e F5–F8 para compilar, executar e testar com o input.txt. Sem autocomplete, como na prova.",
              includes=["Template ao criar .cpp, .java e .py", "F5 compila · F6 executa · F7 compila e executa · F8 testa com input.txt",
                        "Fecha-pares e folha de atalhos (F12)", "Sem autocomplete, sem árvore de arquivos"],
-             options={"perfil": "competicao", "relativenumber": "false", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true"}),
-        dict(id="competicao-ac", name="Competição + AC", tag="contest com autocomplete",
+             options={"perfil": "competicao", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true"}),
+        dict(id="competicao-ac", name="Competição + AC", tag="contest com autocomplete", icon="bolt",
              description="O kit de maratona com autocomplete: sugestões enquanto digita em C++, Java e Python, sem o resto da interface.",
              includes=["Tudo da Competição", "Autocomplete em C++, Java e Python" + (" (LSP)" if nvim else " (coc)"),
                        "Sem dicas inline, sem árvore de arquivos nem barra de status enfeitada"],
-             options={"perfil": "competicao_ac", "relativenumber": "false", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true", **ac, **quiet_lsp}),
-    ]
-    if not nvim:
-        P.append(dict(id="old-school", name="Old School", tag="o Vim antes do Neovim",
-             description="O Vim do Ícaro como era antes de existir o Neovim e o app, instalado pelo install.sh original da época. Escolha a data na linha do tempo do Vim clássico.",
-             includes=["v2.0 de 07/10/2026 (o último antes do Neovim)", "Ou qualquer versão desde 09/09/2026", "Substitui o Vim moderno enquanto estiver ativo"],
-             module="vim-classico", options={}))
-    P += [
-        dict(id="apresentacao", name="Apresentação", tag="mostrar código",
-             description="Tudo ligado, mas com a tela limpa para mostrar código numa aula ou call: números absolutos, sem texto fantasma nem avisos piscando.",
-             includes=["Tudo do Full", "Números absolutos (fácil falar \"linha 12\")", "Sem dicas inline" + (", sem avisos do LSP na tela" if nvim else "")],
-             options={"perfil": "completo", "relativenumber": "false", "header": "true", "inlay": "false", "autopairs": "true", "matchparen": "true", **ac,
-                      **({"diagnostics": "false", "hints": "false", "lsp_progress": "false"} if nvim else {})}),
-        dict(id="full", name="Full", tag="tudo",
+             options={"perfil": "competicao_ac", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true", **ac, **quiet_lsp}),
+        dict(id="full", name="Full", tag="tudo", icon="star",
              description=f"O {ed} completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos, barra de status e header.",
              includes=(["lazy.nvim com todos os plugins, LSP e autocomplete (blink)", "neo-tree, telescope, lualine, bufferline, gitsigns...", "Dicas inline, avisos do LSP e header"] if nvim
                        else ["coc com autocomplete, airline, NERDTree, fugitive", "Dicas inline e header", "Extras do Descobrir que você ligar"]),
-             options={"perfil": "completo", "relativenumber": "true", "header": "true", "inlay": "true", "autopairs": "true", "matchparen": "true", **ac,
+             options={"perfil": "completo", "header": "true", "inlay": "true", "autopairs": "true", "matchparen": "true", **ac,
                       **({"diagnostics": "true", "hints": "false", "lsp_progress": "false"} if nvim else {})}),
     ]
-    return P
+    if not nvim:
+        R.append(dict(id="old-school", name="Old School", tag="o Vim antes do Neovim", icon="cassette",
+             description="O Vim do Ícaro como era antes de existir o Neovim e o app, instalado pelo install.sh original da época. Escolha a data na linha do tempo do Vim clássico.",
+             includes=["v2.0 de 07/10/2026 (o último antes do Neovim)", "Ou qualquer versão desde 09/09/2026", "Substitui o Vim moderno enquanto estiver ativo (com o visual da época)"],
+             module="vim-classico", options={}))
+    for p in R:
+        p["group"] = "recursos"
+
+    status = {"plugin_lualine": "false", "plugin_bufferline": "false"} if nvim else {"plugin_airline": "false"}
+    guides = {"plugin_indent_blankline": "false"} if nvim else {}
+    A = [
+        dict(id="padrao", name="Padrão", tag="como vem no app", icon="sparkle",
+             description="O visual de sempre: o tema que você escolheu no editor (F1/:Th), números relativos, linha do cursor e ícones.",
+             includes=["Tema: o último escolhido no editor", "Números relativos e linha do cursor", "Ícones (Nerd Font)"],
+             options={}),
+        dict(id="assinatura", name="O do LOL", tag="o tema do Ícaro", icon="heart",
+             description="O tema próprio, em vinho e creme, com tudo do visual padrão.",
+             includes=["Tema O do LOL", "Linha do cursor e ícones", "Combina com o kitty no mesmo tema"],
+             options={"colorscheme": "o_do_lol"}),
+        dict(id="meia-noite", name="Meia-noite", tag="escuro suave", icon="moon",
+             description="Escuro de lilás e azul, com contraste baixo para horas de código à noite.",
+             includes=["Tema Iogurte (lilás sobre azul-escuro)", "Linha do cursor e coluna em 100", "Sem caracteres invisíveis"],
+             options={"colorscheme": "sassa", "colorcolumn": "100", "list": "false"}),
+        dict(id="neon", name="Neon", tag="cyberpunk", icon="zap",
+             description="Preto com magenta, verde-limão e azul elétrico. Para quando o código tem que brilhar.",
+             includes=["Tema neocybervim", "Coluna marcada em 80", "Linha do cursor"],
+             options={"colorscheme": "neocybervim", "colorcolumn": "80"}),
+        dict(id="matrix", name="Matrix", tag="verde no preto", icon="terminal",
+             description="Fósforo verde no preto, como um terminal dos anos 80.",
+             includes=["Tema Do Mal (verde sobre preto)", "Sem linha do cursor", "Sem ícones, só texto"],
+             options={"colorscheme": "do_mal", "cursorline": "false", "nerd_font": "false"}),
+        dict(id="retro", name="Retrô", tag="gruvbox, sem ícones", icon="tv",
+             description="Cores quentes de gruvbox, régua em 80 colunas e espaços e tabs à mostra, sem depender de Nerd Font.",
+             includes=["Tema Ever Dream This Man (gruvbox)", "Régua em 80 e caracteres invisíveis", "Funciona em qualquer fonte"],
+             options={"colorscheme": "ever_dream_this_man", "colorcolumn": "80", "list": "true", "nerd_font": "false"}),
+        dict(id="papel", name="Papel", tag="claro e quente", icon="sun",
+             description="Fundo creme de papel, bom de dia e com o sol batendo na tela.",
+             includes=["Tema GVSL (creme e marrom)", "Linha do cursor", "Sem caracteres invisíveis"],
+             options={"colorscheme": "gvsl", "list": "false"}),
+        dict(id="apresentacao", name="Apresentação", tag="projetor e call", icon="screen",
+             description="Claro e com contraste alto para mostrar código num projetor ou numa call: números absolutos (fácil falar \"linha 12\") e nada piscando na margem.",
+             includes=["Tema Belchior (claro, azul forte)", "Números absolutos", "Sem coluna de sinais nem caracteres invisíveis"],
+             options={"colorscheme": "belchior", "relativenumber": "false", "signcolumn": "no", "list": "false"}),
+        dict(id="vidro", name="Vidro", tag="fundo transparente", icon="glass",
+             description="Usa o fundo do terminal: com a opacidade e o desfoque do kitty, o código flutua sobre o papel de parede.",
+             includes=["Fundo transparente (o do terminal)", "Tema Cookie (lilás e verde)", "Combina com kitty translúcido"],
+             options={"colorscheme": "cookie", "transparent": "true"}),
+        dict(id="zen", name="Zen", tag="foco total", icon="leaf",
+             description="Só o texto: sem números, sem barra de status, sem margem e sem linha do cursor. Bom para escrever e ler.",
+             includes=["Sem números nem coluna de sinais", "Sem barra de status" + (", abas e guias de indentação" if nvim else ""), "Tema Dijkstra (azul acinzentado calmo)"],
+             options={"colorscheme": "dijkstra", "number": "false", "relativenumber": "false", "signcolumn": "no", "cursorline": "false", "list": "false", **status, **guides}),
+    ]
+    for p in A:
+        p["group"] = "aparencia"
+    return R + A
 
 def presets_toml(name):
     out = ["", "# ---------------------------------------------------------------- estilos",
-           "# Gerados por scripts/gen-editor-options.py: um clique no app troca estas opções."]
+           "# Gerados por scripts/gen-editor-options.py: um clique no app troca estas opções.",
+           "# Dois grupos que se combinam: recursos (quanto faz) e aparência (como fica)."]
     for p in presets(name):
         out.append("\n[[preset]]")
-        for k in ("id", "name", "tag", "description"):
+        for k in ("id", "name", "group", "icon", "tag", "description"):
             out.append(f"{k} = {q(p[k])}")
         if p.get("module"):
             out.append(f"module = {q(p['module'])}")

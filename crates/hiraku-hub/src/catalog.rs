@@ -72,6 +72,8 @@ pub struct PresetInfo {
     pub includes: Vec<String>,
     pub options: BTreeMap<String, String>,
     pub module: Option<String>,
+    pub group: String,
+    pub icon: Option<String>,
 }
 
 pub fn build_catalog(manifests: &[(Manifest, PathBuf)], os: Os) -> Vec<ModuleInfo> {
@@ -101,6 +103,8 @@ pub fn build_catalog(manifests: &[(Manifest, PathBuf)], os: Os) -> Vec<ModuleInf
                     includes: p.includes.clone(),
                     options: p.options.clone(),
                     module: p.module.clone(),
+                    group: p.group.clone(),
+                    icon: p.icon.clone(),
                 })
                 .collect(),
         })

@@ -206,17 +206,49 @@ fn real_vim(found: &Path) -> PathBuf {
     found.to_path_buf()
 }
 
+/// `vim` virou apelido (alias ou função do shell) de outra coisa, como o nvim.
+fn vim_alias_check() -> Option<HealthItem> {
+    if cfg!(windows) {
+        return None;
+    }
+    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
+    let (_, out) = run(&shell, &["-ic", "printf '@@%s@@' \"$(command -v vim)\""], Duration::from_secs(5))?;
+    let start = out.find("@@")? + 2;
+    let end = out[start..].find("@@")? + start;
+    let what = out[start..end].trim();
+    if what.starts_with('/') || what.is_empty() {
+        return None;
+    }
+    let nvim = what.contains("nvim");
+    Some(item(
+        if nvim { "error" } else { "warn" },
+        if nvim { "vim é um apelido do nvim" } else { "vim é um apelido no seu shell" },
+        format!("No terminal, `vim` roda: {what}. {}Tire a linha do alias do ~/.bashrc ou ~/.zshrc (procure por \"alias vim\") e abra um terminal novo.",
+            if nvim { "Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. " } else { "" }),
+    ))
+}
+
 fn vim_checks(path: &str) -> Vec<HealthItem> {
     let mut out = Vec::new();
     let Some(found) = which_in(path, "vim") else {
         out.push(item("error", "Comando vim não encontrado", "Num terminal novo, `vim` não existe. No Fedora: sudo dnf install vim-enhanced; no Ubuntu: sudo apt install vim."));
         return out;
     };
+    if let Some(it) = vim_alias_check() {
+        out.push(it);
+    }
     let real = real_vim(&found);
     let Some((_, version)) = run(&real.display().to_string(), &["--version"], Duration::from_secs(4)) else {
         out.push(item("warn", "Não consegui rodar o vim", format!("{} não respondeu ao --version.", real.display())));
         return out;
     };
+    // Um link ou wrapper que leva o `vim` ao Neovim: o Vim nunca abre, e mudar os
+    // estilos do Neovim parece mudar "os dois".
+    if version.trim_start().starts_with("NVIM") {
+        let canon = std::fs::canonicalize(&real).unwrap_or_else(|_| real.clone());
+        out.push(item("error", "O comando vim abre o Neovim", format!("{} leva a {} (Neovim). As opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. Desfaça o link (ex.: sudo rm {} e instale o vim de verdade: Fedora sudo dnf install vim-enhanced; Ubuntu sudo apt install vim) e rode o sync.", found.display(), canon.display(), found.display())));
+        return out;
+    }
     let missing: Vec<&str> = ["+eval", "+timers", "+job", "+popupwin"]
         .into_iter()
         .filter(|f| !version.contains(f))

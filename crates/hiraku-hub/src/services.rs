@@ -713,6 +713,8 @@ mod tests {
             "schema = 1\nid = \"ed\"\nname = \"ed\"\ndescription = \"d\"\n\
              [options.perfil]\ntype = \"choice\"\ndefault = \"completo\"\nvalues = [\"bruto\", \"dalton\", \"completo\"]\n\
              [options.tela]\ntype = \"bool\"\ndefault = true\n\
+             [options.cor]\ntype = \"choice\"\ndefault = \"auto\"\nvalues = [\"auto\", \"papel\"]\n\
+             [[preset]]\nid = \"papel\"\nname = \"Papel\"\ngroup = \"aparencia\"\noptions = { cor = \"papel\" }\n\
              [[preset]]\nid = \"bruto\"\nname = \"Bruto\"\noptions = { perfil = \"bruto\", tela = \"false\" }\n\
              [[preset]]\nid = \"dalton\"\nname = \"Dalton\"\noptions = { perfil = \"dalton\" }\n\
              [[preset]]\nid = \"velho\"\nname = \"Velho\"\nmodule = \"ed-velho\"\n",
@@ -734,6 +736,12 @@ mod tests {
         assert_eq!(st.options["ed"]["tela"], "false");
         assert!(st.modules.contains(&"ed".to_string()));
 
+        // aparência é outro eixo: não desfaz o Bruto
+        s.apply_preset("ed", "papel").unwrap();
+        let st = Settings::load(&s.settings_file).unwrap();
+        assert_eq!(st.options["ed"]["tela"], "false");
+        assert_eq!(st.options["ed"]["cor"], "papel");
+
         // Dalton não fala de "tela": ela volta ao padrão em vez de herdar do Bruto
         s.apply_preset("ed", "dalton").unwrap();
         let st = Settings::load(&s.settings_file).unwrap();
@@ -742,6 +750,7 @@ mod tests {
             Some("dalton")
         );
         assert!(!st.options["ed"].contains_key("tela"));
+        assert_eq!(st.options["ed"]["cor"], "papel");
 
         // o estilo que é outro módulo liga ele e desliga o conflitante
         assert_eq!(s.apply_preset("ed", "velho").unwrap(), "ed-velho");

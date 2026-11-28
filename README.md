@@ -36,20 +36,33 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
 ## Depois de instalado
 
 - **Estilos do Vim e do Neovim**: no topo da página de cada editor, um clique troca o perfil
-  inteiro — bom para quem usa o mesmo editor em situações diferentes (maratona, aula, dia a dia):
+  inteiro, com uma prévia de como o editor fica. São dois grupos que se combinam (ex.:
+  Competição + Papel):
 
-  | Estilo | O que vem |
+  | Recursos (quanto faz) | |
   |---|---|
   | **Bruto** | o editor puro: sem tema, sem destaque de sintaxe, sem plugins |
   | **Dalton** | só destaque de sintaxe, tema e as opções básicas |
   | **Competição** | template ao criar `.cpp/.java/.py`, teclas de compilar/executar/testar, fecha-pares, folha de atalhos; sem autocomplete |
   | **Competição + AC** | Competição + autocomplete em C++, Java e Python |
-  | **Apresentação** | tudo ligado, mas com tela limpa para mostrar código (números absolutos, sem dicas inline) |
   | **Full** | tudo |
-  | **Old School** (só Vim) | o Vim de antes do Neovim (o módulo Vim clássico) |
+  | **Old School** (só Vim) | o Vim de antes do Neovim (o módulo Vim clássico, com o visual da época) |
+
+  | Aparência (como fica) | |
+  |---|---|
+  | **Padrão** | o tema escolhido no editor, números relativos, ícones |
+  | **O do LOL** | o tema próprio, vinho e creme |
+  | **Meia-noite** | escuro suave, lilás e azul |
+  | **Neon** | preto com magenta e verde-limão, régua em 80 |
+  | **Matrix** | verde no preto, sem ícones |
+  | **Retrô** | gruvbox, régua em 80, invisíveis à mostra, sem Nerd Font |
+  | **Papel** | claro, creme |
+  | **Apresentação** | claro com contraste alto, números absolutos, margem limpa |
+  | **Vidro** | fundo transparente (o do terminal) |
+  | **Zen** | só o texto: sem números, barra de status nem margem |
 
   Os plugins continuam instalados em todos os estilos, então voltar é instantâneo; vale ao
-  reabrir o editor. Mexer numa opção depois deixa o estilo como "personalizado".
+  reabrir o editor. Mexer numa opção depois deixa o grupo como "personalizado".
   No terminal (máquina de prova sem interface): `hiraku style vim` lista e
   `hiraku style vim competicao && hiraku sync` troca.
 - **Personalizar**: tudo do kitty, tmux, Vim e Neovim, aplicado na hora — inclusive com o
