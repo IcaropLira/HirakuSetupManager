@@ -112,6 +112,7 @@ async function reload() {
   } catch (e) { fail(e); return; }
   $("#envbadge").textContent = `${INFO.env_label}`;
   $("#appver").textContent = "v" + INFO.version;
+  if (SNAP.catalog.some(m => m.id === "vim")) call("vim_alias").then(a => { const was = JSON.stringify(ALIAS); ALIAS = a; if (was !== JSON.stringify(a) && VIEW === "custom") render(); }).catch(() => {});
   const n = SNAP.conflicts.length;
   $("#nconf").hidden = !n; $("#nconf").textContent = n;
   render();
@@ -485,6 +486,7 @@ function liveChange(spec, value) {
 }
 const CUSTOM_ORDER = ["kitty", "tmux", "nvim", "vim", "shell"];
 let CZ_MOD = null;   // programa aberto em Personalizar
+let ALIAS = null;    // linhas `alias vim=nvim` achadas nos arquivos do shell
 let CZ_SEC = {};     // seção aberta em cada programa
 let CZ_Q = "";       // busca dentro do programa
 function customMods() {
@@ -524,7 +526,8 @@ function discoverHTML(m, dopts, dmods) {
 const STYLE = "Estilo";
 const PRESET_GROUPS = [
   ["recursos", "Recursos", "quanto o editor faz"],
-  ["aparencia", "Aparência", "como ele fica — combina com qualquer recurso"],
+  ["barras", "Barras", "o que fica em cima e embaixo do código"],
+  ["aparencia", "Aparência", "cores e margens — combina com qualquer recurso e barra"],
 ];
 const groupOf = p => p.group || "recursos";
 const groupKeys = (m, g) => new Set((m.presets || []).filter(q => groupOf(q) === g).flatMap(q => Object.keys(q.options || {})));
@@ -562,6 +565,18 @@ const P_ICON = {
   screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 8h6M7 11h9"/>',
   glass: '<path d="M6 4h12l-1.5 15a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3L6 4Z"/><path d="M6.6 10c2-.9 3.6.9 5.4 0s3.4-.9 5.4 0"/>',
   leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c3-4 6-6.5 9.5-8.5"/>',
+  feather: '<path d="M19 5c-6 0-11 4-12 12l-2 2"/><path d="M19 5c0 7-4 12-12 12M9 15h5M11 11h6"/>',
+  git: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 8v8M18 11c0 4-5 3-10.5 6"/>',
+  pen: '<path d="M15 4.5 19.5 9 9 19.5H4.5V15L15 4.5Z"/><path d="M12.5 7 17 11.5"/>',
+  cup: '<path d="M5 8h12v5a6 6 0 0 1-12 0V8Z"/><path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H17M8 3.5c0 1.2 1 1.2 1 2.5M12 3.5c0 1.2 1 1.2 1 2.5"/>',
+  city: '<path d="M3 20h18M5 20V9l4-2v13M9 20V5l6 3v12M15 20v-8l4 2v6"/><path d="M11.5 10v1M11.5 13v1M7 12v1"/>',
+  bars: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M3 16h18"/><path d="M6 18h4"/>',
+  slant: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16h18M8 16l-2 4M14 16l-2 4"/>',
+  bubbles: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="5.5" y="15.5" width="6" height="3" rx="1.5"/><rect x="13" y="15.5" width="5.5" height="3" rx="1.5"/>',
+  blocks: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16h18M9 16v4M15 16v4"/>',
+  minus: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17h18"/><path d="M7 9h10M7 12h7"/>',
+  split: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 16h18"/>',
+  eyeoff: '<path d="M3 12s3.5-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-1.3 2.2-3.6 3.9M9.9 17.7c.7.2 1.4.3 2.1.3 5.5 0 9-6 9-6"/><path d="M4 4l16 16"/>',
 };
 const pIcon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P_ICON[name] || P_ICON.sparkle}</svg>`;
 
@@ -588,7 +603,15 @@ colorscheme <b>icaro</b>
   const kw = pick("red", "purple", "magenta"), st = pick("green"), fn = pick("blue", "cyan"), nu = pick("amber", "orange", "yellow");
   const dot = on("list") ? `<span class="ls">·</span>` : " ";
   const ind = n => (on("list") ? `<span class="ls">→</span>   ` : "    ").repeat(n);
-  const code = lvl >= 2 ? [
+  const writing = on("wrap") && !on("autocomplete_cpp");
+  const code = writing ? [
+    `${C(kw, "#")} ${C(fn, "Relatório")}`,
+    ``,
+    `O algoritmo roda em ${C(nu, "O(n log n)")} e`,
+    `usa ${C(st, "\`sort\`")} antes da ${on("spell") ? `<span class="sp">buzca</span>` : "busca"}`,
+    `binária para achar a resposta.`,
+    `${C(cm, "- [ ] revisar exemplos")}`,
+  ] : lvl >= 2 ? [
     `${C(kw, "#include")} ${C(st, "&lt;bits/stdc++.h&gt;")}`,
     `${C(kw, "using")}${dot}${C(kw, "namespace")} std;`,
     `${C(kw, "int")} ${C(fn, "main")}() {`,
@@ -603,22 +626,35 @@ colorscheme <b>icaro</b>
     ``,
     `${C(kw, "int")} x = ${C(nu, "42")};`,
   ];
-  const cur = 3;
-  const num = on("number"), rel = on("relativenumber");
+  const cur = 3, num = on("number"), rel = on("relativenumber");
   const gut = i => !num && !rel ? "" : `<span class="gn" style="color:${i === cur ? fg : cm}">${rel && i !== cur ? Math.abs(i - cur) : i + 1}</span>`;
   const sign = get("signcolumn") === "yes" && lvl >= 2 ? `<span class="sg"></span>` : "";
-  const rows = code.map((t, i) => `<div class="ln ${i === cur && on("cursorline") && lvl >= 1 ? "cl" : ""}" style="${i === cur && on("cursorline") && lvl >= 1 ? `background:${bg1}` : ""}">${sign}${gut(i)}<code>${t || " "}</code></div>`).join("");
+  const cl = i => i === cur && on("cursorline") && lvl >= 1;
+  const rows = code.map((t, i) => `<div class="ln" style="${cl(i) ? `background:${bg1}` : ""}">${sign}${gut(i)}<code>${t || " "}</code></div>`).join("");
   const full = lvl >= 4, icons = on("nerd_font");
-  const tree = full && on(nv ? "plugin_neo_tree" : "plugin_nerdtree")
+  const tree = full && on(nv ? "plugin_neo_tree" : "plugin_nerdtree") && !writing
     ? `<div class="tr" style="border-color:${bg1};color:${cm}"><b style="color:${fn}">${icons ? "▾ " : ""}contest</b><span>${icons ? `<i style="background:${fn}"></i>` : "- "}main.cpp</span><span>${icons ? `<i style="background:${st}"></i>` : "- "}input.txt</span></div>` : "";
-  const tabs = full && nv && on("plugin_bufferline") ? `<div class="tb" style="background:${bg1}"><span style="background:${bg};color:${fg}">${icons ? "● " : ""}main.cpp</span><span style="color:${cm}">input.txt</span></div>` : "";
-  const bar = full && on(nv ? "plugin_lualine" : "plugin_airline")
-    ? `<div class="sb" style="background:${bg1};color:${fg}"><b style="background:${fn};color:${bg}">NORMAL</b><span>${icons ? " " : ""}main</span><span class="r">cpp · 4:12</span></div>`
+  // em cima: abas (bufferline / tabline do airline) e o header (winbar)
+  const header = lvl >= 1 && on("header");
+  const tabsOn = full && (nv ? on("plugin_bufferline") : on("plugin_airline") && header);
+  const tabs = tabsOn ? `<div class="tb" style="background:${bg1}"><span style="background:${bg};color:${fg}">${icons ? "● " : ""}main.cpp</span><span style="color:${cm}">input.txt</span></div>` : "";
+  const win = header && nv ? `<div class="wb" style="color:${cm}"><b style="background:${fn};color:${bg}">PKJ</b>contest/main.cpp<span class="r">Ícaro Lira</span></div>` : "";
+  // embaixo: a barra de status com o formato e o conteúdo escolhidos
+  const style = get("statusline_style") || "powerline", lean = get("statusline_content") === "essencial";
+  const barOn = full && on(nv ? "plugin_lualine" : "plugin_airline");
+  const seg = (t, b, c) => `<b style="background:${b};color:${c}">${t}</b>`;
+  const statusbar = () => barOn
+    ? `<div class="sb st-${style}" style="background:${bg1};color:${fg}">${seg("NORMAL", fn, bg)}${lean ? "" : seg(icons ? " main" : "git:main", bg1 === bg ? cm : `color-mix(in srgb,${fn} 30%,${bg})`, fg)}<span class="mid">${lean ? "main.cpp" : `${icons ? "" : ""}main.cpp`}</span><span class="r">${lean ? "" : `<span class="dim">cpp</span>`}${lean ? "" : seg("70%", `color-mix(in srgb,${fn} 30%,${bg})`, fg)}${seg("4:12", fn, bg)}</span></div>`
+    : lvl >= 1 && barOn === false && full ? `<div class="sb plain" style="color:${cm}">-- NORMAL --</div>`
     : lvl >= 1 ? `<div class="sb plain" style="color:${cm}">main.cpp<span class="r">4,12</span></div>` : `<div class="sb plain" style="color:${cm}">"main.cpp" 6L</div>`;
-  const pop = lvl >= 3 ? `<div class="pp" style="background:${bg1};color:${fg}"><span style="background:${fn};color:${bg}">solve</span><span>sort</span><span>swap</span></div>` : "";
+  const pop = lvl >= 3 && !writing ? `<div class="pp" style="background:${bg1};color:${fg}"><span style="background:${fn};color:${bg}">solve</span><span>sort</span><span>swap</span></div>` : "";
   const cc = Number(get("colorcolumn")) > 0 ? `<i class="cc" style="left:calc(${num || rel ? 18 : 6}px + ${Number(get("colorcolumn")) / 100 * 62}%);background:${bg1}"></i>` : "";
   const glass = on("transparent");
-  return `<div class="ep ${glass ? "glass-bg" : ""}" style="${glass ? "" : `background:${lvl >= 1 ? bg : "#111"};`}color:${lvl >= 1 ? fg : "#ccc"}">${tabs}<div class="bd">${tree}<div class="ed">${cc}${rows}${pop}</div></div>${bar}</div>`;
+  const perWin = nv && full && barOn && get("statusline_global") === false;
+  const editor = perWin
+    ? `<div class="ed split"><div>${cc}${rows}${statusbar()}</div><div style="border-color:${bg1}">${rows}${statusbar()}</div></div>`
+    : `<div class="ed">${cc}${rows}${pop}</div>`;
+  return `<div class="ep ${glass ? "glass-bg" : ""}" style="${glass ? "" : `background:${lvl >= 1 ? bg : "#111"};`}color:${lvl >= 1 ? fg : "#ccc"}">${tabs}${win}<div class="bd">${tree}${editor}</div>${perWin ? "" : statusbar()}</div>`;
 }
 
 function presetsHTML(m) {
@@ -644,9 +680,18 @@ function presetsHTML(m) {
     const note = dim ? `<span class="tag">o Vim clássico usa o visual da época</span>` : best < 0 ? `<span class="tag warn">personalizado</span>` : "";
     return `<div class="ps-group ${dim ? "dim" : ""}"><h4>${esc(title)} <span class="mut">· ${esc(sub)}</span> ${note}</h4><div class="ps-grid">${cards}</div></div>`;
   }).join("");
+  const alias = (m.id === "vim" || m.id === "nvim") && ALIAS && ALIAS.length ? `<div class="ps-alias"><b>Seu <code>vim</code> abre o Neovim.</b> ${ALIAS.map(h => `<code>${esc(h.file.replace(/^\/home\/[^/]+/, "~"))}</code> linha ${h.line}: <code>${esc(h.text)}</code>`).join("; ")}. Por isso ${m.id === "vim" ? "os estilos do Vim não valem" : "os estilos do Neovim aparecem também no comando vim"}. <button class="btn sm" data-fixalias>Desativar o apelido</button></div>` : "";
   return `<section class="ps glass" aria-label="Estilos de ${esc(m.name)}">
+    ${alias}
     <div class="ps-head"><h3>Estilos</h3><p class="mut">Um clique troca o perfil inteiro. Os plugins continuam instalados, então voltar é instantâneo. Vale ao reabrir o ${esc(m.name)}.</p></div>
     ${groups}</section>`;
+}
+async function fixAlias() {
+  let log;
+  try { log = await call("fix_vim_alias"); } catch (e) { return fail(e); }
+  ALIAS = [];
+  render();
+  toast(log.length ? `Apelido desativado (${log.length} linha${log.length > 1 ? "s" : ""}, com backup). Abra um terminal novo: agora vim é o Vim.` : "Nada para desativar.");
 }
 async function applyPreset(modId, presetId) {
   const m = modInfo(modId), p = (m.presets || []).find(x => x.id === presetId);
@@ -758,7 +803,7 @@ function viewUpdates() {
 function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -766,6 +811,7 @@ function bindView() {
     if (d.czmod) { CZ_MOD = d.czmod; CZ_Q = ""; render(); $("#view").scrollTop = 0; return; }
     if (d.czsec !== undefined) { CZ_SEC[CZ_MOD] = d.czsec; render(); return; }
     if (d.preset) return applyPreset(CZ_MOD, d.preset);
+    if (t.hasAttribute("data-fixalias")) return fixAlias();
     if (d.filter) { MOD_FILTER = d.filter; return render(); }
     if (d.pin) return pinDialog(d.pin);
     if (d.apply) return runSync(d.apply);
@@ -1373,6 +1419,8 @@ const MOCK = {
         return Object.fromEntries(Object.entries(this.pal).map(([k, [bg, fg, c]]) => [k, Object.assign({ background: bg, foreground: fg }, ...c.map((x, i) => ({ ["color" + i]: x })))]));
       case "toggle_module": { const on = !s.modules.includes(a.id); s.modules = on ? [...s.modules, a.id] : s.modules.filter(m => m !== a.id); return on; }
       case "save_settings": this.settings = a.settings; this.first = false; return null;
+      case "vim_alias": return new URLSearchParams(location.search).has("alias") && !this.aliasFixed ? [{ file: "/home/icaro/.bashrc", line: 142, text: "alias vim='nvim'" }] : [];
+      case "fix_vim_alias": this.aliasFixed = true; return ["/home/icaro/.bashrc: desativei `alias vim='nvim'`"];
       case "apply_preset": {
         const m = this.cat().find(x => x.id === a.module), p = m && (m.presets || []).find(x => x.id === a.preset);
         if (!p) throw `estilo '${a.preset}' não existe em ${a.module}`;

@@ -36,8 +36,8 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
 ## Depois de instalado
 
 - **Estilos do Vim e do Neovim**: no topo da página de cada editor, um clique troca o perfil
-  inteiro, com uma prévia de como o editor fica. São dois grupos que se combinam (ex.:
-  Competição + Papel):
+  inteiro, com uma prévia de como o editor fica. São três grupos que se combinam (ex.:
+  Competição + Bolhas + Papel):
 
   | Recursos (quanto faz) | |
   |---|---|
@@ -45,26 +45,36 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   | **Dalton** | só destaque de sintaxe, tema e as opções básicas |
   | **Competição** | template ao criar `.cpp/.java/.py`, teclas de compilar/executar/testar, fecha-pares, folha de atalhos; sem autocomplete |
   | **Competição + AC** | Competição + autocomplete em C++, Java e Python |
+  | **Leve** | tudo que ajuda a programar, sem os enfeites que pesam (no Vim: sem o coc) |
+  | **Projeto** | Full + extras de git e de navegar entre arquivos |
+  | **Escrita** | quebra de linha, corretor (Neovim), markdown e modo foco, sem autocomplete |
   | **Full** | tudo |
   | **Old School** (só Vim) | o Vim de antes do Neovim (o módulo Vim clássico, com o visual da época) |
 
-  | Aparência (como fica) | |
+  | Barras (em cima e embaixo) | |
+  |---|---|
+  | **Clássico** | header e abas em cima, barra completa com setas embaixo |
+  | **Inclinado** / **Bolhas** / **Blocos** | o mesmo com cortes diagonais, pílulas redondas ou blocos retos |
+  | **Enxuto** | nada em cima, barra fina embaixo |
+  | **Por janela** (só Neovim) | cada split com a própria barra |
+  | **Sem barras** | só o código |
+
+  | Aparência (cores e margens) | |
   |---|---|
   | **Padrão** | o tema escolhido no editor, números relativos, ícones |
-  | **O do LOL** | o tema próprio, vinho e creme |
-  | **Meia-noite** | escuro suave, lilás e azul |
-  | **Neon** | preto com magenta e verde-limão, régua em 80 |
-  | **Matrix** | verde no preto, sem ícones |
-  | **Retrô** | gruvbox, régua em 80, invisíveis à mostra, sem Nerd Font |
-  | **Papel** | claro, creme |
-  | **Apresentação** | claro com contraste alto, números absolutos, margem limpa |
+  | **O do LOL** · **Iogurte** · **Meia-noite** · **Tóquio** (Neovim) | temas escuros |
+  | **Neon** · **Matrix** · **Retrô** | cyberpunk, verde no preto, gruvbox sem ícones |
+  | **Papel** · **Apresentação** | claros (o segundo com números absolutos, para projetor) |
   | **Vidro** | fundo transparente (o do terminal) |
-  | **Zen** | só o texto: sem números, barra de status nem margem |
+  | **Zen** | sem números nem margem |
 
   Os plugins continuam instalados em todos os estilos, então voltar é instantâneo; vale ao
   reabrir o editor. Mexer numa opção depois deixa o grupo como "personalizado".
   No terminal (máquina de prova sem interface): `hiraku style vim` lista e
   `hiraku style vim competicao && hiraku sync` troca.
+- **`vim` abrindo o Neovim**: se um `alias vim=nvim` no ~/.bashrc (ou ~/.zshrc...) faz o
+  `vim` abrir o Neovim, a página do Vim avisa e desativa a linha com um clique (com backup);
+  o Verificar integridade/Reparar também.
 - **Personalizar**: tudo do kitty, tmux, Vim e Neovim, aplicado na hora — inclusive com o
   editor/terminal aberto:
   - **kitty**: paleta, opacidade, desfoque;

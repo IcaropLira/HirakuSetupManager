@@ -321,7 +321,10 @@ impl Services {
         }
         // 1. `preview = "../icaro-themes/files/.../{value}.vim"` declarado na opção.
         if let Some(pattern) = manifest.options.get(key).and_then(|d| d.preview.as_deref()) {
-            return match std::fs::read_to_string(dir.join(pattern.replace("{value}", value))) {
+            // Temas que vêm de plugin (sem arquivo .vim) têm a paleta em previews/<valor>.colors.
+            let file = dir.join(pattern.replace("{value}", value));
+            let fallback = dir.join("previews").join(format!("{value}.colors"));
+            return match std::fs::read_to_string(&file).or_else(|_| std::fs::read_to_string(&fallback)) {
                 Ok(text) => parse_colors(&text),
                 Err(_) => Vec::new(),
             };

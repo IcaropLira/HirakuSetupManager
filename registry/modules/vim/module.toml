@@ -296,6 +296,30 @@ label = "Ícones (Nerd Font)"
 section = "Aparência"
 description = "Ícones na árvore de arquivos, abas e barra de status."
 
+[options.statusline_style]
+type = "choice"
+default = "powerline"
+values = ["powerline", "slant", "bubbles", "blocks"]
+label = "Formato da barra de status"
+section = "Barras"
+description = "Os separadores entre as partes da barra (airline). Vale ao reabrir."
+[options.statusline_style.labels]
+"powerline" = "Setas (powerline)"
+"slant" = "Inclinado"
+"bubbles" = "Bolhas"
+"blocks" = "Blocos retos"
+
+[options.statusline_content]
+type = "choice"
+default = "completo"
+values = ["completo", "essencial"]
+label = "O que a barra mostra"
+section = "Barras"
+description = "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição."
+[options.statusline_content.labels]
+"completo" = "Completo"
+"essencial" = "Essencial"
+
 [options.leader]
 type = "choice"
 default = "backslash"
@@ -721,7 +745,7 @@ description = "Vimscript executado por último, a cada vez que as opções são 
 
 # ---------------------------------------------------------------- estilos
 # Gerados por scripts/gen-editor-options.py: um clique no app troca estas opções.
-# Dois grupos que se combinam: recursos (quanto faz) e aparência (como fica).
+# Três grupos que se combinam: recursos (quanto faz), barras e aparência (como fica).
 
 [[preset]]
 id = "bruto"
@@ -744,7 +768,6 @@ description = "Cores no código e nada mais: tema, destaque de sintaxe, número 
 includes = ["Destaque de sintaxe e tema", "Número das linhas, busca e indentação do app", "Sem atalhos de compilar, sem autocomplete"]
 [preset.options]
 perfil = "dalton"
-header = "false"
 
 [[preset]]
 id = "competicao"
@@ -756,7 +779,6 @@ description = "O kit de maratona: template pronto ao criar o arquivo e F5–F8 p
 includes = ["Template ao criar .cpp, .java e .py", "F5 compila · F6 executa · F7 compila e executa · F8 testa com input.txt", "Fecha-pares e folha de atalhos (F12)", "Sem autocomplete, sem árvore de arquivos"]
 [preset.options]
 perfil = "competicao"
-header = "false"
 autopairs = "true"
 inlay = "false"
 matchparen = "true"
@@ -768,10 +790,9 @@ group = "recursos"
 icon = "bolt"
 tag = "contest com autocomplete"
 description = "O kit de maratona com autocomplete: sugestões enquanto digita em C++, Java e Python, sem o resto da interface."
-includes = ["Tudo da Competição", "Autocomplete em C++, Java e Python (coc)", "Sem dicas inline, sem árvore de arquivos nem barra de status enfeitada"]
+includes = ["Tudo da Competição", "Autocomplete em C++, Java e Python (coc)", "Sem dicas inline, sem árvore de arquivos"]
 [preset.options]
 perfil = "competicao_ac"
-header = "false"
 autopairs = "true"
 inlay = "false"
 matchparen = "true"
@@ -780,16 +801,77 @@ autocomplete_java = "true"
 autocomplete_python = "true"
 
 [[preset]]
+id = "leve"
+name = "Leve"
+group = "recursos"
+icon = "feather"
+tag = "PC fraco"
+description = "O Vim completo sem o coc (que roda em Node): abre e responde rápido em PC fraco."
+includes = ["Airline, NERDTree, templates e atalhos", "Sem coc: sem autocomplete nem Node", "Sem fugitive"]
+[preset.options]
+perfil = "completo"
+inlay = "false"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "false"
+autocomplete_java = "false"
+autocomplete_python = "false"
+plugin_coc = "false"
+plugin_fugitive = "false"
+
+[[preset]]
+id = "projeto"
+name = "Projeto"
+group = "recursos"
+icon = "git"
+tag = "git e muitos arquivos"
+description = "Para projeto grande com git: tudo do Full e os extras de navegar entre arquivos e ver o que mudou."
+includes = ["Tudo do Full", "fzf (busca de arquivos) e gitgutter (o que mudou)", "Startify, surround, commentary e tmux-navigator"]
+[preset.options]
+perfil = "completo"
+inlay = "true"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "true"
+autocomplete_java = "true"
+autocomplete_python = "true"
+plugin_fzf = "true"
+plugin_gitgutter = "true"
+plugin_startify = "true"
+plugin_surround = "true"
+plugin_commentary = "true"
+plugin_tmux_navigator = "true"
+
+[[preset]]
+id = "escrita"
+name = "Escrita"
+group = "recursos"
+icon = "pen"
+tag = "texto e markdown"
+description = "Para escrever README, relatório e anotação: quebra de linha suave e modo foco, sem autocomplete de código."
+includes = ["Quebra as linhas longas na tela", "Goyo (modo foco)", "Sem autocomplete nem dicas"]
+[preset.options]
+perfil = "completo"
+inlay = "false"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "false"
+autocomplete_java = "false"
+autocomplete_python = "false"
+wrap = "true"
+linebreak = "true"
+plugin_goyo = "true"
+
+[[preset]]
 id = "full"
 name = "Full"
 group = "recursos"
 icon = "star"
 tag = "tudo"
-description = "O Vim completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos, barra de status e header."
-includes = ["coc com autocomplete, airline, NERDTree, fugitive", "Dicas inline e header", "Extras do Descobrir que você ligar"]
+description = "O Vim completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos e barras."
+includes = ["coc com autocomplete, airline, NERDTree, fugitive", "Dicas inline", "Extras do Descobrir que você ligar"]
 [preset.options]
 perfil = "completo"
-header = "true"
 inlay = "true"
 autopairs = "true"
 matchparen = "true"
@@ -806,6 +888,73 @@ tag = "o Vim antes do Neovim"
 description = "O Vim do Ícaro como era antes de existir o Neovim e o app, instalado pelo install.sh original da época. Escolha a data na linha do tempo do Vim clássico."
 module = "vim-classico"
 includes = ["v2.0 de 07/10/2026 (o último antes do Neovim)", "Ou qualquer versão desde 09/09/2026", "Substitui o Vim moderno enquanto estiver ativo (com o visual da época)"]
+
+[[preset]]
+id = "classico"
+name = "Clássico"
+group = "barras"
+icon = "bars"
+tag = "setas powerline"
+description = "Abas e caminho do arquivo em cima; embaixo a barra completa com setas: modo, git, avisos, autocomplete, posição e hora."
+includes = ["Header no topo (abas do airline)", "Barra completa embaixo", "Separadores em seta"]
+
+[[preset]]
+id = "inclinado"
+name = "Inclinado"
+group = "barras"
+icon = "slant"
+tag = "cortes diagonais"
+description = "O mesmo layout do Clássico com as partes da barra cortadas na diagonal."
+includes = ["Separadores inclinados", "Barra completa", "Header no topo"]
+[preset.options]
+statusline_style = "slant"
+
+[[preset]]
+id = "bolhas"
+name = "Bolhas"
+group = "barras"
+icon = "bubbles"
+tag = "cantos redondos"
+description = "Partes da barra em pílulas arredondadas, com o conteúdo essencial: fica leve sem perder o modo e a posição."
+includes = ["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"]
+[preset.options]
+statusline_style = "bubbles"
+statusline_content = "essencial"
+
+[[preset]]
+id = "blocos"
+name = "Blocos"
+group = "barras"
+icon = "blocks"
+tag = "retos, sem setas"
+description = "Blocos retos lado a lado, sem setas nem glifos especiais: funciona em qualquer fonte e terminal."
+includes = ["Sem separadores especiais", "Barra completa", "Header no topo"]
+[preset.options]
+statusline_style = "blocks"
+
+[[preset]]
+id = "enxuto"
+name = "Enxuto"
+group = "barras"
+icon = "minus"
+tag = "só embaixo"
+description = "Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela."
+includes = ["Sem header", "Barra essencial embaixo", "Separadores em seta"]
+[preset.options]
+statusline_content = "essencial"
+header = "false"
+
+[[preset]]
+id = "sem-barras"
+name = "Sem barras"
+group = "barras"
+icon = "eyeoff"
+tag = "tela inteira"
+description = "Nenhuma barra: nem header, nem abas, nem barra de status. Só o código (o modo aparece na linha de comando)."
+includes = ["Sem header", "Sem barra de status", "Volta com um clique"]
+[preset.options]
+plugin_airline = "false"
+header = "false"
 
 [[preset]]
 id = "padrao"
@@ -828,15 +977,26 @@ includes = ["Tema O do LOL", "Linha do cursor e ícones", "Combina com o kitty n
 colorscheme = "o_do_lol"
 
 [[preset]]
+id = "iogurte"
+name = "Iogurte"
+group = "aparencia"
+icon = "cup"
+tag = "um dos mais usados"
+description = "Lilás, verde-menta e azul sobre um azul bem escuro: macio de olhar e com bom contraste."
+includes = ["Tema Iogurte", "Linha do cursor e ícones", "Números relativos"]
+[preset.options]
+colorscheme = "sassa"
+
+[[preset]]
 id = "meia-noite"
 name = "Meia-noite"
 group = "aparencia"
 icon = "moon"
-tag = "escuro suave"
-description = "Escuro de lilás e azul, com contraste baixo para horas de código à noite."
-includes = ["Tema Iogurte (lilás sobre azul-escuro)", "Linha do cursor e coluna em 100", "Sem caracteres invisíveis"]
+tag = "azul-marinho"
+description = "Azul-marinho profundo com rosa e azul, contraste baixo para horas de código à noite."
+includes = ["Tema Paz (azul-marinho)", "Coluna marcada em 100", "Sem caracteres invisíveis"]
 [preset.options]
-colorscheme = "sassa"
+colorscheme = "sofia"
 colorcolumn = "100"
 list = "false"
 
@@ -923,8 +1083,8 @@ name = "Zen"
 group = "aparencia"
 icon = "leaf"
 tag = "foco total"
-description = "Só o texto: sem números, sem barra de status, sem margem e sem linha do cursor. Bom para escrever e ler."
-includes = ["Sem números nem coluna de sinais", "Sem barra de status", "Tema Dijkstra (azul acinzentado calmo)"]
+description = "Só o texto: sem números, sem margem e sem linha do cursor. Combine com a barra Sem barras para tela inteira."
+includes = ["Sem números nem coluna de sinais", "Sem linha do cursor", "Tema Dijkstra (azul acinzentado calmo)"]
 [preset.options]
 colorscheme = "dijkstra"
 number = "false"
@@ -932,4 +1092,3 @@ relativenumber = "false"
 signcolumn = "no"
 cursorline = "false"
 list = "false"
-plugin_airline = "false"

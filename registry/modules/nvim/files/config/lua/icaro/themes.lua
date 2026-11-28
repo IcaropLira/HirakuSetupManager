@@ -9,7 +9,7 @@ M.list = vim.deepcopy(require("icaro.catalog"))
 -- Temas extras (plugins). O id é o nome do :colorscheme.
 local extras = {
   { id = "tokyonight-night", title = "EULLER D. NOBREGA",     short = "EDN", subtitle = "Banco de Mãe Joana+" },
-  { id = "c", title = "PKJ Master", short = "PKJ", subtitle = "AA" },
+  { id = "catppuccin-mocha", title = "PKJ Master", short = "PKJ", subtitle = "AA" },
   { id = "kanagawa",         title = "Trompete",        short = "TRO", subtitle = "AA" },
   { id = "nightfox",         title = "Protegido",        short = "MAX", subtitle = "AA" },
   { id = "carbonfox",        title = "POR MIM",       short = "MIM", subtitle = "AA" },
@@ -26,6 +26,7 @@ end
 M.index = 1
 local by_id = {}
 for i, t in ipairs(M.list) do by_id[t.id] = i end
+by_id["c"] = by_id["catppuccin-mocha"] -- id quebrado de antes (":colorscheme c" não existe)
 by_id["rose-pine"] = by_id["o_do_lol"] -- "o do LOL" era o rose-pine; agora é tema próprio
 
 function M.current() return M.list[M.index] end

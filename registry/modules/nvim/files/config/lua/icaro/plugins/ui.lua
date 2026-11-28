@@ -15,8 +15,17 @@ return {
       local toggles = require("icaro.toggles")
       -- Powerline: com Nerd Font usamos os separadores clássicos; sem ela,
       -- caímos para caracteres ASCII seguros.
-      local sep = nf and { left = "", right = "" } or { left = "|", right = "|" }
-      local sec = nf and { left = "", right = "" } or { left = ">", right = "<" }
+      -- Estilo das barras (app → Neovim → Estilos → Barras): separadores e conteúdo.
+      local H = require("icaro.hiraku")
+      local STYLES = {
+        powerline = { nf and { left = "", right = "" } or { left = "|", right = "|" }, nf and { left = "", right = "" } or { left = ">", right = "<" } },
+        slant = { { left = "/", right = "/" }, nf and { left = "", right = "" } or { left = "/", right = "/" } },
+        bubbles = { { left = "·", right = "·" }, nf and { left = "", right = "" } or { left = "(", right = ")" } },
+        blocks = { { left = "│", right = "│" }, { left = "", right = "" } },
+      }
+      local style = STYLES[H.get("statusline_style", "powerline")] or STYLES.powerline
+      local sep, sec = style[1], style[2]
+      local essential = H.get("statusline_content", "completo") == "essencial"
       local function lsp_names()
         local names = {}
         for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do names[#names + 1] = c.name end
@@ -59,12 +68,19 @@ return {
       return {
         options = {
           theme = "auto", -- trocado em config() pelo tema gerado (icaro/lualine_theme.lua)
-          globalstatus = true,
+          globalstatus = H.get("statusline_global", true) ~= false,
           component_separators = sep,
           section_separators = sec,
           disabled_filetypes = { statusline = { "dashboard" }, winbar = winbar_off },
         },
-        sections = {
+        sections = essential and {
+          lualine_a = { { "mode", fmt = function(s) return s:sub(1, 1) .. s:sub(2):lower() end } },
+          lualine_b = {},
+          lualine_c = { { "filename", path = 1, symbols = { modified = " ●", readonly = " [ro]", unnamed = "[sem nome]" } } },
+          lualine_x = {},
+          lualine_y = {},
+          lualine_z = { "location" },
+        } or {
           lualine_a = {
             { "mode", fmt = function(s) return s:sub(1, 1) .. s:sub(2):lower() end },
           },

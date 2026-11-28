@@ -25,6 +25,7 @@ pub mod settings;
 pub mod sync;
 pub mod uninstall;
 pub mod legacy;
+pub mod shellalias;
 pub mod verify;
 
 pub use configstate::ConfigState;
