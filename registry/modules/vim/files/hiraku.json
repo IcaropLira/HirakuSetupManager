@@ -14,6 +14,8 @@
   "linebreak": {{ linebreak }},
   "scrolloff": {{ scrolloff }},
   "nerd_font": {{ nerd_font }},
+  "statusline_style": {{ statusline_style | json }},
+  "statusline_content": {{ statusline_content | json }},
   "leader": {{ leader | json }},
   "tabsize": {{ tabsize }},
   "expandtab": {{ expandtab }},

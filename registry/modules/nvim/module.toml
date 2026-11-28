@@ -92,7 +92,7 @@ description = "Até onde a configuração vai: do editor de fábrica ao completo
 [options.colorscheme]
 type = "choice"
 default = "auto"
-values = ["auto", "maria_isabel", "jales", "camelo", "sassa", "malvadao", "mateus_sao_paulino", "pedro_de", "belchior", "lucas_ribeiro", "alan_turing", "alan_turing_antiresenha", "henrique", "off_light", "geraldo", "cabeludo", "cookie", "ruiva", "baiana", "do_mal", "sofia", "guerra", "soares", "biscoitinho", "gvsl", "jf", "toyman", "massoni", "dijkstra", "ever_dream_this_man", "raul", "acesso_negado", "espresso", "plum", "flatui", "neocybervim", "sunbather", "tatami", "lucid", "lucario", "roti", "hotdog", "macvim_light", "farout", "burgundy", "o_do_lol", "petra", "tokyonight-night", "c", "kanagawa", "nightfox", "carbonfox"]
+values = ["auto", "maria_isabel", "jales", "camelo", "sassa", "malvadao", "mateus_sao_paulino", "pedro_de", "belchior", "lucas_ribeiro", "alan_turing", "alan_turing_antiresenha", "henrique", "off_light", "geraldo", "cabeludo", "cookie", "ruiva", "baiana", "do_mal", "sofia", "guerra", "soares", "biscoitinho", "gvsl", "jf", "toyman", "massoni", "dijkstra", "ever_dream_this_man", "raul", "acesso_negado", "espresso", "plum", "flatui", "neocybervim", "sunbather", "tatami", "lucid", "lucario", "roti", "hotdog", "macvim_light", "farout", "burgundy", "o_do_lol", "petra", "tokyonight-night", "catppuccin-mocha", "kanagawa", "nightfox", "carbonfox"]
 label = "Tema"
 section = "Aparência"
 description = "Colorscheme do editor. \"O último escolhido no editor\" deixa a troca com F1/:Th."
@@ -146,7 +146,7 @@ preview = "../icaro-themes/files/icaro-theme/colors/{value}.vim"
 "o_do_lol" = "o do LOL"
 "petra" = "Sonhei com você essa noite"
 "tokyonight-night" = "EULLER D. NOBREGA"
-"c" = "PKJ Master"
+"catppuccin-mocha" = "PKJ Master"
 "kanagawa" = "Trompete"
 "nightfox" = "Protegido"
 "carbonfox" = "POR MIM"
@@ -243,6 +243,37 @@ default = true
 label = "Ícones (Nerd Font)"
 section = "Aparência"
 description = "Ícones na árvore de arquivos, abas e barra de status."
+
+[options.statusline_style]
+type = "choice"
+default = "powerline"
+values = ["powerline", "slant", "bubbles", "blocks"]
+label = "Formato da barra de status"
+section = "Barras"
+description = "Os separadores entre as partes da barra (lualine). Vale ao reabrir."
+[options.statusline_style.labels]
+"powerline" = "Setas (powerline)"
+"slant" = "Inclinado"
+"bubbles" = "Bolhas"
+"blocks" = "Blocos retos"
+
+[options.statusline_content]
+type = "choice"
+default = "completo"
+values = ["completo", "essencial"]
+label = "O que a barra mostra"
+section = "Barras"
+description = "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição."
+[options.statusline_content.labels]
+"completo" = "Completo"
+"essencial" = "Essencial"
+
+[options.statusline_global]
+type = "bool"
+default = true
+label = "Uma barra só, embaixo de tudo"
+section = "Barras"
+description = "Desligado: cada janela dividida ganha a própria barra. Vale ao reabrir."
 
 [options.leader]
 type = "choice"
@@ -860,7 +891,7 @@ description = "Código Lua executado por último, a cada vez que as opções sã
 
 # ---------------------------------------------------------------- estilos
 # Gerados por scripts/gen-editor-options.py: um clique no app troca estas opções.
-# Dois grupos que se combinam: recursos (quanto faz) e aparência (como fica).
+# Três grupos que se combinam: recursos (quanto faz), barras e aparência (como fica).
 
 [[preset]]
 id = "bruto"
@@ -883,7 +914,6 @@ description = "Cores no código e nada mais: tema, destaque de sintaxe, número 
 includes = ["Destaque de sintaxe e tema", "Treesitter (sintaxe mais precisa)", "Número das linhas, busca e indentação do app", "Sem atalhos de compilar, sem autocomplete"]
 [preset.options]
 perfil = "dalton"
-header = "false"
 
 [[preset]]
 id = "competicao"
@@ -895,7 +925,6 @@ description = "O kit de maratona: template pronto ao criar o arquivo e F5–F8 p
 includes = ["Template ao criar .cpp, .java e .py", "F5 compila · F6 executa · F7 compila e executa · F8 testa com input.txt", "Fecha-pares e folha de atalhos (F12)", "Sem autocomplete, sem árvore de arquivos"]
 [preset.options]
 perfil = "competicao"
-header = "false"
 autopairs = "true"
 inlay = "false"
 matchparen = "true"
@@ -907,10 +936,9 @@ group = "recursos"
 icon = "bolt"
 tag = "contest com autocomplete"
 description = "O kit de maratona com autocomplete: sugestões enquanto digita em C++, Java e Python, sem o resto da interface."
-includes = ["Tudo da Competição", "Autocomplete em C++, Java e Python (LSP)", "Sem dicas inline, sem árvore de arquivos nem barra de status enfeitada"]
+includes = ["Tudo da Competição", "Autocomplete em C++, Java e Python (LSP)", "Sem dicas inline, sem árvore de arquivos"]
 [preset.options]
 perfil = "competicao_ac"
-header = "false"
 autopairs = "true"
 inlay = "false"
 matchparen = "true"
@@ -922,16 +950,44 @@ hints = "false"
 lsp_progress = "false"
 
 [[preset]]
-id = "full"
-name = "Full"
+id = "leve"
+name = "Leve"
 group = "recursos"
-icon = "star"
-tag = "tudo"
-description = "O Neovim completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos, barra de status e header."
-includes = ["lazy.nvim com todos os plugins, LSP e autocomplete (blink)", "neo-tree, telescope, lualine, bufferline, gitsigns...", "Dicas inline, avisos do LSP e header"]
+icon = "feather"
+tag = "PC fraco"
+description = "Tudo que ajuda a programar, sem os enfeites que pesam: sem notificações animadas, barra de rolagem, destaque de palavra nem tela inicial."
+includes = ["LSP, autocomplete, árvore e barras", "Sem noice, notify, scrollbar, which-key e dashboard", "Sem dicas inline"]
 [preset.options]
 perfil = "completo"
-header = "true"
+inlay = "false"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "true"
+autocomplete_java = "true"
+autocomplete_python = "true"
+autocomplete_outros = "true"
+diagnostics = "true"
+hints = "false"
+lsp_progress = "false"
+plugin_noice = "false"
+plugin_notify = "false"
+plugin_scrollbar = "false"
+plugin_illuminate = "false"
+plugin_cursorword = "false"
+plugin_dashboard = "false"
+plugin_which_key = "false"
+plugin_indent_scope = "false"
+
+[[preset]]
+id = "projeto"
+name = "Projeto"
+group = "recursos"
+icon = "git"
+tag = "git e muitos arquivos"
+description = "Para projeto grande com git: tudo do Full e os extras de navegar entre arquivos e ver o que mudou."
+includes = ["Tudo do Full", "lazygit, trouble, TODOs e sessões salvas", "Terminal embutido, flash e surround"]
+[preset.options]
+perfil = "completo"
 inlay = "true"
 autopairs = "true"
 matchparen = "true"
@@ -942,6 +998,141 @@ autocomplete_outros = "true"
 diagnostics = "true"
 hints = "false"
 lsp_progress = "false"
+plugin_lazygit = "true"
+plugin_trouble = "true"
+plugin_todo_comments = "true"
+plugin_persistence = "true"
+plugin_toggleterm = "true"
+plugin_flash = "true"
+plugin_surround = "true"
+
+[[preset]]
+id = "escrita"
+name = "Escrita"
+group = "recursos"
+icon = "pen"
+tag = "texto e markdown"
+description = "Para escrever README, relatório e anotação: quebra de linha suave, corretor ortográfico, markdown renderizado e modo foco, sem autocomplete de código."
+includes = ["Quebra as linhas longas na tela", "Corretor ortográfico e markdown renderizado", "Modo zen (foco)", "Sem autocomplete nem dicas"]
+[preset.options]
+perfil = "completo"
+inlay = "false"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "false"
+autocomplete_java = "false"
+autocomplete_python = "false"
+autocomplete_outros = "false"
+diagnostics = "false"
+hints = "false"
+lsp_progress = "false"
+wrap = "true"
+linebreak = "true"
+spell = "true"
+plugin_render_markdown = "true"
+plugin_zen_mode = "true"
+
+[[preset]]
+id = "full"
+name = "Full"
+group = "recursos"
+icon = "star"
+tag = "tudo"
+description = "O Neovim completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos e barras."
+includes = ["lazy.nvim com todos os plugins, LSP e autocomplete (blink)", "neo-tree, telescope, lualine, bufferline, gitsigns...", "Dicas inline e avisos do LSP"]
+[preset.options]
+perfil = "completo"
+inlay = "true"
+autopairs = "true"
+matchparen = "true"
+autocomplete_cpp = "true"
+autocomplete_java = "true"
+autocomplete_python = "true"
+autocomplete_outros = "true"
+diagnostics = "true"
+hints = "false"
+lsp_progress = "false"
+
+[[preset]]
+id = "classico"
+name = "Clássico"
+group = "barras"
+icon = "bars"
+tag = "setas powerline"
+description = "Abas e caminho do arquivo em cima; embaixo a barra completa com setas: modo, git, avisos, autocomplete, posição e hora."
+includes = ["Header no topo e abas dos arquivos", "Barra completa embaixo", "Separadores em seta"]
+
+[[preset]]
+id = "inclinado"
+name = "Inclinado"
+group = "barras"
+icon = "slant"
+tag = "cortes diagonais"
+description = "O mesmo layout do Clássico com as partes da barra cortadas na diagonal."
+includes = ["Separadores inclinados", "Barra completa", "Header no topo"]
+[preset.options]
+statusline_style = "slant"
+
+[[preset]]
+id = "bolhas"
+name = "Bolhas"
+group = "barras"
+icon = "bubbles"
+tag = "cantos redondos"
+description = "Partes da barra em pílulas arredondadas, com o conteúdo essencial: fica leve sem perder o modo e a posição."
+includes = ["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"]
+[preset.options]
+statusline_style = "bubbles"
+statusline_content = "essencial"
+
+[[preset]]
+id = "blocos"
+name = "Blocos"
+group = "barras"
+icon = "blocks"
+tag = "retos, sem setas"
+description = "Blocos retos lado a lado, sem setas nem glifos especiais: funciona em qualquer fonte e terminal."
+includes = ["Sem separadores especiais", "Barra completa", "Header no topo"]
+[preset.options]
+statusline_style = "blocks"
+
+[[preset]]
+id = "enxuto"
+name = "Enxuto"
+group = "barras"
+icon = "minus"
+tag = "só embaixo"
+description = "Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela."
+includes = ["Sem header nem abas", "Barra essencial embaixo", "Separadores em seta"]
+[preset.options]
+statusline_content = "essencial"
+header = "false"
+plugin_bufferline = "false"
+
+[[preset]]
+id = "por-janela"
+name = "Por janela"
+group = "barras"
+icon = "split"
+tag = "splits com barra própria"
+description = "Cada janela dividida ganha a própria barra, para saber de longe qual arquivo está em cada lado."
+includes = ["Uma barra por janela", "Separadores redondos", "Header e abas no topo"]
+[preset.options]
+statusline_global = "false"
+statusline_style = "bubbles"
+
+[[preset]]
+id = "sem-barras"
+name = "Sem barras"
+group = "barras"
+icon = "eyeoff"
+tag = "tela inteira"
+description = "Nenhuma barra: nem header, nem abas, nem barra de status. Só o código (o modo aparece na linha de comando)."
+includes = ["Sem header e sem abas", "Sem barra de status", "Volta com um clique"]
+[preset.options]
+plugin_lualine = "false"
+header = "false"
+plugin_bufferline = "false"
 
 [[preset]]
 id = "padrao"
@@ -964,17 +1155,39 @@ includes = ["Tema O do LOL", "Linha do cursor e ícones", "Combina com o kitty n
 colorscheme = "o_do_lol"
 
 [[preset]]
+id = "iogurte"
+name = "Iogurte"
+group = "aparencia"
+icon = "cup"
+tag = "um dos mais usados"
+description = "Lilás, verde-menta e azul sobre um azul bem escuro: macio de olhar e com bom contraste."
+includes = ["Tema Iogurte", "Linha do cursor e ícones", "Números relativos"]
+[preset.options]
+colorscheme = "sassa"
+
+[[preset]]
 id = "meia-noite"
 name = "Meia-noite"
 group = "aparencia"
 icon = "moon"
-tag = "escuro suave"
-description = "Escuro de lilás e azul, com contraste baixo para horas de código à noite."
-includes = ["Tema Iogurte (lilás sobre azul-escuro)", "Linha do cursor e coluna em 100", "Sem caracteres invisíveis"]
+tag = "azul-marinho"
+description = "Azul-marinho profundo com rosa e azul, contraste baixo para horas de código à noite."
+includes = ["Tema Paz (azul-marinho)", "Coluna marcada em 100", "Sem caracteres invisíveis"]
 [preset.options]
-colorscheme = "sassa"
+colorscheme = "sofia"
 colorcolumn = "100"
 list = "false"
+
+[[preset]]
+id = "toquio"
+name = "Tóquio"
+group = "aparencia"
+icon = "city"
+tag = "tokyonight"
+description = "O tokyonight noturno: azul e roxo neon, o tema de plugin mais popular do Neovim."
+includes = ["Tema tokyonight-night", "Linha do cursor e ícones", "Combina com a barra Bolhas"]
+[preset.options]
+colorscheme = "tokyonight-night"
 
 [[preset]]
 id = "neon"
@@ -1059,8 +1272,8 @@ name = "Zen"
 group = "aparencia"
 icon = "leaf"
 tag = "foco total"
-description = "Só o texto: sem números, sem barra de status, sem margem e sem linha do cursor. Bom para escrever e ler."
-includes = ["Sem números nem coluna de sinais", "Sem barra de status, abas e guias de indentação", "Tema Dijkstra (azul acinzentado calmo)"]
+description = "Só o texto: sem números, sem margem e sem linha do cursor. Combine com a barra Sem barras para tela inteira."
+includes = ["Sem números nem coluna de sinais", "Sem linha do cursor e guias de indentação", "Tema Dijkstra (azul acinzentado calmo)"]
 [preset.options]
 colorscheme = "dijkstra"
 number = "false"
@@ -1068,6 +1281,4 @@ relativenumber = "false"
 signcolumn = "no"
 cursorline = "false"
 list = "false"
-plugin_lualine = "false"
-plugin_bufferline = "false"
 plugin_indent_blankline = "false"

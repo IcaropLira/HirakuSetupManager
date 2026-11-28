@@ -342,3 +342,28 @@ function! HirakuSetup() abort
         call timer_start(2000, function('s:Check'), {'repeat': -1})
     endif
 endfunction
+
+" Barras (app → Vim → Estilos → Barras): separadores do airline e conteúdo.
+function! HirakuAirlineSeps() abort
+    let l:nf = get(g:, 'icaro_powerline', 1)
+    let l:st = HirakuGet('statusline_style', 'powerline')
+    let l:seps = {
+        \ 'powerline': l:nf ? ["\ue0b0", "\ue0b2", "\ue0b1", "\ue0b3"] : ['▶', '◀', '▶', '◀'],
+        \ 'slant': l:nf ? ["\ue0bc", "\ue0ba", '/', '/'] : ['/', '/', '/', '/'],
+        \ 'bubbles': l:nf ? ["\ue0b4", "\ue0b6", '·', '·'] : [')', '(', '·', '·'],
+        \ 'blocks': ['', '', '│', '│'],
+        \ }
+    let [g:airline_left_sep, g:airline_right_sep, g:airline_left_alt_sep, g:airline_right_alt_sep] = get(l:seps, l:st, l:seps.powerline)
+    let g:airline_powerline_fonts = l:nf
+endfunction
+
+function! HirakuAirlineSections() abort
+    if HirakuGet('statusline_content', 'completo') !=# 'essencial'
+        return
+    endif
+    let g:airline_section_b = ''
+    let g:airline_section_c = '%f%m'
+    let g:airline_section_x = ''
+    let g:airline_section_y = ''
+    let g:airline_section_z = '%l:%v ‹ %{CreditFooter()}'
+endfunction

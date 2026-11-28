@@ -21,7 +21,9 @@ o.timeoutlen = 400
 o.ttimeoutlen = 20
 o.confirm = true
 o.showmode = false          -- o modo aparece na statusline
-o.laststatus = 3            -- statusline global
+-- uma barra só embaixo (global) ou uma por janela (app → Estilos → Barras)
+local ok_h, hk = pcall(require, "icaro.hiraku")
+o.laststatus = (ok_h and hk.get("statusline_global", true) == false) and 2 or 3
 o.cmdheight = 1
 o.wrap = false
 o.linebreak = true

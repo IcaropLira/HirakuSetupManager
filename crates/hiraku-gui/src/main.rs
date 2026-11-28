@@ -329,6 +329,20 @@ fn apply_preset(state: State<AppState>, module: String, preset: String) -> Res<S
     services(&state)?.apply_preset(&module, &preset)
 }
 
+/// Linhas `alias vim=nvim` nos arquivos do shell (com elas o Vim nunca abre).
+#[tauri::command]
+fn vim_alias(state: State<AppState>) -> Res<Vec<hiraku_core::shellalias::AliasHit>> {
+    let s = services(&state)?;
+    Ok(s.env.home.as_deref().map(hiraku_core::shellalias::scan).unwrap_or_default())
+}
+
+/// Comenta essas linhas (com backup) e devolve o que foi feito.
+#[tauri::command]
+fn fix_vim_alias(state: State<AppState>) -> Res<Vec<String>> {
+    let s = services(&state)?;
+    Ok(s.env.home.as_deref().map(hiraku_core::shellalias::disable).unwrap_or_default())
+}
+
 /// Desinstala módulos (vazio = tudo que o hiraku tocou).
 #[tauri::command]
 fn uninstall(state: State<AppState>, ids: Vec<String>) -> Res<Vec<hiraku_core::uninstall::UninstallReport>> {
@@ -473,6 +487,8 @@ fn main() -> ExitCode {
             health,
             uninstall,
             apply_preset,
+            vim_alias,
+            fix_vim_alias,
             uninstall_app,
             quit,
             start_sync,

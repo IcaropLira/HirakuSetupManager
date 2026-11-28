@@ -300,17 +300,7 @@ set shortmess+=I
 " O nome do tema aparece no rodapé e também no winbar do topo.
 " O install.sh instala a Nerd Font automaticamente; mantemos um fallback
 " para o caso de a fonte não poder ser baixada no momento da instalação.
-if get(g:, 'icaro_powerline', 1)
-    let g:airline_left_sep = ''
-    let g:airline_right_sep = ''
-    let g:airline_left_alt_sep = ''
-    let g:airline_right_alt_sep = ''
-else
-    let g:airline_left_sep = '▶'
-    let g:airline_right_sep = '◀'
-    let g:airline_left_alt_sep = '▶'
-    let g:airline_right_alt_sep = '◀'
-endif
+call HirakuAirlineSeps()
 let g:airline#extensions#tabline#enabled = 1
 let g:airline#extensions#tabline#formatter = 'unique_tail'
 let g:airline#extensions#coc#enabled = 1
@@ -352,6 +342,7 @@ else
 endif
 let g:airline_section_y = '%{AutocompleteStatus()} %{InlayHintStatus()} %{AutoPairsStatus()}'
 let g:airline_section_z = '%l:%v %3p%% ‹ %{IcaroClock()} ‹ %{CreditFooter()}'
+call HirakuAirlineSections()
 
 " ------------------------------------------------------------
 " Statusline usada caso o Airline não esteja instalado (fallback)

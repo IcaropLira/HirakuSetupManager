@@ -207,34 +207,42 @@ fn real_vim(found: &Path) -> PathBuf {
 }
 
 /// `vim` virou apelido (alias ou função do shell) de outra coisa, como o nvim.
-fn vim_alias_check() -> Option<HealthItem> {
+fn vim_alias_check(home: Option<&Path>) -> Option<HealthItem> {
     if cfg!(windows) {
         return None;
     }
+    let hits = home.map(hiraku_core::shellalias::scan).unwrap_or_default();
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
-    let (_, out) = run(&shell, &["-ic", "printf '@@%s@@' \"$(command -v vim)\""], Duration::from_secs(5))?;
-    let start = out.find("@@")? + 2;
-    let end = out[start..].find("@@")? + start;
-    let what = out[start..end].trim();
-    if what.starts_with('/') || what.is_empty() {
+    let seen = run(&shell, &["-ic", "printf '@@%s@@' \"$(command -v vim)\""], Duration::from_secs(5)).and_then(|(_, out)| {
+        let start = out.find("@@")? + 2;
+        let end = out[start..].find("@@")? + start;
+        Some(out[start..end].trim().to_string())
+    });
+    let aliased = seen.as_deref().is_some_and(|w| !w.is_empty() && !w.starts_with('/'));
+    if hits.is_empty() && !aliased {
         return None;
     }
-    let nvim = what.contains("nvim");
-    Some(item(
-        if nvim { "error" } else { "warn" },
-        if nvim { "vim é um apelido do nvim" } else { "vim é um apelido no seu shell" },
-        format!("No terminal, `vim` roda: {what}. {}Tire a linha do alias do ~/.bashrc ou ~/.zshrc (procure por \"alias vim\") e abra um terminal novo.",
-            if nvim { "Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. " } else { "" }),
-    ))
+    let what = seen.unwrap_or_default();
+    let nvim = !hits.is_empty() || what.contains("nvim");
+    let where_ = hits.iter().map(|h| format!("{}:{} ({})", h.file.display(), h.line, h.text)).collect::<Vec<_>>().join("; ");
+    let detail = if !hits.is_empty() {
+        format!("Achei em {where_}. Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. O Reparar comenta essa linha (com backup do arquivo); abra um terminal novo depois.")
+    } else {
+        format!("No terminal, `vim` roda: {what}. {}Não achei a linha nos arquivos de sempre (~/.bashrc, ~/.zshrc...): procure por \"alias vim\" e apague, depois abra um terminal novo.",
+            if nvim { "Assim o Vim nunca abre: as opções e estilos do Vim não valem, e os do Neovim aparecem nos dois comandos. " } else { "" })
+    };
+    let mut it = item(if nvim { "error" } else { "warn" }, if nvim { "vim é um apelido do nvim" } else { "vim é um apelido no seu shell" }, detail);
+    it.fixable = !hits.is_empty();
+    Some(it)
 }
 
-fn vim_checks(path: &str) -> Vec<HealthItem> {
+fn vim_checks(path: &str, home: Option<&Path>) -> Vec<HealthItem> {
     let mut out = Vec::new();
     let Some(found) = which_in(path, "vim") else {
         out.push(item("error", "Comando vim não encontrado", "Num terminal novo, `vim` não existe. No Fedora: sudo dnf install vim-enhanced; no Ubuntu: sudo apt install vim."));
         return out;
     };
-    if let Some(it) = vim_alias_check() {
+    if let Some(it) = vim_alias_check(home) {
         out.push(it);
     }
     let real = real_vim(&found);
@@ -394,7 +402,7 @@ impl Services {
                 }
             }
             match id.as_str() {
-                "vim" => items.extend(vim_checks(&path_text)),
+                "vim" => items.extend(vim_checks(&path_text, env.home.as_deref())),
                 "nvim" => items.extend(nvim_checks(&path_text)),
                 _ => {}
             }

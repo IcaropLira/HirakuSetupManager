@@ -393,6 +393,23 @@ fn apply_outcome(report: &mut ModuleReport, outcome: &InstallOutcome) {
     }
 }
 
+/// As escolhas do usuário que ainda valem neste manifest. Uma opção removida ou um
+/// valor que saiu da lista (ex.: um tema renomeado) não derruba o módulo inteiro:
+/// fica de fora (vale o padrão) e volta na lista `dropped` para avisar.
+fn valid_choices(manifest: &Manifest, chosen: Option<&BTreeMap<String, String>>) -> (BTreeMap<String, String>, Vec<String>) {
+    let mut ok = BTreeMap::new();
+    let mut dropped = Vec::new();
+    for (k, v) in chosen.into_iter().flatten() {
+        let one = BTreeMap::from([(k.clone(), v.clone())]);
+        if configs::resolve_options(manifest, &one).is_ok() {
+            ok.insert(k.clone(), v.clone());
+        } else {
+            dropped.push(k.clone());
+        }
+    }
+    (ok, dropped)
+}
+
 /// Módulos desabilitados que conflitam com `manifest` e ainda têm arquivos aplicados.
 fn replaced_modules(ctx: &SyncContext, manifest: &Manifest, cstate: &ConfigState) -> Vec<String> {
     let id = manifest.id.as_str();
@@ -468,7 +485,13 @@ fn sync_module(
         entry.pin = ctx.settings.pins.get(id).cloned();
     }
 
-    let choices = ctx.settings.options.get(id).cloned().unwrap_or_default();
+    let (choices, dropped) = valid_choices(manifest, ctx.settings.options.get(id));
+    for key in dropped {
+        sink.emit(Event::Log {
+            module: id.to_string(),
+            line: format!("opção '{key}' ignorada: o valor guardado não existe mais nesta versão (vale o padrão)"),
+        });
+    }
     let mut configs_changed = false;
     // Este módulo está voltando no lugar de outro que conflita com ele (ex.: Vim
     // moderno depois do Vim clássico, que reescreveu o ~/.vimrc). O que o outro deixou
@@ -590,6 +613,12 @@ pub fn run_sync(
         for line in crate::legacy::cleanup(home, nvim_managed) {
             sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
         }
+        // Reparar com o Vim habilitado: `alias vim=nvim` faz o Vim nunca abrir.
+        if ctx.repair && order.iter().any(|m| m == "vim") {
+            for line in crate::shellalias::disable(home) {
+                sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
+            }
+        }
     }
 
     let mut failed: HashSet<String> = HashSet::new();
@@ -642,6 +671,23 @@ pub fn run_sync(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stale_option_values_are_dropped_not_fatal() {
+        let m = Manifest::from_toml_str(
+            "schema = 1\nid = \"ed\"\nname = \"ed\"\ndescription = \"d\"\n[options.tema]\ntype = \"choice\"\ndefault = \"a\"\nvalues = [\"a\", \"b\"]\n[options.x]\ntype = \"bool\"\ndefault = true\n",
+            "t",
+        )
+        .unwrap();
+        let chosen = BTreeMap::from([
+            ("tema".to_string(), "c".to_string()),   // tema que saiu da lista
+            ("x".to_string(), "false".to_string()),
+            ("sumiu".to_string(), "1".to_string()), // opção removida
+        ]);
+        let (ok, dropped) = valid_choices(&m, Some(&chosen));
+        assert_eq!(ok, BTreeMap::from([("x".to_string(), "false".to_string())]));
+        assert_eq!(dropped, vec!["sumiu".to_string(), "tema".to_string()]);
+    }
     use crate::elevate::NoElevation;
     use crate::env::{Arch, Os, PkgManager, Privilege};
     use crate::event::{Event, VecSink};

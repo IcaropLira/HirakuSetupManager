@@ -82,6 +82,19 @@ def editor(name):
         opt("scrolloff", "number", 10 if nvim else 5, "Linhas de contexto ao rolar", A, "Quantas linhas ficam visíveis acima/abaixo do cursor.", min=0, max=30),
         opt("nerd_font", "bool", True, "Ícones (Nerd Font)", A, "Ícones na árvore de arquivos, abas e barra de status."),
     ]
+    BR = "Barras"
+    O += [
+        opt("statusline_style", "choice", "powerline", "Formato da barra de status", BR,
+            "Os separadores entre as partes da barra (" + ("lualine" if nvim else "airline") + "). Vale ao reabrir.",
+            values=["powerline", "slant", "bubbles", "blocks"],
+            labels={"powerline": "Setas (powerline)", "slant": "Inclinado", "bubbles": "Bolhas", "blocks": "Blocos retos"}),
+        opt("statusline_content", "choice", "completo", "O que a barra mostra", BR,
+            "Completo: modo, git, avisos, autocomplete, linguagem, posição e hora. Essencial: modo, arquivo e posição.",
+            values=["completo", "essencial"], labels={"completo": "Completo", "essencial": "Essencial"}),
+    ]
+    if nvim:
+        O += [opt("statusline_global", "bool", True, "Uma barra só, embaixo de tudo", BR,
+                  "Desligado: cada janela dividida ganha a própria barra. Vale ao reabrir.")]
     O += [
         opt("leader", "choice", "space" if nvim else "backslash", "Tecla líder (<leader>)", E,
             "A tecla que começa os atalhos <leader>... Trocar muda todos esses atalhos.",
@@ -232,14 +245,19 @@ def toml_value(v):
     return q(v)
 
 def presets(name):
-    """Estilos prontos do Vim/Neovim em dois eixos que se combinam:
-    recursos (quanto o editor faz) e aparência (como ele fica)."""
+    """Estilos prontos do Vim/Neovim em três eixos que se combinam: recursos (quanto o
+    editor faz), barras (como ficam as barras de cima e de baixo) e aparência (cores e
+    margens). Aplicar um estilo só zera as opções do próprio grupo."""
     nvim = name == "nvim"
     ed = "Neovim" if nvim else "Vim"
     ac = {"autocomplete_cpp": "true", "autocomplete_java": "true", "autocomplete_python": "true"}
+    no_ac = {k: "false" for k in ac}
     if nvim:
         ac["autocomplete_outros"] = "true"
+        no_ac["autocomplete_outros"] = "false"
     quiet_lsp = {"hints": "false", "lsp_progress": "false"} if nvim else {}
+    full = {"perfil": "completo", "inlay": "true", "autopairs": "true", "matchparen": "true", **ac,
+            **({"diagnostics": "true", "hints": "false", "lsp_progress": "false"} if nvim else {})}
     R = [
         dict(id="bruto", name="Bruto", tag="de fábrica", icon="cube",
              description=f"O {ed} sem nada: sem tema, sem destaque de sintaxe, sem atalhos nem plugins. Para treinar do jeito que vem na máquina da prova.",
@@ -248,23 +266,43 @@ def presets(name):
         dict(id="dalton", name="Dalton", tag="só destaque de sintaxe", icon="drop",
              description="Cores no código e nada mais: tema, destaque de sintaxe, número das linhas e as opções básicas do app.",
              includes=["Destaque de sintaxe e tema"] + (["Treesitter (sintaxe mais precisa)"] if nvim else []) + ["Número das linhas, busca e indentação do app", "Sem atalhos de compilar, sem autocomplete"],
-             options={"perfil": "dalton", "header": "false"}),
+             options={"perfil": "dalton"}),
         dict(id="competicao", name="Competição", tag="maratona e contest", icon="trophy",
              description="O kit de maratona: template pronto ao criar o arquivo e F5–F8 para compilar, executar e testar com o input.txt. Sem autocomplete, como na prova.",
              includes=["Template ao criar .cpp, .java e .py", "F5 compila · F6 executa · F7 compila e executa · F8 testa com input.txt",
                        "Fecha-pares e folha de atalhos (F12)", "Sem autocomplete, sem árvore de arquivos"],
-             options={"perfil": "competicao", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true"}),
+             options={"perfil": "competicao", "autopairs": "true", "inlay": "false", "matchparen": "true"}),
         dict(id="competicao-ac", name="Competição + AC", tag="contest com autocomplete", icon="bolt",
              description="O kit de maratona com autocomplete: sugestões enquanto digita em C++, Java e Python, sem o resto da interface.",
              includes=["Tudo da Competição", "Autocomplete em C++, Java e Python" + (" (LSP)" if nvim else " (coc)"),
-                       "Sem dicas inline, sem árvore de arquivos nem barra de status enfeitada"],
-             options={"perfil": "competicao_ac", "header": "false", "autopairs": "true", "inlay": "false", "matchparen": "true", **ac, **quiet_lsp}),
+                       "Sem dicas inline, sem árvore de arquivos"],
+             options={"perfil": "competicao_ac", "autopairs": "true", "inlay": "false", "matchparen": "true", **ac, **quiet_lsp}),
+        dict(id="leve", name="Leve", tag="PC fraco", icon="feather",
+             description=("Tudo que ajuda a programar, sem os enfeites que pesam: sem notificações animadas, barra de rolagem, destaque de palavra nem tela inicial." if nvim
+                          else "O Vim completo sem o coc (que roda em Node): abre e responde rápido em PC fraco."),
+             includes=(["LSP, autocomplete, árvore e barras", "Sem noice, notify, scrollbar, which-key e dashboard", "Sem dicas inline"] if nvim
+                       else ["Airline, NERDTree, templates e atalhos", "Sem coc: sem autocomplete nem Node", "Sem fugitive"]),
+             options={**full, "inlay": "false", **({"plugin_noice": "false", "plugin_notify": "false", "plugin_scrollbar": "false", "plugin_illuminate": "false",
+                       "plugin_cursorword": "false", "plugin_dashboard": "false", "plugin_which_key": "false", "plugin_indent_scope": "false"} if nvim
+                       else {"plugin_coc": "false", "plugin_fugitive": "false", **no_ac})}),
+        dict(id="projeto", name="Projeto", tag="git e muitos arquivos", icon="git",
+             description="Para projeto grande com git: tudo do Full e os extras de navegar entre arquivos e ver o que mudou.",
+             includes=(["Tudo do Full", "lazygit, trouble, TODOs e sessões salvas", "Terminal embutido, flash e surround"] if nvim
+                       else ["Tudo do Full", "fzf (busca de arquivos) e gitgutter (o que mudou)", "Startify, surround, commentary e tmux-navigator"]),
+             options={**full, **({"plugin_lazygit": "true", "plugin_trouble": "true", "plugin_todo_comments": "true", "plugin_persistence": "true",
+                                  "plugin_toggleterm": "true", "plugin_flash": "true", "plugin_surround": "true"} if nvim
+                                 else {"plugin_fzf": "true", "plugin_gitgutter": "true", "plugin_startify": "true", "plugin_surround": "true",
+                                       "plugin_commentary": "true", "plugin_tmux_navigator": "true"})}),
+        dict(id="escrita", name="Escrita", tag="texto e markdown", icon="pen",
+             description="Para escrever README, relatório e anotação: quebra de linha suave" + (", corretor ortográfico, markdown renderizado" if nvim else "") + " e modo foco, sem autocomplete de código.",
+             includes=["Quebra as linhas longas na tela"] + (["Corretor ortográfico e markdown renderizado", "Modo zen (foco)"] if nvim else ["Goyo (modo foco)"]) + ["Sem autocomplete nem dicas"],
+             options={**full, **no_ac, "inlay": "false", "wrap": "true", "linebreak": "true",
+                      **({"spell": "true", "plugin_render_markdown": "true", "plugin_zen_mode": "true", "diagnostics": "false"} if nvim else {"plugin_goyo": "true"})}),
         dict(id="full", name="Full", tag="tudo", icon="star",
-             description=f"O {ed} completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos, barra de status e header.",
-             includes=(["lazy.nvim com todos os plugins, LSP e autocomplete (blink)", "neo-tree, telescope, lualine, bufferline, gitsigns...", "Dicas inline, avisos do LSP e header"] if nvim
-                       else ["coc com autocomplete, airline, NERDTree, fugitive", "Dicas inline e header", "Extras do Descobrir que você ligar"]),
-             options={"perfil": "completo", "header": "true", "inlay": "true", "autopairs": "true", "matchparen": "true", **ac,
-                      **({"diagnostics": "true", "hints": "false", "lsp_progress": "false"} if nvim else {})}),
+             description=f"O {ed} completo do Ícaro: todos os plugins, autocomplete, dicas, árvore de arquivos e barras.",
+             includes=(["lazy.nvim com todos os plugins, LSP e autocomplete (blink)", "neo-tree, telescope, lualine, bufferline, gitsigns...", "Dicas inline e avisos do LSP"] if nvim
+                       else ["coc com autocomplete, airline, NERDTree, fugitive", "Dicas inline", "Extras do Descobrir que você ligar"]),
+             options=full),
     ]
     if not nvim:
         R.append(dict(id="old-school", name="Old School", tag="o Vim antes do Neovim", icon="cassette",
@@ -274,7 +312,42 @@ def presets(name):
     for p in R:
         p["group"] = "recursos"
 
-    status = {"plugin_lualine": "false", "plugin_bufferline": "false"} if nvim else {"plugin_airline": "false"}
+    bar = "plugin_lualine" if nvim else "plugin_airline"
+    tabs = {"plugin_bufferline": "false"} if nvim else {}
+    B = [
+        dict(id="classico", name="Clássico", tag="setas powerline", icon="bars",
+             description="Abas e caminho do arquivo em cima; embaixo a barra completa com setas: modo, git, avisos, autocomplete, posição e hora.",
+             includes=["Header no topo" + (" e abas dos arquivos" if nvim else " (abas do airline)"), "Barra completa embaixo", "Separadores em seta"],
+             options={}),
+        dict(id="inclinado", name="Inclinado", tag="cortes diagonais", icon="slant",
+             description="O mesmo layout do Clássico com as partes da barra cortadas na diagonal.",
+             includes=["Separadores inclinados", "Barra completa", "Header no topo"],
+             options={"statusline_style": "slant"}),
+        dict(id="bolhas", name="Bolhas", tag="cantos redondos", icon="bubbles",
+             description="Partes da barra em pílulas arredondadas, com o conteúdo essencial: fica leve sem perder o modo e a posição.",
+             includes=["Separadores redondos", "Barra essencial: modo, arquivo e posição", "Header no topo"],
+             options={"statusline_style": "bubbles", "statusline_content": "essencial"}),
+        dict(id="blocos", name="Blocos", tag="retos, sem setas", icon="blocks",
+             description="Blocos retos lado a lado, sem setas nem glifos especiais: funciona em qualquer fonte e terminal.",
+             includes=["Sem separadores especiais", "Barra completa", "Header no topo"],
+             options={"statusline_style": "blocks"}),
+        dict(id="enxuto", name="Enxuto", tag="só embaixo", icon="minus",
+             description="Nada em cima; embaixo uma barra fina com modo, arquivo e posição. Mais linhas de código na tela.",
+             includes=["Sem header" + (" nem abas" if nvim else ""), "Barra essencial embaixo", "Separadores em seta"],
+             options={"statusline_content": "essencial", "header": "false", **tabs}),
+    ]
+    if nvim:
+        B.append(dict(id="por-janela", name="Por janela", tag="splits com barra própria", icon="split",
+             description="Cada janela dividida ganha a própria barra, para saber de longe qual arquivo está em cada lado.",
+             includes=["Uma barra por janela", "Separadores redondos", "Header e abas no topo"],
+             options={"statusline_global": "false", "statusline_style": "bubbles"}))
+    B.append(dict(id="sem-barras", name="Sem barras", tag="tela inteira", icon="eyeoff",
+             description="Nenhuma barra: nem header, nem abas, nem barra de status. Só o código (o modo aparece na linha de comando).",
+             includes=["Sem header" + (" e sem abas" if nvim else ""), "Sem barra de status", "Volta com um clique"],
+             options={bar: "false", "header": "false", **tabs}))
+    for p in B:
+        p["group"] = "barras"
+
     guides = {"plugin_indent_blankline": "false"} if nvim else {}
     A = [
         dict(id="padrao", name="Padrão", tag="como vem no app", icon="sparkle",
@@ -285,10 +358,21 @@ def presets(name):
              description="O tema próprio, em vinho e creme, com tudo do visual padrão.",
              includes=["Tema O do LOL", "Linha do cursor e ícones", "Combina com o kitty no mesmo tema"],
              options={"colorscheme": "o_do_lol"}),
-        dict(id="meia-noite", name="Meia-noite", tag="escuro suave", icon="moon",
-             description="Escuro de lilás e azul, com contraste baixo para horas de código à noite.",
-             includes=["Tema Iogurte (lilás sobre azul-escuro)", "Linha do cursor e coluna em 100", "Sem caracteres invisíveis"],
-             options={"colorscheme": "sassa", "colorcolumn": "100", "list": "false"}),
+        dict(id="iogurte", name="Iogurte", tag="um dos mais usados", icon="cup",
+             description="Lilás, verde-menta e azul sobre um azul bem escuro: macio de olhar e com bom contraste.",
+             includes=["Tema Iogurte", "Linha do cursor e ícones", "Números relativos"],
+             options={"colorscheme": "sassa"}),
+        dict(id="meia-noite", name="Meia-noite", tag="azul-marinho", icon="moon",
+             description="Azul-marinho profundo com rosa e azul, contraste baixo para horas de código à noite.",
+             includes=["Tema Paz (azul-marinho)", "Coluna marcada em 100", "Sem caracteres invisíveis"],
+             options={"colorscheme": "sofia", "colorcolumn": "100", "list": "false"}),
+    ]
+    if nvim:
+        A.append(dict(id="toquio", name="Tóquio", tag="tokyonight", icon="city",
+             description="O tokyonight noturno: azul e roxo neon, o tema de plugin mais popular do Neovim.",
+             includes=["Tema tokyonight-night", "Linha do cursor e ícones", "Combina com a barra Bolhas"],
+             options={"colorscheme": "tokyonight-night"}))
+    A += [
         dict(id="neon", name="Neon", tag="cyberpunk", icon="zap",
              description="Preto com magenta, verde-limão e azul elétrico. Para quando o código tem que brilhar.",
              includes=["Tema neocybervim", "Coluna marcada em 80", "Linha do cursor"],
@@ -314,18 +398,18 @@ def presets(name):
              includes=["Fundo transparente (o do terminal)", "Tema Cookie (lilás e verde)", "Combina com kitty translúcido"],
              options={"colorscheme": "cookie", "transparent": "true"}),
         dict(id="zen", name="Zen", tag="foco total", icon="leaf",
-             description="Só o texto: sem números, sem barra de status, sem margem e sem linha do cursor. Bom para escrever e ler.",
-             includes=["Sem números nem coluna de sinais", "Sem barra de status" + (", abas e guias de indentação" if nvim else ""), "Tema Dijkstra (azul acinzentado calmo)"],
-             options={"colorscheme": "dijkstra", "number": "false", "relativenumber": "false", "signcolumn": "no", "cursorline": "false", "list": "false", **status, **guides}),
+             description="Só o texto: sem números, sem margem e sem linha do cursor. Combine com a barra Sem barras para tela inteira.",
+             includes=["Sem números nem coluna de sinais", "Sem linha do cursor" + (" e guias de indentação" if nvim else ""), "Tema Dijkstra (azul acinzentado calmo)"],
+             options={"colorscheme": "dijkstra", "number": "false", "relativenumber": "false", "signcolumn": "no", "cursorline": "false", "list": "false", **guides}),
     ]
     for p in A:
         p["group"] = "aparencia"
-    return R + A
+    return R + B + A
 
 def presets_toml(name):
     out = ["", "# ---------------------------------------------------------------- estilos",
            "# Gerados por scripts/gen-editor-options.py: um clique no app troca estas opções.",
-           "# Dois grupos que se combinam: recursos (quanto faz) e aparência (como fica)."]
+           "# Três grupos que se combinam: recursos (quanto faz), barras e aparência (como fica)."]
     for p in presets(name):
         out.append("\n[[preset]]")
         for k in ("id", "name", "group", "icon", "tag", "description"):
