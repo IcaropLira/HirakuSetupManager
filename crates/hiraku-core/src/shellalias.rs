@@ -19,7 +19,7 @@ pub struct AliasHit {
     pub text: String,
 }
 
-const MARK: &str = "# [hiraku] desativado: fazia o `vim` abrir o Neovim. Linha original: ";
+const MARK: &str = "# [hiraku] desativado: fazia o vim abrir o Neovim (ou o nvim abrir o Vim). Linha original: ";
 
 /// Arquivos de inicialização de shell onde um apelido costuma morar.
 fn candidates(home: &Path) -> Vec<PathBuf> {
@@ -41,10 +41,27 @@ fn candidates(home: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// A linha faz `vim` virar `nvim`? (alias do bash/zsh, alias/abbr do fish ou função de uma linha)
-pub fn is_vim_to_nvim(line: &str) -> bool {
+/// `vim` virando o Neovim, ou `nvim` virando o Vim: o comando de um abre o outro.
+fn swaps(name: &str, target: &str) -> bool {
+    let first = target
+        .trim_matches(|c| c == '\'' || c == '"')
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .trim_matches(|c| c == '\'' || c == '"');
+    let base = first.rsplit('/').next().unwrap_or(first);
+    match name {
+        "vim" => base == "nvim" || target.contains("nvim"),
+        "nvim" => base == "vim" || base == "vi" || base.starts_with("vim."),
+        _ => false,
+    }
+}
+
+/// A linha faz `vim` abrir o Neovim (ou `nvim` abrir o Vim)? Alias do bash/zsh,
+/// alias/abbr do fish ou função de uma linha.
+pub fn is_swap(line: &str) -> bool {
     let t = line.trim();
-    if t.starts_with('#') || !t.contains("nvim") {
+    if t.starts_with('#') {
         return false;
     }
     let rest = t
@@ -54,15 +71,27 @@ pub fn is_vim_to_nvim(line: &str) -> bool {
         .or_else(|| t.strip_prefix("abbr "));
     if let Some(rest) = rest {
         let rest = rest.trim_start_matches("-g ").trim_start();
-        // bash/zsh: vim=nvim, vim='nvim', vim="nvim -p"; fish: vim nvim, vim 'nvim'
-        if let Some(after) = rest.strip_prefix("vim") {
-            return after.starts_with('=') || after.starts_with(' ');
+        // bash/zsh: vim=nvim, vim='nvim', nvim="vim -p"; fish: vim nvim, vim 'nvim'
+        for name in ["nvim", "vim"] {
+            if let Some(after) = rest.strip_prefix(name) {
+                if let Some(target) = after.strip_prefix('=').or_else(|| after.strip_prefix(' ')) {
+                    return swaps(name, target);
+                }
+            }
         }
         return false;
     }
-    // vim() { nvim "$@"; }  /  function vim { nvim ... }
+    // vim() { nvim "$@"; }  /  function nvim { vim ... }
     let f = t.strip_prefix("function ").unwrap_or(t);
-    f.starts_with("vim()") || f.starts_with("vim ()") || f.starts_with("vim {")
+    for name in ["nvim", "vim"] {
+        for head in [format!("{name}()"), format!("{name} ()"), format!("{name} {{")] {
+            if let Some(body) = f.strip_prefix(head.as_str()) {
+                let body = body.trim_start().trim_start_matches('{').trim_start();
+                return swaps(name, body);
+            }
+        }
+    }
+    false
 }
 
 /// Pergunta ao próprio shell: abre o bash/zsh do usuário rastreando a inicialização
@@ -93,7 +122,9 @@ pub fn trace(home: &Path) -> Vec<AliasHit> {
         let (loc, cmd) = (&rest[..end], rest[end + 2..].trim());
         // o xtrace mostra `alias vim=nvim` ou `alias 'vim=nvim -p'`
         let unq = cmd.replace('\'', "").replace('"', "");
-        if !(unq.starts_with("alias ") && unq["alias ".len()..].split_whitespace().any(|a| a.starts_with("vim=") && a.contains("nvim"))) {
+        let Some(def) = unq.strip_prefix("alias ") else { continue };
+        let hit = ["nvim", "vim"].iter().any(|n| def.trim_start().strip_prefix(&format!("{n}=")).is_some_and(|t| swaps(n, t)));
+        if !hit {
             continue;
         }
         let Some((file, line)) = loc.rsplit_once(':') else { continue };
@@ -143,7 +174,7 @@ pub fn scan(home: &Path) -> Vec<AliasHit> {
     for file in candidates(home) {
         let Ok(text) = fs::read_to_string(&file) else { continue };
         for (i, line) in text.lines().enumerate() {
-            if is_vim_to_nvim(line) {
+            if is_swap(line) {
                 out.push(AliasHit { file: file.clone(), line: i + 1, text: line.trim().to_string() });
             }
         }
@@ -180,7 +211,7 @@ pub fn disable(home: &Path) -> Vec<String> {
                 Some(b) => (b, "\n"),
                 None => (line, ""),
             };
-            if is_vim_to_nvim(body) || (lines.contains(&(n + 1)) && !body.trim_start().starts_with('#')) {
+            if is_swap(body) || (lines.contains(&(n + 1)) && !body.trim_start().starts_with('#')) {
                 let indent: String = body.chars().take_while(|c| c.is_whitespace()).collect();
                 out.push_str(&format!("{indent}{MARK}{}{nl}", body.trim()));
                 done.push(format!("{}: desativei `{}` (backup em {})", file.display(), body.trim(), backup.display()));
@@ -201,7 +232,7 @@ pub fn disable(home: &Path) -> Vec<String> {
         if !text.contains(GUARD) {
             let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
             match fs::write(&rc, format!("{text}{sep}{GUARD}\n")) {
-                Ok(()) => done.push(format!("{}: o apelido vem de um arquivo do sistema; adicionei no fim `unalias vim`", rc.display())),
+                Ok(()) => done.push(format!("{}: o apelido vem de um arquivo do sistema; adicionei no fim `unalias vim nvim`", rc.display())),
                 Err(e) => done.push(format!("não consegui gravar {}: {e}", rc.display())),
             }
         }
@@ -209,7 +240,7 @@ pub fn disable(home: &Path) -> Vec<String> {
     done
 }
 
-const GUARD: &str = "unalias vim 2>/dev/null  # [hiraku] o módulo Vim está habilitado: `vim` é o Vim, não o Neovim";
+const GUARD: &str = "unalias vim nvim 2>/dev/null  # [hiraku] `vim` abre o Vim e `nvim` o Neovim (apelidos trocados desfeitos)";
 
 #[cfg(test)]
 mod tests {
@@ -225,11 +256,14 @@ mod tests {
             "abbr -a vim nvim",
             "vim() { nvim \"$@\"; }",
             "function vim { nvim \"$@\"; }",
+            "alias nvim=vim",
+            "alias nvim='vim -p'",
+            "nvim() { vim \"$@\"; }",
         ] {
-            assert!(is_vim_to_nvim(yes), "{yes}");
+            assert!(is_swap(yes), "{yes}");
         }
-        for no in ["# alias vim=nvim", "alias vi=nvim", "alias v=nvim", "alias vimdiff='nvim -d'", "alias vim=vim", "export EDITOR=nvim"] {
-            assert!(!is_vim_to_nvim(no), "{no}");
+        for no in ["# alias vim=nvim", "alias vi=nvim", "alias v=nvim", "alias vimdiff='nvim -d'", "alias vim=vim", "alias nvim=nvim", "alias nvim='nvim --clean'", "alias vim='vim -p'", "export EDITOR=nvim"] {
+            assert!(!is_swap(no), "{no}");
         }
     }
 

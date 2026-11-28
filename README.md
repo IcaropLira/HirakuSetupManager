@@ -91,10 +91,12 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
 - **kitty**: paleta, opacidade, desfoque, imagem de fundo, fonte (JetBrains Mono, Fira Code,
   Caskaydia Cove, todas Nerd Font), tamanho, altura da linha, ligaduras, padding, barra de
   título, bordas entre painéis, cursor e abas.
-- **`vim` abrindo o Neovim**: se um `alias vim=nvim` (em qualquer arquivo que o shell carregue:
-  o app rastreia a inicialização do bash/zsh) faz o `vim` abrir o Neovim, a página do Vim avisa
-  e desativa a linha com um clique (com backup); se o apelido vier de um arquivo do sistema, um
-  `unalias vim` vai para o fim do ~/.bashrc. O Verificar integridade/Reparar também.
+- **`vim` é o Vim, `nvim` é o Neovim**: com qualquer um dos dois habilitado, todo sync procura
+  apelidos que trocam um pelo outro (`alias vim=nvim`, `alias nvim=vim`, funções), em qualquer
+  arquivo que o shell carregue (o app rastreia a inicialização do bash/zsh), e comenta a linha
+  com backup; se vier de um arquivo do sistema, um `unalias vim nvim` vai para o fim do
+  ~/.bashrc. O wrapper ~/.local/bin/vim nunca aponta para o Neovim (nem quando o /usr/bin/vim
+  do sistema é um link para o nvim), e o Verificar integridade avisa se algo ainda trocar.
 - **Personalizar**: tudo do kitty, tmux, Vim e Neovim, aplicado na hora — inclusive com o
   editor/terminal aberto:
   - **kitty**: paleta, opacidade, desfoque;

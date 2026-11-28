@@ -613,8 +613,10 @@ pub fn run_sync(
         for line in crate::legacy::cleanup(home, nvim_managed) {
             sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
         }
-        // Reparar com o Vim habilitado: `alias vim=nvim` faz o Vim nunca abrir.
-        if ctx.repair && order.iter().any(|m| m == "vim") {
+        // Com o Vim ou o Neovim no hiraku, `vim` tem que abrir o Vim e `nvim` o Neovim:
+        // um `alias vim=nvim` (ou o contrário) em qualquer arquivo do shell é comentado
+        // (com backup) a cada sync, venha de onde vier.
+        if order.iter().any(|m| m == "vim" || m == "nvim") {
             for line in crate::shellalias::disable(home) {
                 sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
             }

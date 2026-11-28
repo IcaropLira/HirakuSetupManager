@@ -8,26 +8,41 @@ WRAPPER="$BIN/vim"
 STATE="$HIRAKU_HOME/.local/share/icaro-vim/real-vim"
 mkdir -p "$BIN" "$(dirname "$STATE")"
 
+# É o Vim de verdade? (não o wrapper, não o Neovim: no Debian/Ubuntu o /usr/bin/vim pode
+# ser um link do update-alternatives para o nvim; um vim que abre o Neovim faz as opções
+# do Vim nunca valerem e as do Neovim aparecerem nos dois comandos)
+is_vim() {
+    [ -x "$1" ] && [ "$1" != "$WRAPPER" ] || return 1
+    first="$("$1" --version 2>/dev/null </dev/null | head -n 1)"
+    case "$first" in
+        "VIM - Vi IMproved"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 real=""
 if [ -f "$STATE" ]; then
     c="$(cat "$STATE" 2>/dev/null)"
-    if [ -x "$c" ] && [ "$c" != "$WRAPPER" ]; then real="$c"; fi
+    if is_vim "$c"; then real="$c"; fi
 fi
 if [ -z "$real" ]; then
-    for c in /usr/bin/vim /usr/local/bin/vim /opt/homebrew/bin/vim /usr/bin/vim.basic /usr/bin/vim.nox; do
-        if [ -x "$c" ]; then real="$c"; break; fi
+    # os binários reais primeiro (vim.basic/vim.nox/vim.gtk3 não passam pelo alternatives)
+    for c in /usr/bin/vim.basic /usr/bin/vim.nox /usr/bin/vim.gtk3 /usr/bin/vim.gtk /usr/bin/vim /usr/local/bin/vim /opt/homebrew/bin/vim; do
+        if is_vim "$c"; then real="$c"; break; fi
     done
 fi
 if [ -z "$real" ]; then
     OLDIFS="$IFS"; IFS=:
     for d in $PATH; do
         c="$d/vim"
-        if [ "$c" != "$WRAPPER" ] && [ -x "$c" ]; then real="$c"; break; fi
+        if is_vim "$c"; then real="$c"; break; fi
     done
     IFS="$OLDIFS"
 fi
 if [ -z "$real" ]; then
-    echo "Vim não encontrado: instale-o e rode o sync de novo (wrapper não criado)"; exit 0
+    # sem Vim de verdade: um wrapper apontando para o nvim seria pior que nenhum
+    if [ -f "$WRAPPER" ] && grep -q ICARO_VIM_WRAPPER "$WRAPPER" 2>/dev/null; then rm -f "$WRAPPER"; fi
+    echo "Vim não encontrado (só o Neovim): instale o vim (Fedora: vim-enhanced; Ubuntu: vim) e rode o sync de novo"; exit 0
 fi
 printf '%s\n' "$real" > "$STATE"
 
