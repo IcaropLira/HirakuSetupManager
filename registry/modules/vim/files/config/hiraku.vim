@@ -58,7 +58,14 @@ endfunction
 " nível mínimo de cada plugin
 let s:plugin_level = {'airline': 4, 'nerdtree': 4, 'fugitive': 4, 'coc': 3}
 
+" O coc.nvim de hoje exige o Vim 9.0.0438+ (o Ubuntu 22.04 vem com o 8.2): num Vim mais
+" velho ele dá erro a cada abertura, então fica de fora (sem autocomplete, sem erro). O
+" Verificar integridade do app explica.
+let g:hiraku_coc_unsupported = !has('patch-9.0.0438')
 function! HirakuPlugin(name) abort
+    if a:name ==# 'coc' && g:hiraku_coc_unsupported
+        return 0
+    endif
     if HirakuLevel() < get(s:plugin_level, a:name, 4)
         return 0
     endif

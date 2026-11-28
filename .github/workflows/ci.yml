@@ -28,3 +28,17 @@ jobs:
         run: cargo run -q -p hiraku-cli -- validate --registry registry/modules
       - name: App desktop compila
         run: cargo check -p hiraku-gui
+
+  # Abre o Vim e o Neovim com a configuração do registry (todos os plugins ligados,
+  # nas versões fixadas) e falha se aparecer qualquer erro: o usuário nunca vê um.
+  editores:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vim
+        run: sudo apt-get update && sudo apt-get install -y vim git
+      - name: Vim e Neovim abrem sem erro
+        run: python3 scripts/smoke-editors.py

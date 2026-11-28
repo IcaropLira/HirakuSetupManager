@@ -12,6 +12,44 @@ local function root_fallback(markers)
   end
 end
 
+-- O jdtls de hoje só roda com o Java 21+: com um Java mais velho ele fecha na hora e o
+-- Neovim avisava "Client jdtls quit with exit code 1" a cada .java aberto. O módulo jdk do
+-- hiraku instala o 21; sem ele, o Java fica sem LSP (em silêncio).
+local java_major
+-- Sem processo nenhum (nada de `java -version`): acha o java no PATH, segue os links até
+-- a pasta do JDK e lê o arquivo `release` (JAVA_VERSION="21.0.5"). Só Lua e libuv, então
+-- vale até dentro de callbacks do Mason, onde o Neovim não deixa rodar comandos.
+local function java_ok()
+  if java_major ~= nil then return java_major >= 21 end
+  java_major = -1
+  local uv = vim.uv or vim.loop
+  local sep = package.config:sub(1, 1) == "\\" and ";" or ":"
+  local exe = package.config:sub(1, 1) == "\\" and "java.exe" or "java"
+  local found
+  for dir in (os.getenv("PATH") or ""):gmatch("[^" .. sep .. "]+") do
+    local p = dir .. "/" .. exe
+    if uv.fs_stat(p) then found = p; break end
+  end
+  if not found then java_major = 0; return false end
+  local real = uv.fs_realpath(found) or found
+  local home = real:gsub("[/\\]bin[/\\][^/\\]+$", "")
+  local f = io.open(home .. "/release", "r")
+  if f then
+    local text = f:read("*a")
+    f:close()
+    local v = text:match('JAVA_VERSION="([%d%.]+)')
+    if v then
+      local a, b = v:match("^(%d+)%.?(%d*)")
+      a = tonumber(a) or 0
+      java_major = (a == 1 and tonumber(b)) or a
+    end
+  end
+  -- JDK sem o arquivo release: não dá para saber; tenta como antes
+  if java_major < 0 then java_major = 99 end
+  return java_major >= 21
+end
+M.java_ok = java_ok
+
 local servers = {
   clangd = {
     cmd = { "clangd", "--background-index", "--clang-tidy", "--header-insertion=iwyu",
@@ -22,15 +60,20 @@ local servers = {
     settings = { python = { analysis = { typeCheckingMode = "basic", autoSearchPaths = true, useLibraryCodeForTypeInfo = true } } },
   },
   jdtls = {
-    root_dir = root_fallback({ ".git", "mvnw", "gradlew", "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle" }),
+    -- só decide (e roda o `java -version`) ao abrir um .java; sem o Java 21+ não inicia
+    root_dir = function(bufnr, on_dir)
+      if not java_ok() then return end
+      return root_fallback({ ".git", "mvnw", "gradlew", "pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle" })(bufnr, on_dir)
+    end,
   },
 }
+
 
 -- pacote do Mason + pré-condição para tentar instalar
 local packages = {
   clangd = { pkg = "clangd", ok = function() return true end },
   pyright = { pkg = "pyright", ok = function() return vim.fn.executable("npm") == 1 end },
-  jdtls = { pkg = "jdtls", ok = function() return vim.fn.executable("java") == 1 end },
+  jdtls = { pkg = "jdtls", ok = java_ok },
 }
 
 M.packages = packages
@@ -152,6 +195,7 @@ function M.setup()
     local lspconfig = require("lspconfig")
     for name, cfg in pairs(servers) do
       if not have(name) then goto continue end
+      if name == "jdtls" and not java_ok() then goto continue end
       cfg = vim.deepcopy(cfg)
       cfg.capabilities = caps
       if name == "jdtls" then

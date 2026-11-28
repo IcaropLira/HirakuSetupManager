@@ -275,7 +275,9 @@ function! HirakuApplyLook() abort
     call s:Tabs()
     call s:Tree()
     call HirakuAirlineSections()
-    silent! AirlineRefresh
+    if exists(':AirlineRefresh')
+        silent! AirlineRefresh
+    endif
     call s:Colors()
     call s:CaptureNr()
     call s:PaintMode()
