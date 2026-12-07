@@ -10,9 +10,9 @@ discover = ["shell"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["zoxide"]
 method = "release"
-version = "0.10.0"
+version = "0.11.0"
 url = "https://github.com/ajeetdsouza/zoxide/releases/download/v{version}/zoxide-{version}-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "2d93385b99f3e82cf2701609a1bffcad863fbeb75aa3fe7eb6be4d29be68b1ae"
+sha256 = "566b8401ac2bf1bb8e3c7f823fc7061624b86ad330862ba99bcebd478dce19b0"
 dest = "~/.local/share/hiraku/zoxide"
 bins = [{ src = "zoxide", link = "~/.local/bin/zoxide" }]
 bump = { github = "ajeetdsouza/zoxide" }
@@ -21,9 +21,9 @@ bump = { github = "ajeetdsouza/zoxide" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["zoxide"]
 method = "release"
-version = "0.10.0"
+version = "0.11.0"
 url = "https://github.com/ajeetdsouza/zoxide/releases/download/v{version}/zoxide-{version}-aarch64-unknown-linux-musl.tar.gz"
-sha256 = "f1f16c5d6298d63dee467eedea1cdcd8490e43e493bea43acd416dc9033ef641"
+sha256 = "e45793bd38b9ef8aedfda080180a8e34a34ff09a66b0c01f4c610d7ef0ee1bf5"
 dest = "~/.local/share/hiraku/zoxide"
 bins = [{ src = "zoxide", link = "~/.local/bin/zoxide" }]
 bump = { github = "ajeetdsouza/zoxide" }

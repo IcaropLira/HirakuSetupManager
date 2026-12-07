@@ -78,7 +78,7 @@ group = "plugin-coc-nvim"
 optional = true
 method = "git"
 url = "https://github.com/neoclide/coc.nvim"
-rev = "8a4ee166d5aa1539e2e56e5ac90bbd006fe3a195"
+rev = "125ffd15c0c98074a8ff16ca0caf08926ced7ed8"
 dest = "~/.vim/pack/plugins/opt/coc.nvim"
 bump = { branch = "release" }
 
