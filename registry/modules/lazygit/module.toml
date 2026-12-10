@@ -3,6 +3,7 @@ id = "lazygit"
 name = "lazygit"
 description = "Git em tela cheia: stage, commit, branch e rebase com o teclado"
 platforms = ["linux", "macos", "windows"]
+tags = ["git", "terminal"]
 homepage = "https://github.com/jesseduffield/lazygit"
 discover = ["shell", "nvim", "tmux"]
 
@@ -38,3 +39,66 @@ provides = ["lazygit"]
 when = { os = "windows" }
 method = "pkg"
 names = { scoop = "lazygit" }
+
+# ---------------------------------------------------------------- opções
+# Vão para ~/.config/lazygit/config.yml. As atualizações ficam com o hiraku (update: never).
+
+[[config]]
+src = "files/config.yml"
+dest = { unix = "~/.config/lazygit/config.yml" }
+template = true
+
+[options.nerd_icons]
+type = "choice"
+values = ["3", ""]
+default = "3"
+label = "Ícones"
+section = "Visual"
+description = "Precisa de uma Nerd Font no terminal (as fontes do hiraku são)."
+[options.nerd_icons.labels]
+"3" = "Com ícones (Nerd Font)"
+"" = "Sem ícones"
+
+[options.border]
+type = "choice"
+values = ["rounded", "single", "double", "hidden"]
+default = "rounded"
+label = "Bordas"
+section = "Visual"
+[options.border.labels]
+rounded = "Arredondadas"
+single = "Retas"
+double = "Duplas"
+hidden = "Sem bordas"
+
+[options.file_tree]
+type = "bool"
+default = true
+label = "Arquivos em árvore"
+section = "Visual"
+description = "Desligado, os arquivos alterados aparecem numa lista simples com o caminho inteiro."
+
+[options.tips]
+type = "bool"
+default = false
+label = "Dica aleatória ao abrir"
+section = "Visual"
+
+[options.mouse]
+type = "bool"
+default = true
+label = "Mouse"
+section = "Uso"
+
+[options.auto_fetch]
+type = "bool"
+default = true
+label = "Buscar do remoto sozinho (fetch)"
+section = "Uso"
+description = "De tempos em tempos, para mostrar o que chegou no remoto. Não muda os seus arquivos."
+
+[options.confirm_quit]
+type = "bool"
+default = false
+label = "Perguntar antes de sair"
+section = "Uso"

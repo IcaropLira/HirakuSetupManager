@@ -28,4 +28,16 @@ fi
 if want "${HIRAKU_OPT_PLUGIN_FZF_URL:-false}"; then
     get tmux-fzf-url https://github.com/wfxr/tmux-fzf-url || st=1
 fi
+if want "${HIRAKU_OPT_PLUGIN_SESSIONIST:-false}"; then
+    get tmux-sessionist https://github.com/tmux-plugins/tmux-sessionist || st=1
+fi
+if want "${HIRAKU_OPT_PLUGIN_FZF:-false}"; then
+    get tmux-fzf https://github.com/sainnhe/tmux-fzf || st=1
+fi
+if want "${HIRAKU_OPT_PLUGIN_OPEN:-false}"; then
+    get tmux-open https://github.com/tmux-plugins/tmux-open || st=1
+fi
+if want "${HIRAKU_OPT_PLUGIN_LOGGING:-false}"; then
+    get tmux-logging https://github.com/tmux-plugins/tmux-logging || st=1
+fi
 exit $st

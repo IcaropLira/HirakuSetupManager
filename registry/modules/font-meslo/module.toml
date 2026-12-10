@@ -1,0 +1,31 @@
+schema = 1
+id = "font-meslo"
+name = "MesloLGS Nerd Font"
+description = "Fonte com ícones (Nerd Font) a recomendada pelo Powerlevel10k e por muitos prompts. Escolha no kitty → Fonte"
+platforms = ["linux", "macos"]
+tags = ["fonte", "terminal"]
+homepage = "https://www.nerdfonts.com/"
+discover = ["kitty"]
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "font-meslo-lg-nerd-font" }
+cask = true
+
+# Linux: sempre em user-space (não precisa de sudo); o fc-cache roda no hook abaixo.
+[[install]]
+when = { os = "linux" }
+method = "release"
+version = "3.5.1"
+url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v{version}/Meslo.tar.xz"
+sha256 = "6b6624632dc6873dfb7681c3f818e7c01ab601ab707690b6440933bbe57e2b11"
+dest = "~/.local/share/fonts/MesloLGSNerdFont"
+bump = { github = "ryanoasis/nerd-fonts" }
+
+[[hook]]
+name = "fc-cache"
+when = { os = "linux" }
+argv = ["fc-cache", "-f"]
+needs = ["fc-cache"]
+optional = true

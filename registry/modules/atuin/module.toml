@@ -1,0 +1,119 @@
+schema = 1
+id = "atuin"
+name = "atuin"
+description = "Histórico do shell com busca de verdade (Ctrl+R): por pasta, por sessão, com tempo e código de saída"
+platforms = ["linux", "macos"]
+tags = ["shell", "terminal"]
+homepage = "https://github.com/atuinsh/atuin"
+discover = ["shell"]
+# O shell (módulo shell) liga o atuin sozinho quando ele está instalado.
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["atuin"]
+method = "release"
+version = "18.4.0"
+url = "https://github.com/atuinsh/atuin/releases/download/v{version}/atuin-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "153f5e4bf0ed770bbb58b2ac3cce68e4be05bd785b9682a9686b1b642698426d"
+dest = "~/.local/share/hiraku/atuin"
+strip_components = 1
+bins = [{ src = "atuin", link = "~/.local/bin/atuin" }]
+bump = { github = "atuinsh/atuin" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["atuin"]
+method = "release"
+version = "18.4.0"
+url = "https://github.com/atuinsh/atuin/releases/download/v{version}/atuin-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "62617b359a182e1b9132f4b83478dfb0454f44de6c3cf35b5fde3ab92c851d04"
+dest = "~/.local/share/hiraku/atuin"
+strip_components = 1
+bins = [{ src = "atuin", link = "~/.local/bin/atuin" }]
+bump = { github = "atuinsh/atuin" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "atuin" }
+provides = ["atuin"]
+
+[[config]]
+src = "files/config.toml"
+dest = { unix = "~/.config/atuin/config.toml" }
+template = true
+
+# Lido pelo shell (shellrc.sh) antes de ligar o atuin: quais teclas abrem a busca.
+[[config]]
+src = "files/hiraku.sh"
+dest = { unix = "~/.config/atuin/hiraku.sh" }
+template = true
+
+[options.keys]
+type = "choice"
+values = ["ctrl-r", "both"]
+default = "ctrl-r"
+label = "Abrir a busca com"
+section = "Uso"
+description = "Vale ao abrir um terminal novo."
+[options.keys.labels]
+"ctrl-r" = "Ctrl+R (a seta para cima continua normal)"
+both = "Ctrl+R e seta para cima"
+
+[options.search_mode]
+type = "choice"
+values = ["fuzzy", "prefix", "fulltext"]
+default = "fuzzy"
+label = "Como procurar"
+section = "Uso"
+[options.search_mode.labels]
+fuzzy = "Aproximada (gco acha git checkout)"
+prefix = "Pelo começo do comando"
+fulltext = "Texto exato em qualquer parte"
+
+[options.filter_mode]
+type = "choice"
+values = ["global", "host", "session", "directory"]
+default = "global"
+label = "Começar mostrando"
+section = "Uso"
+description = "Ctrl+R de novo dentro da busca troca entre estes."
+[options.filter_mode.labels]
+global = "Tudo"
+host = "Só deste computador"
+session = "Só deste terminal"
+directory = "Só desta pasta"
+
+[options.enter_accept]
+type = "bool"
+default = false
+label = "Enter já executa"
+section = "Uso"
+description = "Desligado, o Enter só cola o comando para você revisar (Tab também cola)."
+
+[options.style]
+type = "choice"
+values = ["compact", "full", "auto"]
+default = "compact"
+label = "Visual"
+section = "Visual"
+[options.style.labels]
+compact = "Compacto"
+full = "Completo (com bordas)"
+auto = "Automático (pelo tamanho do terminal)"
+
+[options.inline_height]
+type = "number"
+min = 0
+max = 60
+default = 20
+label = "Altura da busca (linhas)"
+section = "Visual"
+description = "0 ocupa a tela toda."
+
+[options.show_preview]
+type = "bool"
+default = true
+label = "Mostrar o comando inteiro embaixo"
+section = "Visual"
+description = "Útil para comandos longos que não cabem na linha."

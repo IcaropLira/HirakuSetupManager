@@ -3,6 +3,7 @@ id = "fd"
 name = "fd"
 description = "find mais simples e rápido (fd nome, fd -e pdf)"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "shell", "arquivos"]
 homepage = "https://github.com/sharkdp/fd"
 discover = ["shell", "nvim"]
 

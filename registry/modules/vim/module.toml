@@ -3,6 +3,7 @@ id = "vim"
 name = "Vim"
 description = "Vim com tema, plugins (airline, nerdtree, fugitive, coc...) e wrapper que restaura o terminal"
 platforms = ["linux", "macos"]
+tags = ["vim"]
 requires = ["icaro-themes", "font-jetbrains-mono"]
 
 # O Vim em si só é instalado com root (o seu install.sh também exigia um Vim já instalado).

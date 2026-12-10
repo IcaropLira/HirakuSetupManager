@@ -3,6 +3,7 @@ id = "glow"
 name = "glow"
 description = "Lê arquivos Markdown formatados no terminal (glow README.md)"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal"]
 homepage = "https://github.com/charmbracelet/glow"
 discover = ["shell", "kitty"]
 

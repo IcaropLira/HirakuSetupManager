@@ -27,6 +27,20 @@ METHOD = {
 }
 
 
+# Mesma ordem e regra de `Manifest::designations` (crates/hiraku-core/src/manifest.rs).
+TAGS = {
+    "vim": "Vim e Neovim", "tmux": "tmux", "kitty": "kitty", "terminal": "Terminal", "shell": "Shell",
+    "git": "Git", "arquivos": "Arquivos", "fonte": "Fontes", "tema": "Temas", "dev": "Desenvolvimento",
+}
+SELF = {"vim": "vim", "nvim": "vim", "vim-classico": "vim", "tmux": "tmux", "kitty": "kitty", "shell": "shell"}
+
+
+def designations(m):
+    got = set(m.get("tags", []))
+    got.update(SELF[x] for x in [m["id"], *m.get("discover", [])] if x in SELF)
+    return [t for t in TAGS if t in got]
+
+
 def cell(text: str) -> str:
     return str(text).replace("|", "\\|").replace("\n", " ").strip() or "—"
 
@@ -93,6 +107,20 @@ def render(mods) -> str:
             f"{len(m.get('options', {})) or '—'} | {len(m.get('preset', [])) or '—'} | {cell(deps)} |"
         )
 
+    out += [
+        "",
+        "## Por designação",
+        "",
+        "O filtro **Para** da página Módulos (e `hiraku modules --para <designação>`). Vem das `tags`",
+        "do manifest, do próprio programa e das abas Descobrir em que ele aparece.",
+        "",
+        "| Para | Módulos |",
+        "|---|---|",
+    ]
+    for t, label in TAGS.items():
+        ids = [m["id"] for m in mods if t in designations(m)]
+        if ids:
+            out.append(f"| {label} (`{t}`) | {', '.join(f'`{i}`' for i in ids)} |")
     out += [
         "",
         "## Pacotes do sistema que o hiraku instala",

@@ -1,0 +1,14 @@
+# Gerado pelo hiraku (módulo delta). Mude pelo app: Personalizar › delta,
+# ou: hiraku set delta side_by_side=true
+[core]
+    pager = delta
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    navigate = {{ navigate }}
+    side-by-side = {{ side_by_side }}
+    line-numbers = {{ line_numbers }}
+    syntax-theme = {{ syntax_theme }}
+    hyperlinks = {{ hyperlinks }}
+[merge]
+    conflictStyle = {{ conflict_style }}

@@ -1,0 +1,38 @@
+schema = 1
+id = "direnv"
+name = "direnv"
+description = "Variáveis de ambiente por pasta: entra na pasta, carrega o .envrc; sai, descarrega"
+platforms = ["linux", "macos"]
+tags = ["shell", "dev"]
+homepage = "https://github.com/direnv/direnv"
+discover = ["shell"]
+# O shell (módulo shell) liga o direnv sozinho quando ele está instalado.
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["direnv"]
+method = "release"
+version = "2.35.0"
+url = "https://github.com/direnv/direnv/releases/download/v{version}/direnv.linux-amd64"
+sha256 = "55c294f4376397c68b1f659f049fb104dc2ecd0fcb15a15949d7f748e3f70b66"
+dest = "~/.local/share/hiraku/direnv"
+bins = [{ src = "direnv.linux-amd64", link = "~/.local/bin/direnv" }]
+bump = { github = "direnv/direnv" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["direnv"]
+method = "release"
+version = "2.35.0"
+url = "https://github.com/direnv/direnv/releases/download/v{version}/direnv.linux-arm64"
+sha256 = "b7b49853c7c822714a922a53d6dffded516f72b9a0324d029975a83662e065c2"
+dest = "~/.local/share/hiraku/direnv"
+bins = [{ src = "direnv.linux-arm64", link = "~/.local/bin/direnv" }]
+bump = { github = "direnv/direnv" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "direnv" }
+provides = ["direnv"]
+

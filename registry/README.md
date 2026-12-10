@@ -2,7 +2,7 @@
 
 Cada pasta em `modules/` é um módulo (`module.toml` + `files/` + `hooks/`).
 
-A lista completa (25 hoje), com plataformas, versões fixadas, opções e estilos, está em
+A lista completa (36 hoje), com plataformas, versões fixadas, opções e estilos, está em
 [docs/MODULOS.md](../docs/MODULOS.md), gerada dos manifests por
 `python3 scripts/gen-module-catalog.py` (o CI confere que está em dia).
 

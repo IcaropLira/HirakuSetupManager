@@ -3,6 +3,7 @@ id = "font-caskaydia-cove"
 name = "CaskaydiaCove Nerd Font"
 description = "Fonte com ícones (Nerd Font) a Cascadia Code da Microsoft, com ligaduras. Escolha no kitty → Fonte"
 platforms = ["linux", "macos"]
+tags = ["fonte", "kitty", "terminal"]
 
 [[install]]
 when = { os = "macos" }

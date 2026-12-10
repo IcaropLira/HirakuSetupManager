@@ -1,7 +1,8 @@
 # Hiraku Setup Manager
 
 Instala e mantém o setup do Ícaro — **kitty, tmux, Vim/Neovim, o shell e utilitários**
-(starship, eza, bat, zoxide, fzf, fastfetch, ripgrep, fd, lazygit, glow, btop, tldr, Node, JDK, Nerd Font) — num app
+(starship, eza, bat, zoxide, fzf, fastfetch, ripgrep, fd, lazygit, delta, gh, atuin, direnv, zellij, lf, jq, dust,
+hyperfine, glow, btop, tldr, Node, JDK, Nerd Fonts) — num app
 desktop que depois vira o hub de configuração.
 
 ![Início](docs/img/inicio.png)
@@ -137,10 +138,22 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   - **Templates**: o texto de todo arquivo novo `.cpp`, `.c`, `.py` e `.java`
     (`__CURSOR__` marca onde o cursor começa).
   A Central de configurações dentro do Neovim (`:RF`) mostra e altera os mesmos valores.
+- **Módulos** com busca e filtro **Para**: só os do Vim e Neovim, do tmux, do kitty, do
+  terminal, do shell, de Git, fontes, temas ou desenvolvimento (cada card mostra para que
+  serve; clicar filtra). No terminal: `hiraku modules --para vim`.
+- **Estilos prontos** também no tmux (Do Ícaro, Clássico, Sessões que voltam; barras Ciano,
+  Rosa, Nord, Sem barra) e no kitty (Do Ícaro, Foco, Programação; Vidro, Sólido, OLED, Claro).
+- **Personalizar** cada ferramenta: tema e estilo do bat, layout e prévia do fzf, ícones e
+  bordas do lazygit, lado a lado e tema do delta, busca do atuin, tema do zellij, colunas
+  do lf, e no shell os atalhos (ls/cat/cd) que dá para desligar. O menu de programas tem o
+  mesmo filtro **Para** da página Módulos.
 - **Descobrir** (uma aba em cada programa): plugins e programas que combinam com ele,
   desligados até você ligar — sessões que sobrevivem ao reboot no tmux (resurrect/continuum),
+  sessões rápidas (sessionist), menu com busca (tmux-fzf), abrir seleção (tmux-open) e salvar
+  o painel em arquivo (logging); no zsh, sugestões e cores enquanto digita;
   `Ctrl+h/j/k/l` entre tmux e editor, flash/oil/surround/lazygit no Neovim, fzf/commentary/
-  gitgutter no Vim, e ferramentas como lazygit, fd, glow, btop e tldr.
+  gitgutter no Vim, e ferramentas como lazygit, delta, gh, fd, glow, btop e tldr; no kitty, as
+  fontes Hack e Meslo e o zellij.
 - **Senha do sudo**: em Configurações → Sistema dá para lembrar a autorização, com uma janela
   de consentimento que mostra exatamente o que é liberado. A senha não é guardada: o hiraku
   cria uma regra em `/etc/sudoers.d` que deixa instalar sem senha **só os pacotes que ele usa**

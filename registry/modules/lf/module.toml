@@ -1,0 +1,99 @@
+schema = 1
+id = "lf"
+name = "lf"
+description = "Gerenciador de arquivos no terminal, com teclas do Vim e prévia"
+platforms = ["linux", "macos", "windows"]
+tags = ["arquivos", "terminal", "vim"]
+homepage = "https://github.com/gokcehan/lf"
+discover = ["shell"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["lf"]
+method = "release"
+version = "r33"
+url = "https://github.com/gokcehan/lf/releases/download/{version}/lf-linux-amd64.tar.gz"
+sha256 = "912eec333b664c4f2500fdbebbf92bec4d316ff68e6a6e31bb61126c51a1f9e1"
+dest = "~/.local/share/hiraku/lf"
+bins = [{ src = "lf", link = "~/.local/bin/lf" }]
+bump = { github = "gokcehan/lf", tag_prefix = "" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["lf"]
+method = "release"
+version = "r33"
+url = "https://github.com/gokcehan/lf/releases/download/{version}/lf-linux-arm64.tar.gz"
+sha256 = "5e20663061be89bf5a99a38b604a0557731e26937c01fa6db22bbbf15f3f7b1d"
+dest = "~/.local/share/hiraku/lf"
+bins = [{ src = "lf", link = "~/.local/bin/lf" }]
+bump = { github = "gokcehan/lf", tag_prefix = "" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "lf" }
+provides = ["lf"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "lf" }
+provides = ["lf"]
+
+[[config]]
+src = "files/lfrc"
+dest = { unix = "~/.config/lf/lfrc" }
+template = true
+
+[options.hidden]
+type = "bool"
+default = false
+label = "Mostrar arquivos ocultos"
+section = "Uso"
+description = "zh troca na hora."
+
+[options.sortby]
+type = "choice"
+values = ["natural", "name", "size", "time", "ext"]
+default = "natural"
+label = "Ordenar por"
+section = "Uso"
+[options.sortby.labels]
+natural = "Nome (arquivo2 antes de arquivo10)"
+name = "Nome"
+size = "Tamanho"
+time = "Data de modificação"
+ext = "Extensão"
+
+[options.dirfirst]
+type = "bool"
+default = true
+label = "Pastas primeiro"
+section = "Uso"
+
+[options.icons]
+type = "bool"
+default = true
+label = "Ícones"
+section = "Visual"
+description = "Precisa de uma Nerd Font no terminal (as do hiraku são)."
+
+[options.drawbox]
+type = "bool"
+default = true
+label = "Bordas"
+section = "Visual"
+
+[options.ratios]
+type = "choice"
+values = ["1:2:3", "1:2", "2:3:5", "1:1:2"]
+default = "1:2:3"
+label = "Colunas"
+section = "Visual"
+description = "Pasta de cima : pasta atual : prévia."
+[options.ratios.labels]
+"1:2:3" = "Três colunas (padrão)"
+"1:2" = "Duas colunas"
+"2:3:5" = "Três, com prévia larga"
+"1:1:2" = "Três, iguais à esquerda"

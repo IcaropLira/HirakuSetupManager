@@ -17,6 +17,9 @@ export const PRESET_GROUPS = [
   ["barras", "Barras", "o que fica em cima e embaixo do código"],
   ["aparencia", "Aparência", "cores e margens — combina com qualquer recurso e barra"],
 ];
+// Nos outros programas (tmux, kitty...) os mesmos grupos, com nomes que não falam de editor.
+const OTHER_GROUPS = { recursos: ["Uso", "como você trabalha"], barras: ["Barras", "o que aparece em volta"], aparencia: ["Aparência", "cores — combina com qualquer estilo de uso"] };
+const isEditor = m => m.id === "vim" || m.id === "nvim";
 export const groupOf = p => p.group || "recursos";
 export const groupKeys = (m, g) => new Set((m.presets || []).filter(q => groupOf(q) === g).flatMap(q => Object.keys(q.options || {})));
 /** Valor de cada opção se `p` fosse aplicado agora (o resto fica como está). */
@@ -201,7 +204,9 @@ export function presetsHTML(m) {
   if (!ps.length) return "";
   if (!PREV[m.id + ".colorscheme"] && m.options.some(o => o.key === "colorscheme" && o.has_preview)) previews(m.id, "colorscheme").then(() => { if (S.VIEW === "custom") render(); });
   const oldSchool = ps.some(p => p.module && enabled(p.module));
+  const ed = isEditor(m);
   const groups = PRESET_GROUPS.map(([g, title, sub]) => {
+    if (!ed) [title, sub] = OTHER_GROUPS[g];
     const list = ps.filter(p => groupOf(p) === g);
     if (!list.length) return "";
     const match = list.map(p => presetMatches(m, p));
@@ -210,7 +215,7 @@ export function presetsHTML(m) {
     if (best < 0) match.forEach((ok, i) => { if (ok && (best < 0 || Object.keys(list[i].options || {}).length > Object.keys(list[best].options || {}).length)) best = i; });
     const dim = oldSchool && g !== "recursos";
     const cards = list.map((p, i) => `<button class="ps-card ${i === best && !dim ? "on" : ""}" data-preset="${esc(p.id)}" aria-pressed="${i === best}" ${dim ? "disabled" : ""}>
-        ${editorPreview(m, p)}
+        ${ed ? editorPreview(m, p) : ""}
         <div class="ps-top"><span class="ps-ic">${pIcon(p.icon)}</span><b>${esc(p.name)}</b>${i === best && !dim ? `<span class="tag ok">ativo</span>` : ""}</div>
         ${p.tag ? `<small class="ps-tag">${esc(p.tag)}</small>` : ""}
         <p>${esc(p.description)}</p>
@@ -222,7 +227,7 @@ export function presetsHTML(m) {
   const alias = (m.id === "vim" || m.id === "nvim") && S.ALIAS && S.ALIAS.length ? `<div class="ps-alias"><b>Seu <code>vim</code> abre o Neovim.</b> ${S.ALIAS.map(h => `<code>${esc(h.file.replace(/^\/home\/[^/]+/, "~"))}</code> linha ${h.line}: <code>${esc(h.text)}</code>`).join("; ")}. Por isso ${m.id === "vim" ? "os estilos do Vim não valem" : "os estilos do Neovim aparecem também no comando vim"}. <button class="btn sm" data-fixalias>Desativar o apelido</button></div>` : "";
   return `<section class="ps glass" aria-label="Estilos de ${esc(m.name)}">
     ${alias}
-    <div class="ps-head"><h3>Estilos</h3><p class="mut">Um clique troca o perfil inteiro. Os plugins continuam instalados, então voltar é instantâneo. Vale ao reabrir o ${esc(m.name)}.</p></div>
+    <div class="ps-head"><h3>Estilos</h3><p class="mut">${ed ? `Um clique troca o perfil inteiro. Os plugins continuam instalados, então voltar é instantâneo. Vale ao reabrir o ${esc(m.name)}.` : "Um clique troca várias opções de uma vez; o resto fica como está, e dá para ajustar cada uma logo abaixo. Volta pelo Histórico."}</p></div>
     ${groups}</section>`;
 }
 export async function fixAlias() {

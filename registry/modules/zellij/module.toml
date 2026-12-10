@@ -1,0 +1,103 @@
+schema = 1
+id = "zellij"
+name = "zellij"
+description = "Multiplexador de terminal com painéis, abas e uma barra que mostra os atalhos (alternativa ao tmux)"
+platforms = ["linux", "macos"]
+tags = ["terminal"]
+homepage = "https://github.com/zellij-org/zellij"
+discover = ["kitty"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["zellij"]
+method = "release"
+version = "0.41.2"
+url = "https://github.com/zellij-org/zellij/releases/download/v{version}/zellij-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "b1c321a817d8a5baf55c2798f6ac7495bba925d686d9877e9604a50784bf6c78"
+dest = "~/.local/share/hiraku/zellij"
+bins = [{ src = "zellij", link = "~/.local/bin/zellij" }]
+bump = { github = "zellij-org/zellij" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["zellij"]
+method = "release"
+version = "0.41.2"
+url = "https://github.com/zellij-org/zellij/releases/download/v{version}/zellij-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "1d6ace4ed4831b5cdf7be87e2d40e1a85fe4a022372814c1b8f08e5b71c58583"
+dest = "~/.local/share/hiraku/zellij"
+bins = [{ src = "zellij", link = "~/.local/bin/zellij" }]
+bump = { github = "zellij-org/zellij" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "zellij" }
+provides = ["zellij"]
+
+[[config]]
+src = "files/config.kdl"
+dest = { unix = "~/.config/zellij/config.kdl" }
+template = true
+
+[options.theme]
+type = "choice"
+values = ["default", "dracula", "nord", "gruvbox-dark", "catppuccin-mocha", "tokyo-night", "everforest-dark", "gruvbox-light", "catppuccin-latte"]
+default = "default"
+label = "Tema"
+section = "Visual"
+[options.theme.labels]
+default = "Padrão"
+dracula = "Dracula"
+nord = "Nord"
+"gruvbox-dark" = "Gruvbox escuro"
+"catppuccin-mocha" = "Catppuccin Mocha"
+"tokyo-night" = "Tokyo Night"
+"everforest-dark" = "Everforest escuro"
+"gruvbox-light" = "Gruvbox claro"
+"catppuccin-latte" = "Catppuccin Latte (claro)"
+
+[options.pane_frames]
+type = "bool"
+default = true
+label = "Bordas nos painéis"
+section = "Visual"
+
+[options.simplified_ui]
+type = "bool"
+default = false
+label = "Barra simples (sem setas especiais)"
+section = "Visual"
+description = "Use se a fonte não for uma Nerd Font e aparecerem quadradinhos."
+
+[options.default_mode]
+type = "choice"
+values = ["normal", "locked"]
+default = "normal"
+label = "Ao abrir"
+section = "Uso"
+description = "Travado deixa todas as teclas para os programas (bom com o Vim); Ctrl+G destrava."
+[options.default_mode.labels]
+normal = "Atalhos do zellij ligados"
+locked = "Travado (Ctrl+G destrava)"
+
+[options.mouse_mode]
+type = "bool"
+default = true
+label = "Mouse"
+section = "Uso"
+description = "Clicar para focar painéis e rolar."
+
+[options.copy_on_select]
+type = "bool"
+default = true
+label = "Copiar ao selecionar"
+section = "Uso"
+
+[options.scrollback]
+type = "number"
+min = 1000
+max = 100000
+default = 10000
+label = "Linhas de histórico por painel"
+section = "Uso"

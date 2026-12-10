@@ -3,6 +3,7 @@ id = "tmux"
 name = "tmux"
 description = "Multiplexador de terminal (prefixo Ctrl+A)"
 platforms = ["linux", "macos"]
+tags = ["tmux", "terminal"]
 
 # Com root: pacote da distro.
 [[install]]
@@ -248,3 +249,150 @@ label = "Abrir links da tela (fzf-url)"
 section = "Descobrir"
 description = "Prefixo + u lista os links visíveis no painel; escolha um e ele abre no navegador. Precisa do fzf."
 link = "https://github.com/wfxr/tmux-fzf-url"
+
+[options.plugin_sessionist]
+type = "bool"
+default = false
+label = "Trocar e criar sessões rápido (sessionist)"
+section = "Descobrir"
+description = "Prefixo + g vai para uma sessão pelo nome, + C cria uma nova, + X fecha a atual sem sair do tmux, + S volta para a anterior, + @ leva o painel para uma sessão própria."
+link = "https://github.com/tmux-plugins/tmux-sessionist"
+
+[options.plugin_fzf]
+type = "bool"
+default = false
+label = "Menu de sessões, janelas e painéis com busca (tmux-fzf)"
+section = "Descobrir"
+description = "Prefixo + F abre um menu com busca para trocar, criar, renomear ou fechar sessões, janelas e painéis. Precisa do fzf."
+link = "https://github.com/sainnhe/tmux-fzf"
+
+[options.plugin_open]
+type = "bool"
+default = false
+label = "Abrir o que está selecionado (tmux-open)"
+section = "Descobrir"
+description = "No modo cópia, selecione um link ou arquivo e aperte o para abrir no programa padrão, Ctrl+o para abrir no editor, ou Shift+s para pesquisar na web."
+link = "https://github.com/tmux-plugins/tmux-open"
+
+[options.plugin_logging]
+type = "bool"
+default = false
+label = "Salvar o painel em arquivo (logging)"
+section = "Descobrir"
+description = "Prefixo + Shift+p liga e desliga a gravação do painel num arquivo; prefixo + Alt+p salva o que está visível. Os arquivos vão para a sua pasta pessoal."
+link = "https://github.com/tmux-plugins/tmux-logging"
+
+# ---------------------------------------------------------------- estilos prontos
+# Um clique troca várias opções de uma vez (o resto fica como está).
+
+[[preset]]
+id = "icaro"
+name = "Do Ícaro"
+group = "recursos"
+icon = "star"
+tag = "o padrão do hiraku"
+description = "Prefixo Ctrl+A, mouse, cópia para a área de transferência e janelas começando no 1."
+includes = ["Prefixo Ctrl+A", "Mouse e teclas do Vim no modo cópia", "Esc rápido para o Vim"]
+[preset.options]
+prefix = "C-a"
+mouse = "true"
+clipboard = "true"
+mode_keys = "vi"
+base_index = "1"
+escape_time = "100"
+
+[[preset]]
+id = "classico"
+name = "Clássico"
+group = "recursos"
+icon = "terminal"
+tag = "como o tmux vem"
+description = "Os atalhos de fábrica do tmux: prefixo Ctrl+B, janelas a partir do 0 e sem mouse. Bom para quem usa o tmux em servidores."
+includes = ["Prefixo Ctrl+B", "Janelas começam no 0", "Sem mouse, teclas do Emacs no modo cópia"]
+[preset.options]
+prefix = "C-b"
+mouse = "false"
+clipboard = "false"
+mode_keys = "emacs"
+base_index = "0"
+escape_time = "500"
+
+[[preset]]
+id = "sessoes"
+name = "Sessões que voltam"
+group = "recursos"
+icon = "bolt"
+tag = "sobrevive ao reboot"
+description = "O do Ícaro mais os plugins que salvam e reabrem tudo como estava, e o menu de sessões."
+includes = ["Salva a cada 15 min e restaura ao abrir", "Prefixo + g / C / X para sessões", "Prefixo + F: menu com busca"]
+[preset.options]
+prefix = "C-a"
+mouse = "true"
+plugin_resurrect = "true"
+plugin_continuum = "true"
+plugin_sessionist = "true"
+plugin_fzf = "true"
+
+[[preset]]
+id = "barra-ciano"
+name = "Ciano"
+group = "aparencia"
+icon = "bars"
+tag = "a barra do hiraku"
+description = "Barra embaixo, destaque ciano sobre cinza escuro e relógio com segundos."
+includes = ["Barra embaixo", "Destaque ciano", "Relógio com segundos"]
+[preset.options]
+status = "true"
+status_position = "bottom"
+accent = "#00ffff"
+status_bg = "#262626"
+status_fg = "#bcbcbc"
+border = "#444444"
+clock = "%H:%M:%S"
+
+[[preset]]
+id = "barra-rosa"
+name = "Rosa"
+group = "aparencia"
+icon = "heart"
+tag = "combina com o tema do app"
+description = "Barra em cima, destaque rosa e relógio sem segundos."
+includes = ["Barra em cima", "Destaque rosa", "Relógio sem segundos"]
+[preset.options]
+status = "true"
+status_position = "top"
+accent = "#c2577f"
+status_bg = "#1e1a22"
+status_fg = "#d8cfd6"
+border = "#3a3340"
+clock = "%H:%M"
+
+[[preset]]
+id = "barra-nord"
+name = "Nord"
+group = "aparencia"
+icon = "moon"
+tag = "azul frio"
+description = "As cores do Nord: azul gelo sobre cinza azulado."
+includes = ["Barra embaixo", "Destaque azul gelo", "Bordas discretas"]
+[preset.options]
+status = "true"
+status_position = "bottom"
+accent = "#88c0d0"
+status_bg = "#2e3440"
+status_fg = "#d8dee9"
+border = "#4c566a"
+clock = "%H:%M"
+
+[[preset]]
+id = "sem-barra"
+name = "Sem barra"
+group = "aparencia"
+icon = "minus"
+tag = "tela limpa"
+description = "Sem barra de status e sem título nos painéis. Ctrl+Espaço mostra a barra quando precisar."
+includes = ["Sem barra de status", "Sem título nos painéis"]
+[preset.options]
+status = "false"
+pane_border_status = "off"
+

@@ -3,6 +3,7 @@ id = "fzf"
 name = "fzf"
 description = "Busca fuzzy interativa"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "shell"]
 homepage = "https://github.com/junegunn/fzf"
 discover = ["shell", "tmux", "vim"]
 
@@ -38,3 +39,51 @@ provides = ["fzf"]
 when = { os = "windows" }
 method = "pkg"
 names = { scoop = "fzf" }
+
+# ---------------------------------------------------------------- opções
+# Vão para ~/.config/fzf/hiraku.sh, lido pelo shell (módulo shell) antes de ligar o fzf.
+
+[[config]]
+src = "files/hiraku.sh"
+dest = { unix = "~/.config/fzf/hiraku.sh" }
+template = true
+
+[options.layout]
+type = "choice"
+values = ["reverse", "default", "reverse-list"]
+default = "reverse"
+label = "Onde fica a busca"
+section = "Visual"
+[options.layout.labels]
+reverse = "Em cima, lista embaixo"
+default = "Embaixo, lista em cima"
+"reverse-list" = "Embaixo, lista de cima para baixo"
+
+[options.height]
+type = "choice"
+values = ["40%", "60%", "100%"]
+default = "40%"
+label = "Altura"
+section = "Visual"
+[options.height.labels]
+"40%" = "40% da tela"
+"60%" = "60% da tela"
+"100%" = "Tela cheia"
+
+[options.border]
+type = "choice"
+values = ["rounded", "sharp", "none"]
+default = "rounded"
+label = "Borda"
+section = "Visual"
+[options.border.labels]
+rounded = "Arredondada"
+sharp = "Reta"
+none = "Sem borda"
+
+[options.preview]
+type = "bool"
+default = true
+label = "Prévia do arquivo no Ctrl+T"
+section = "Uso"
+description = "Ctrl+T no shell mostra o começo do arquivo ao lado, com cores (precisa do bat)."

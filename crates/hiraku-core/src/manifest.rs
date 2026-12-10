@@ -11,6 +11,9 @@ use crate::error::{Error, Result};
 
 pub const SUPPORTED_SCHEMA: u32 = 1;
 
+/// Designações aceitas em `tags` (o app mostra cada uma como um filtro).
+pub const KNOWN_TAGS: &[&str] = &["vim", "tmux", "kitty", "terminal", "shell", "git", "arquivos", "fonte", "tema", "dev"];
+
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Manifest {
     pub schema: u32,
@@ -40,6 +43,10 @@ pub struct Manifest {
     /// Módulos em cuja aba "Descobrir" este aparece como sugestão (ex.: ["shell", "nvim"]).
     #[serde(default)]
     pub discover: Vec<String>,
+    /// Para que serve, para o filtro da página Módulos (ex.: ["vim"], ["terminal", "shell"]).
+    /// Só valores de [`KNOWN_TAGS`].
+    #[serde(default)]
+    pub tags: Vec<String>,
     /// Módulos que não podem ficar habilitados junto com este (escrevem os mesmos
     /// arquivos). Habilitar este desabilita os outros; no sync, este é pulado se um
     /// deles estiver habilitado.
@@ -463,6 +470,23 @@ impl Manifest {
         self.select_installs(env).into_iter().next()
     }
 
+    /// Para que serve (filtro "Para" do app e `hiraku modules --para`): o que está em
+    /// `tags`, mais o que se deduz do próprio id e das abas Descobrir em que aparece
+    /// (quem aparece no Descobrir do nvim serve para o Vim). Na ordem de [`KNOWN_TAGS`].
+    pub fn designations(&self) -> Vec<String> {
+        let of = |id: &str| match id {
+            "vim" | "nvim" | "vim-classico" => Some("vim"),
+            "tmux" => Some("tmux"),
+            "kitty" => Some("kitty"),
+            "shell" => Some("shell"),
+            _ => None,
+        };
+        let mut set: HashSet<&str> = self.tags.iter().map(String::as_str).collect();
+        set.extend(of(&self.id));
+        set.extend(self.discover.iter().filter_map(|d| of(d)));
+        KNOWN_TAGS.iter().filter(|t| set.contains(**t)).map(|t| t.to_string()).collect()
+    }
+
     pub fn validate(&self) -> Result<()> {
         let bad = |reason: String| Error::Invalid {
             id: self.id.clone(),
@@ -521,6 +545,9 @@ impl Manifest {
         }
         if let Some(bad_id) = self.conflicts.iter().find(|d| !is_valid_id(d) || *d == &self.id) {
             return Err(bad(format!("conflicts: '{bad_id}' inválido")));
+        }
+        if let Some(t) = self.tags.iter().find(|t| !KNOWN_TAGS.contains(&t.as_str())) {
+            return Err(bad(format!("tags: '{t}' não é uma designação conhecida ({})", KNOWN_TAGS.join(", "))));
         }
         if let Some(bad_id) = self.discover.iter().find(|d| !is_valid_id(d)) {
             return Err(bad(format!("discover: '{bad_id}' não é um id de módulo")));
@@ -939,6 +966,16 @@ template = true
             use_root,
             home: None,
         }
+    }
+
+    #[test]
+    fn designations_join_tags_id_and_discover() {
+        let m = Manifest::from_toml_str("schema = 1\nid = \"lazygit\"\nname = \"x\"\ntags = [\"git\", \"terminal\"]\ndiscover = [\"nvim\", \"tmux\", \"outro\"]\n", "t").unwrap();
+        assert_eq!(m.designations(), ["vim", "tmux", "terminal", "git"], "na ordem de KNOWN_TAGS, sem repetir");
+        let own = Manifest::from_toml_str("schema = 1\nid = \"vim-classico\"\nname = \"x\"\n", "t").unwrap();
+        assert_eq!(own.designations(), ["vim"]);
+        let bad = Manifest::from_toml_str("schema = 1\nid = \"x\"\nname = \"x\"\ntags = [\"editor\"]\n", "t");
+        assert!(bad.is_err_and(|e| e.to_string().contains("designação")));
     }
 
     #[test]

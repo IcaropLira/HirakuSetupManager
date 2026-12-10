@@ -1,0 +1,45 @@
+schema = 1
+id = "dust"
+name = "dust"
+description = "O que está ocupando o disco, em árvore com barras (dust ~/Downloads)"
+platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "arquivos"]
+homepage = "https://github.com/bootandy/dust"
+discover = ["shell"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["dust"]
+method = "release"
+version = "1.1.1"
+url = "https://github.com/bootandy/dust/releases/download/v{version}/dust-v{version}-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "4d0e7f3e39ce85e98cc69260ab6f40e460a455cd8575af1ba70d14a2940ae553"
+dest = "~/.local/share/hiraku/dust"
+strip_components = 1
+bins = [{ src = "dust", link = "~/.local/bin/dust" }]
+bump = { github = "bootandy/dust" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["dust"]
+method = "release"
+version = "1.1.1"
+url = "https://github.com/bootandy/dust/releases/download/v{version}/dust-v{version}-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "a100dd63fd992a830cb9b5c3f42b1d4053a8717726cacf50db3bf29def0c34ff"
+dest = "~/.local/share/hiraku/dust"
+strip_components = 1
+bins = [{ src = "dust", link = "~/.local/bin/dust" }]
+bump = { github = "bootandy/dust" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "dust" }
+provides = ["dust"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "dust" }
+provides = ["dust"]
+

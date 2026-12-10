@@ -43,6 +43,9 @@ const MODULES = {
   fastfetch: "lucide:monitor-cog", fd: "lucide:folder-search", fzf: "lucide:list-filter", glow: "lucide:book-text",
   "icaro-themes": "lucide:swatch-book", lazygit: "lucide:git-branch", ripgrep: "lucide:file-search", tealdeer: "lucide:book-open",
   zoxide: "lucide:compass", "font-jetbrains-mono": "lucide:type", "font-fira-code": "lucide:type", "font-caskaydia-cove": "lucide:type",
+  "font-hack": "lucide:type", "font-meslo": "lucide:type", delta: "lucide:file-diff", atuin: "lucide:rotate-ccw-clock",
+  zellij: "lucide:panels-top-left", jq: "lucide:braces", gh: "logos:github-icon", dust: "lucide:hard-drive", hyperfine: "lucide:timer",
+  direnv: "lucide:folder-cog", lf: "lucide:folder-kanban",
 };
 // Sistemas, desktops e fontes de apps
 const OS = {
@@ -59,7 +62,7 @@ const UI = [
   "check", "arrow-up", "info", "play", "square", "rotate-cw", "ellipsis", "download", "trash-2", "pin", "pin-off", "external-link",
   "x", "plus", "shield-check", "triangle-alert", "circle-x", "circle-check", "skip-forward", "minus", "package", "eye",
   "folder-open", "wand-sparkles", "app-window", "power", "lock", "chevron-right", "clock", "upload", "copy", "scale", "type",
-  "keyboard", "mic-off", "wrench", "image", "badge-check", "hard-drive",
+  "keyboard", "mic-off", "wrench", "code", "folder", "image", "badge-check", "hard-drive",
   "mouse", "lightbulb", "volume-2", "volume-x", "mic", "sun", "plug", "touchpad", "monitor-cog",
   "cpu", "memory-stick", "battery", "battery-charging", "network", "thermometer", "fan", "usb", "gauge", "wifi", "activity",
 ];

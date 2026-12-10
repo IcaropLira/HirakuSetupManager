@@ -758,6 +758,7 @@ mod tests {
                 ],
                 homepage: None,
                 discover: Vec::new(),
+                tags: Vec::new(),
                 presets: Vec::new(),
             },
             ModuleInfo {
@@ -769,6 +770,7 @@ mod tests {
                 options: vec![],
                 homepage: None,
                 discover: Vec::new(),
+                tags: Vec::new(),
                 presets: Vec::new(),
             },
         ]

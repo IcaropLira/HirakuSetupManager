@@ -1,0 +1,45 @@
+schema = 1
+id = "hyperfine"
+name = "hyperfine"
+description = "Mede o tempo de comandos com estatística (hyperfine 'sort a.txt' 'sort -u a.txt')"
+platforms = ["linux", "macos", "windows"]
+tags = ["dev", "terminal"]
+homepage = "https://github.com/sharkdp/hyperfine"
+discover = ["shell"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["hyperfine"]
+method = "release"
+version = "1.19.0"
+url = "https://github.com/sharkdp/hyperfine/releases/download/v{version}/hyperfine-v{version}-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "825287143f397774093539ca2458854ab3735c0e8a1aaf075c22edce7d261556"
+dest = "~/.local/share/hiraku/hyperfine"
+strip_components = 1
+bins = [{ src = "hyperfine", link = "~/.local/bin/hyperfine" }]
+bump = { github = "sharkdp/hyperfine" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["hyperfine"]
+method = "release"
+version = "1.19.0"
+url = "https://github.com/sharkdp/hyperfine/releases/download/v{version}/hyperfine-v{version}-aarch64-unknown-linux-gnu.tar.gz"
+sha256 = "7f9c0522e1acf869e0558e085c43f2cea3e30e4f7a4b7bc3d5540cbdee7b4273"
+dest = "~/.local/share/hiraku/hyperfine"
+strip_components = 1
+bins = [{ src = "hyperfine", link = "~/.local/bin/hyperfine" }]
+bump = { github = "sharkdp/hyperfine" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "hyperfine" }
+provides = ["hyperfine"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "hyperfine" }
+provides = ["hyperfine"]
+
