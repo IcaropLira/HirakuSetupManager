@@ -3,6 +3,7 @@ id = "kitty"
 name = "kitty"
 description = "Terminal com aceleração de GPU, com paleta e transparência configuráveis"
 platforms = ["linux", "macos"]
+tags = ["kitty", "terminal"]
 requires = ["font-jetbrains-mono", "font-fira-code", "font-caskaydia-cove"]
 
 # Opções do terminal, por área (Cores e fundo, Fonte, Janela, Cursor, Abas).

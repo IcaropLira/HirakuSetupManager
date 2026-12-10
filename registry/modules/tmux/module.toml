@@ -3,6 +3,7 @@ id = "tmux"
 name = "tmux"
 description = "Multiplexador de terminal (prefixo Ctrl+A)"
 platforms = ["linux", "macos"]
+tags = ["tmux", "terminal"]
 
 # Com root: pacote da distro.
 [[install]]

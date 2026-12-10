@@ -3,6 +3,7 @@ id = "nvim"
 name = "Neovim"
 description = "Neovim com lazy.nvim, LSP, temas do Ícaro e autocomplete"
 platforms = ["linux", "macos", "windows"]
+tags = ["vim"]
 requires = ["icaro-themes", "font-jetbrains-mono"]
 
 # Linux: build oficial do Neovim em ~/.local (as distros ficam para trás), com ou sem root.

@@ -3,6 +3,7 @@ id = "jdk"
 name = "JDK 21 (Temurin)"
 description = "JDK para Java no vim/nvim (jdtls, javac)"
 platforms = ["linux", "macos"]
+tags = ["dev"]
 
 # Linux: Temurin 21 portátil em ~/.local, com ou sem root (o default-jdk de distros como o Mint é 11, velho para o jdtls).
 # `bump` fixa o arquivo versionado para onde a API da Adoptium redireciona.

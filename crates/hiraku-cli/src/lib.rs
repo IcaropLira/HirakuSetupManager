@@ -35,6 +35,8 @@ USO:
   hiraku install <módulo> [--user|--system] [--registry DIR]
                                       instala de fato e grava o lockfile
   hiraku status                       lista o que o hiraku instalou (lockfile)
+  hiraku modules [--para vim|tmux|kitty|terminal|shell|git|arquivos|fonte|tema|dev] [busca]
+                                      lista os módulos (● = habilitado) e para que servem
   hiraku configure <módulo> [--set chave=valor]... [--first-apply backup|pending]
                                       aplica as configs com merge de 3 vias
   hiraku conflicts                    lista configs com versão nova pendente
@@ -148,6 +150,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("plan") => cmd_plan(&args[1..]),
         Some("install") => cmd_install(&args[1..]),
         Some("status") => cmd_status(),
+        Some("modules") => cmd_modules(&args[1..]),
         Some("configure") => cmd_configure(&args[1..]),
         Some("conflicts") => cmd_conflicts(),
         Some("diff") => cmd_diff(&args[1..]),
@@ -780,6 +783,49 @@ fn cmd_set(args: &[String]) -> Result<(), String> {
     settings.set_option(id, key, value);
     save_settings(&file, &settings)?;
     println!("{id}: {key} = {value}");
+    Ok(())
+}
+
+/// Lista os módulos do registry, com filtro por designação (`--para vim`) e busca.
+fn cmd_modules(args: &[String]) -> Result<(), String> {
+    let mut rest = Vec::new();
+    let mut para: Option<String> = None;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "--para" {
+            let t = it.next().ok_or("--para exige uma designação")?.to_lowercase();
+            if !hiraku_core::manifest::KNOWN_TAGS.contains(&t.as_str()) {
+                return Err(format!("designação '{t}' não existe; use uma de: {}", hiraku_core::manifest::KNOWN_TAGS.join(", ")));
+            }
+            para = Some(t);
+        } else {
+            rest.push(a.clone());
+        }
+    }
+    let flags = parse_flags(&rest)?;
+    let known = registry::load_dir(&registry_dir(&flags)?).map_err(|e| e.to_string())?;
+    let (_, _, settings) = load_settings()?;
+    let term = flags.positional.join(" ").to_lowercase();
+    let mut n = 0;
+    for m in &known {
+        let tags = m.designations();
+        if para.as_ref().is_some_and(|p| !tags.contains(p)) {
+            continue;
+        }
+        let hay = format!("{} {} {} {}", m.id, m.name, m.description, tags.join(" ")).to_lowercase();
+        if !term.is_empty() && !hay.contains(&term) {
+            continue;
+        }
+        n += 1;
+        let mark = if settings.modules.contains(&m.id) { "●" } else { " " };
+        println!("{mark} {:<20} {}", m.id, m.description);
+        if !tags.is_empty() {
+            println!("  {:<20} para: {}", "", tags.join(", "));
+        }
+    }
+    if n == 0 {
+        println!("nenhum módulo com esse filtro");
+    }
     Ok(())
 }
 

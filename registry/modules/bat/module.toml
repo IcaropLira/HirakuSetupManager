@@ -3,6 +3,7 @@ id = "bat"
 name = "bat"
 description = "Substituto do cat com realce de sintaxe"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "shell", "arquivos"]
 homepage = "https://github.com/sharkdp/bat"
 discover = ["shell", "nvim"]
 

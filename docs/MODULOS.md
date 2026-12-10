@@ -33,6 +33,24 @@ O registry tem **25 módulos**.
 | `vim-classico` | **Vim clássico (old school)** — O Vim do Ícaro de antes do Neovim e do app, instalado do jeito que era: escolha a versão na linha do tempo. Não roda junto com o Vim moderno (habilitar um desliga o outro) | Linux | só configuração | — | 1 | — | substitui `vim` |
 | `zoxide` | **zoxide** — cd mais esperto (aprende suas pastas) | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 0.11.0 | — | — | — |
 
+## Por designação
+
+O filtro **Para** da página Módulos (e `hiraku modules --para <designação>`). Vem das `tags`
+do manifest, do próprio programa e das abas Descobrir em que ele aparece.
+
+| Para | Módulos |
+|---|---|
+| Vim e Neovim (`vim`) | `bat`, `fd`, `fzf`, `icaro-themes`, `lazygit`, `nvim`, `ripgrep`, `vim`, `vim-classico` |
+| tmux (`tmux`) | `btop`, `fzf`, `icaro-themes`, `lazygit`, `tmux` |
+| kitty (`kitty`) | `btop`, `fastfetch`, `font-caskaydia-cove`, `font-fira-code`, `font-jetbrains-mono`, `glow`, `icaro-themes`, `kitty`, `starship` |
+| Terminal (`terminal`) | `bat`, `btop`, `eza`, `fastfetch`, `fd`, `font-caskaydia-cove`, `font-fira-code`, `font-jetbrains-mono`, `fzf`, `glow`, `kitty`, `lazygit`, `ripgrep`, `shell`, `starship`, `tealdeer`, `tmux`, `zoxide` |
+| Shell (`shell`) | `bat`, `btop`, `eza`, `fastfetch`, `fd`, `fzf`, `glow`, `lazygit`, `ripgrep`, `shell`, `starship`, `tealdeer`, `zoxide` |
+| Git (`git`) | `lazygit` |
+| Arquivos (`arquivos`) | `bat`, `eza`, `fd`, `zoxide` |
+| Fontes (`fonte`) | `font-caskaydia-cove`, `font-fira-code`, `font-jetbrains-mono` |
+| Temas (`tema`) | `icaro-themes` |
+| Desenvolvimento (`dev`) | `dev-prereqs`, `jdk`, `node` |
+
 ## Pacotes do sistema que o hiraku instala
 
 Com sudo, estes são os únicos pacotes que o hiraku instala pelo gerenciador da distro. É

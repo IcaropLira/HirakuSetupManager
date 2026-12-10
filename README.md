@@ -137,6 +137,9 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   - **Templates**: o texto de todo arquivo novo `.cpp`, `.c`, `.py` e `.java`
     (`__CURSOR__` marca onde o cursor começa).
   A Central de configurações dentro do Neovim (`:RF`) mostra e altera os mesmos valores.
+- **Módulos** com busca e filtro **Para**: só os do Vim e Neovim, do tmux, do kitty, do
+  terminal, do shell, de Git, fontes, temas ou desenvolvimento (cada card mostra para que
+  serve; clicar filtra). No terminal: `hiraku modules --para vim`.
 - **Descobrir** (uma aba em cada programa): plugins e programas que combinam com ele,
   desligados até você ligar — sessões que sobrevivem ao reboot no tmux (resurrect/continuum),
   `Ctrl+h/j/k/l` entre tmux e editor, flash/oil/surround/lazygit no Neovim, fzf/commentary/

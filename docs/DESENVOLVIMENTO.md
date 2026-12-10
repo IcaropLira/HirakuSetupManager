@@ -162,6 +162,13 @@ Versões e `sha256` são preenchidos por `hiraku registry bump` (o `registry.yml
 segunda); o `install` recusa placeholder. Veja também `registry/README.md` e
 `examples/settings.toml`.
 
+**Para que serve** (`tags`): cada manifest diz em quais filtros da página Módulos ele entra,
+com valores de uma lista fechada (`KNOWN_TAGS` em `manifest.rs`: `vim`, `tmux`, `kitty`,
+`terminal`, `shell`, `git`, `arquivos`, `fonte`, `tema`, `dev`; outro valor é erro no
+`validate`). O app ainda deduz o resto (`Manifest::designations`): o próprio programa
+(`nvim` → Vim e Neovim) e as abas Descobrir em que ele aparece (`discover = ["tmux"]` →
+tmux). Ex.: `tags = ["git", "terminal"]`. No terminal: `hiraku modules --para tmux`.
+
 ## Vários componentes por módulo
 
 `[[install]]` com o mesmo `group` (padrão `main`) são **alternativas**: vale o primeiro que

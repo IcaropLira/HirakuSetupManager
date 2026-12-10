@@ -3,6 +3,7 @@ id = "lazygit"
 name = "lazygit"
 description = "Git em tela cheia: stage, commit, branch e rebase com o teclado"
 platforms = ["linux", "macos", "windows"]
+tags = ["git", "terminal"]
 homepage = "https://github.com/jesseduffield/lazygit"
 discover = ["shell", "nvim", "tmux"]
 

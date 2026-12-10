@@ -3,6 +3,7 @@ id = "eza"
 name = "eza"
 description = "Substituto moderno do ls (com ícones)"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "shell", "arquivos"]
 homepage = "https://github.com/eza-community/eza"
 discover = ["shell"]
 

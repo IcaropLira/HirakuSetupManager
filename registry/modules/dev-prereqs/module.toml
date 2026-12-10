@@ -3,6 +3,7 @@ id = "dev-prereqs"
 name = "Pré-requisitos de build"
 description = "git, gcc, make e unzip (treesitter e mason do nvim compilam/descompactam)"
 platforms = ["linux"]
+tags = ["dev"]
 
 # Só com root: são pacotes do sistema. Sem root o módulo não faz nada; os componentes são opcionais
 # e pulam o que já existe (provides). Falta um deles e o nvim reclama na primeira abertura.

@@ -3,6 +3,7 @@ id = "btop"
 name = "btop"
 description = "Monitor de CPU, memória, disco e processos, bonito e com mouse"
 platforms = ["linux", "macos"]
+tags = ["terminal"]
 homepage = "https://github.com/aristocratos/btop"
 discover = ["shell", "kitty", "tmux"]
 

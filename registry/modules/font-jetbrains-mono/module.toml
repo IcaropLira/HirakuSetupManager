@@ -3,6 +3,7 @@ id = "font-jetbrains-mono"
 name = "JetBrainsMono Nerd Font"
 description = "Fonte com ícones (Nerd Font) usada pelo kitty, vim e nvim"
 platforms = ["linux", "macos"]
+tags = ["fonte", "kitty", "terminal"]
 
 [[install]]
 when = { os = "macos" }

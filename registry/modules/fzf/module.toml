@@ -3,6 +3,7 @@ id = "fzf"
 name = "fzf"
 description = "Busca fuzzy interativa"
 platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "shell"]
 homepage = "https://github.com/junegunn/fzf"
 discover = ["shell", "tmux", "vim"]
 

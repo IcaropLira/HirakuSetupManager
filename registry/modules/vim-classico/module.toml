@@ -3,6 +3,7 @@ id = "vim-classico"
 name = "Vim clássico (old school)"
 description = "O Vim do Ícaro de antes do Neovim e do app, instalado do jeito que era: escolha a versão na linha do tempo. Não roda junto com o Vim moderno (habilitar um desliga o outro)"
 platforms = ["linux"]
+tags = ["vim"]
 homepage = "https://github.com/IcaropLira/HirakuSetupManager/tree/39bf06d436aa86ec76d2a70f4d547609c756a459/vim"
 # Escreve o mesmo ~/.vimrc e ~/.vim/config que o Vim moderno: um ou outro.
 conflicts = ["vim"]

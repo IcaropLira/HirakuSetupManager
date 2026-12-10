@@ -59,6 +59,8 @@ pub struct ModuleInfo {
     pub homepage: Option<String>,
     /// Módulos em cuja aba "Descobrir" este aparece.
     pub discover: Vec<String>,
+    /// Designações para o filtro (vim, tmux, kitty, terminal...).
+    pub tags: Vec<String>,
     /// Estilos prontos (Bruto, Competição, Full...).
     pub presets: Vec<PresetInfo>,
 }
@@ -92,6 +94,7 @@ pub fn build_catalog(manifests: &[(Manifest, PathBuf)], os: Os) -> Vec<ModuleInf
                 .collect(),
             homepage: m.homepage.clone(),
             discover: m.discover.clone(),
+            tags: m.designations(),
             presets: m
                 .presets
                 .iter()
@@ -423,6 +426,7 @@ mod tests {
             options: vec![],
             homepage: None,
             discover: Vec::new(),
+            tags: Vec::new(),
             presets: Vec::new(),
         };
         let cat = vec![

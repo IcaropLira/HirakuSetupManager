@@ -3,6 +3,7 @@ id = "tealdeer"
 name = "tldr (tealdeer)"
 description = "Exemplos curtos de qualquer comando: tldr tar, tldr git commit"
 platforms = ["linux", "macos"]
+tags = ["terminal"]
 homepage = "https://github.com/tealdeer-rs/tealdeer"
 discover = ["shell"]
 

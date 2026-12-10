@@ -59,7 +59,7 @@ const UI = [
   "check", "arrow-up", "info", "play", "square", "rotate-cw", "ellipsis", "download", "trash-2", "pin", "pin-off", "external-link",
   "x", "plus", "shield-check", "triangle-alert", "circle-x", "circle-check", "skip-forward", "minus", "package", "eye",
   "folder-open", "wand-sparkles", "app-window", "power", "lock", "chevron-right", "clock", "upload", "copy", "scale", "type",
-  "keyboard", "mic-off", "wrench", "image", "badge-check", "hard-drive",
+  "keyboard", "mic-off", "wrench", "code", "folder", "image", "badge-check", "hard-drive",
   "mouse", "lightbulb", "volume-2", "volume-x", "mic", "sun", "plug", "touchpad", "monitor-cog",
   "cpu", "memory-stick", "battery", "battery-charging", "network", "thermometer", "fan", "usb", "gauge", "wifi", "activity",
 ];

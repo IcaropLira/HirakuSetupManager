@@ -3,6 +3,7 @@ id = "icaro-themes"
 name = "Temas do Ícaro"
 description = "Colorschemes compartilhados pelo vim e pelo nvim (90 arquivos)"
 platforms = ["linux", "macos"]
+tags = ["tema", "vim", "kitty", "tmux"]
 
 # Mesma pasta de arquivos, dois destinos: o vim a carrega como pacote; o nvim, de dentro da própria config.
 [[config]]

@@ -3,6 +3,7 @@ id = "shell"
 name = "Shell (bash/zsh)"
 description = "Bloco no .bashrc/.zshrc, aliases (eza/bat/zoxide/fzf), starship e o visualizer de boas-vindas"
 platforms = ["linux", "macos"]
+tags = ["shell", "terminal"]
 
 # Visualizer de boas-vindas (fastfetch/neofetch) — equivale à pergunta do install.sh.
 [options.visualizer]

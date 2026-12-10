@@ -3,6 +3,7 @@ id = "starship"
 name = "starship"
 description = "Prompt rápido e configurável"
 platforms = ["linux", "macos", "windows"]
+tags = ["shell", "terminal"]
 homepage = "https://starship.rs"
 discover = ["shell", "kitty"]
 

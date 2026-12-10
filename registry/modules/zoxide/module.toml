@@ -3,6 +3,7 @@ id = "zoxide"
 name = "zoxide"
 description = "cd mais esperto (aprende suas pastas)"
 platforms = ["linux", "macos", "windows"]
+tags = ["shell", "terminal", "arquivos"]
 homepage = "https://github.com/ajeetdsouza/zoxide"
 discover = ["shell"]
 
