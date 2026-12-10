@@ -209,7 +209,12 @@ pub fn run_hooks(ctx: &HookContext, lock: &mut Lockfile, sink: &mut dyn EventSin
             module: id.to_string(),
             what: format!("hook {}", hook.name),
         });
-        match run_command_env(id, &argv, &envs, sink) {
+        let result = run_command_env(id, &argv, &envs, sink);
+        // Hook que usa `sudo -n` por dentro: entra no registro de ações com root.
+        if hook.root {
+            crate::elevate::audit(&format!("[{id}] hook {} (com sudo)", hook.name), result.is_ok());
+        }
+        match result {
             Ok(()) => {
                 if hook.on == HookTrigger::Once {
                     lock.record(

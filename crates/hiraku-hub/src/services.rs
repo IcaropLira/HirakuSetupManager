@@ -22,13 +22,29 @@ use hiraku_core::manifest::Manifest;
 use hiraku_core::schedule::{self, ProcessRunner, ScheduleDirs};
 use hiraku_core::settings::{Mode, Settings};
 use hiraku_core::sync::{self, SyncContext, SyncLock, SyncReport};
-use hiraku_core::{Environment, Event, NonInteractiveSudo};
+use hiraku_core::elevate::{self, SudoRuleStatus};
+use hiraku_core::{Environment, Event, NonInteractiveSudo, PkgManager};
 
 use crate::model::{build_conflicts, build_modules, remove_option, Snapshot};
 use crate::catalog::build_catalog;
 
 /// Cores nomeadas de um arquivo de paleta: (nome, rgb).
 pub type Colors = Vec<(String, (u8, u8, u8))>;
+
+/// O que a tela de Configurações mostra sobre o "lembrar o sudo".
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct SudoInfo {
+    /// Há gerenciador que exige root e sudo para este usuário.
+    pub available: bool,
+    pub pm: String,
+    /// /etc/sudoers.d/hiraku-<usuário>
+    pub file: String,
+    /// Texto exato que seria gravado (para o usuário ler antes de consentir).
+    pub rule: String,
+    /// Pacotes que a regra libera (os do registry).
+    pub packages: Vec<String>,
+    pub status: SudoRuleStatus,
+}
 
 pub enum WorkerMsg {
     Event(Event),
@@ -149,16 +165,60 @@ impl Services {
         }
     }
 
-    /// "Lembrar o sudo" está ligado? (o install do gerenciador roda sem senha)
-    pub fn sudo_saved(&self) -> bool {
-        self.env.privilege == Privilege::Sudo
-            && self.env.pkg_manager.is_some_and(hiraku_core::elevate::install_without_password)
+    /// Gerenciador de pacotes que exige root, se esta máquina tiver um e sudo.
+    fn sudo_pm(&self) -> Option<PkgManager> {
+        self.env
+            .pkg_manager
+            .filter(|pm| pm.needs_root())
+            .filter(|_| self.env.privilege == Privilege::Sudo)
     }
 
-    /// Liga/desliga o "lembrar o sudo": grava (ou apaga) a regra em /etc/sudoers.d,
-    /// validada pelo `visudo` antes de entrar no lugar. A senha só vai para o sudo.
+    /// Pacotes do sistema que os módulos do registry usam: o que a regra libera.
+    pub fn sudo_packages(&self) -> Vec<String> {
+        self.sudo_pm()
+            .map(|pm| elevate::registry_packages(self.manifests.iter().map(|(m, _)| m), pm))
+            .unwrap_or_default()
+    }
+
+    /// "Lembrar o sudo" está ligado? (a regra do hiraku existe no sudoers)
+    pub fn sudo_saved(&self) -> bool {
+        self.sudo_pm()
+            .is_some_and(|pm| elevate::rule_status(pm, &self.sudo_packages()).on)
+    }
+
+    /// Situação completa da regra, para a tela de Configurações: o arquivo, o texto
+    /// que seria gravado, os pacotes liberados e os que faltam, e se é a regra antiga
+    /// com curinga.
+    pub fn sudo_status(&self) -> SudoInfo {
+        let Some(pm) = self.sudo_pm() else { return SudoInfo::default() };
+        let user = elevate::current_user();
+        let packages = self.sudo_packages();
+        let status = elevate::rule_status(pm, &packages);
+        SudoInfo {
+            available: true,
+            pm: pm.as_str().to_string(),
+            file: elevate::sudoers_file(&user).display().to_string(),
+            rule: elevate::sudo_rule(&user, pm, &packages).unwrap_or_default(),
+            packages,
+            status,
+        }
+    }
+
+    /// Últimas linhas do registro de ações feitas com root (a mais nova por último).
+    pub fn root_log(&self, lines: usize) -> Vec<String> {
+        elevate::audit_tail(lines)
+    }
+
+    /// Liga/desliga o "lembrar o sudo" com a senha (app): valida a senha com o sudo e
+    /// grava (ou apaga) a regra.
     pub fn set_sudo_saved(&self, password: &str, on: bool) -> Result<String, String> {
-        use hiraku_core::elevate::{sudo_rule, sudoers_file};
+        self.set_sudo_saved_with(on, || self.sudo_authenticate(password))
+    }
+
+    /// Igual, com `auth` obtendo o root antes (CLI: `sudo -v` no terminal). Ligar
+    /// grava a regra com a lista exata de pacotes, validada pelo `visudo` antes de
+    /// entrar no lugar; desligar apaga o arquivo. Tudo vai para o registro de root.
+    pub fn set_sudo_saved_with(&self, on: bool, auth: impl FnOnce() -> Result<(), String>) -> Result<String, String> {
         use std::process::Command;
         let pm = self
             .env
@@ -168,39 +228,46 @@ impl Services {
         if self.env.privilege != Privilege::Sudo {
             return Err("esta máquina não tem sudo para você".to_string());
         }
-        let user = Command::new("id")
-            .arg("-un")
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .unwrap_or_default();
-        let file = sudoers_file(&user);
-        self.sudo_authenticate(password)?;
+        let user = elevate::current_user();
+        let file = elevate::sudoers_file(&user);
+        let file_s = file.display().to_string();
+        // Monta a regra antes de pedir a senha: se não der, nem pergunta.
+        let packages = self.sudo_packages();
+        let rule = if on {
+            Some(elevate::sudo_rule(&user, pm, &packages).ok_or_else(|| {
+                format!("não consegui montar a regra para '{user}' (usuário ou pacotes inválidos, ou {} fora de /usr/bin)", pm.as_str())
+            })?)
+        } else {
+            None
+        };
+        auth()?;
         let sudo = |args: &[&str]| -> Result<(), String> {
             let out = Command::new("sudo").arg("-n").args(args).output().map_err(|e| e.to_string())?;
-            if out.status.success() {
+            let ok = out.status.success();
+            elevate::audit(&format!("[lembrar o sudo] sudo {}", args.join(" ")), ok);
+            if ok {
                 Ok(())
             } else {
                 Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
             }
         };
-        if !on {
-            sudo(&["rm", "-f", &file.display().to_string()])?;
-            return Ok("O sudo volta a pedir senha para instalar.".to_string());
-        }
-        let rule = sudo_rule(&user, pm).ok_or_else(|| format!("não consegui montar a regra para '{user}'"))?;
+        let Some(rule) = rule else {
+            sudo(&["rm", "-f", &file_s])?;
+            return Ok("Regra apagada: o sudo volta a pedir senha para instalar.".to_string());
+        };
         std::fs::create_dir_all(&self.state_dir).map_err(|e| e.to_string())?;
         let tmp = self.state_dir.join("sudoers.tmp");
-        std::fs::write(&tmp, rule).map_err(|e| e.to_string())?;
+        std::fs::write(&tmp, &rule).map_err(|e| e.to_string())?;
         let tmp_s = tmp.display().to_string();
         let result = sudo(&["visudo", "-cf", &tmp_s])
             .map_err(|e| format!("o visudo recusou a regra: {e}"))
-            .and_then(|_| {
-                sudo(&["install", "-m", "0440", "-o", "root", "-g", "root", &tmp_s, &file.display().to_string()])
-            });
+            .and_then(|_| sudo(&["install", "-m", "0440", "-o", "root", "-g", "root", &tmp_s, &file_s]));
         let _ = std::fs::remove_file(&tmp);
         result?;
-        Ok(format!("Pronto: o {} instala sem pedir senha.", pm.as_str()))
+        Ok(format!(
+            "Pronto: {} pacote(s) do hiraku instalam sem pedir senha. O resto do sudo continua pedindo.",
+            packages.len()
+        ))
     }
 
     pub fn lock_path(&self) -> PathBuf {
@@ -435,10 +502,16 @@ impl Services {
     }
 
     pub fn modules_needing_root(&self, settings: &Settings, lock: &Lockfile) -> Result<Vec<String>, String> {
-        let list = sync::modules_needing_root(&self.manifests, settings, &self.env_for(settings), lock)
-            .map_err(|e| e.to_string())?;
-        // Com o sudo lembrado não há senha a pedir.
-        Ok(if !list.is_empty() && self.sudo_saved() { Vec::new() } else { list })
+        let env = self.env_for(settings);
+        let list = sync::modules_needing_root(&self.manifests, settings, &env, lock).map_err(|e| e.to_string())?;
+        // Com o sudo lembrado, só pede a senha o que a regra não cobre.
+        let Some(pm) = self.sudo_pm().filter(|_| !list.is_empty()) else { return Ok(list) };
+        let status = elevate::rule_status(pm, &self.sudo_packages());
+        if !status.on {
+            return Ok(list);
+        }
+        sync::modules_needing_root_except(&self.manifests, settings, &env, lock, &|p| status.covered.iter().any(|c| c == p))
+            .map_err(|e| e.to_string())
     }
 
     /// Roda o sync numa thread. O root já deve ter sido obtido antes (`sudo -v`);

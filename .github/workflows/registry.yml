@@ -79,10 +79,11 @@ jobs:
       - name: Commit das versões novas
         if: steps.cmp.outputs.publish == 'true'
         run: |
-          if [ -n "$(git status --porcelain registry)" ]; then
+          python3 scripts/gen-module-catalog.py   # docs/MODULOS.md acompanha as versões
+          if [ -n "$(git status --porcelain registry docs/MODULOS.md)" ]; then
             git config user.name "hiraku-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add registry
+            git add registry docs/MODULOS.md
             git commit -m "registry: versões novas (v$(sed -n 's/^version *= *\([0-9]*\).*/\1/p' registry/registry.toml))"
             git push
           fi

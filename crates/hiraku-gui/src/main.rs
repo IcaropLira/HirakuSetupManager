@@ -197,6 +197,19 @@ fn sudo_remember(state: State<AppState>, password: String, on: bool) -> Res<Stri
     services(&state)?.set_sudo_saved(&password, on)
 }
 
+/// A regra do "lembrar o sudo": arquivo, texto, pacotes liberados e os que faltam.
+#[tauri::command]
+async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::SudoInfo> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
+}
+
+/// Últimas linhas do registro de ações feitas com root.
+#[tauri::command]
+fn root_log(state: State<AppState>) -> Res<Vec<String>> {
+    Ok(services(&state)?.root_log(200))
+}
+
 #[derive(Clone, Serialize)]
 struct SyncLine {
     line: String,
@@ -489,6 +502,8 @@ fn main() -> ExitCode {
             needs_root,
             sudo_auth,
             sudo_remember,
+            sudo_status,
+            root_log,
             health,
             uninstall,
             apply_preset,

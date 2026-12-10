@@ -43,6 +43,17 @@ jobs:
       - name: Vim e Neovim abrem sem erro
         run: python3 scripts/smoke-editors.py
 
+  # docs/MODULOS.md é gerado dos manifests: falha se alguém mexer no registry e esquecer.
+  docs:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Catálogo de módulos em dia
+        run: python3 scripts/gen-module-catalog.py --check
+
   # O `hiraku` estático que vai para a release (roda em PC de laboratório sem sudo)
   # e o instalar-sem-sudo.sh: compila, confere que é estático e roda.
   cli-estatico:

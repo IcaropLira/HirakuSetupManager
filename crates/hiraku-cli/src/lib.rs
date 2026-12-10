@@ -55,6 +55,11 @@ USO:
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
+  hiraku sudo status|remember|forget|log
+                                      lembrar o sudo: status mostra a regra e os pacotes que
+                                      ela libera; remember mostra a regra e pede confirmação
+                                      antes de gravar; forget apaga a regra; log lista as
+                                      últimas ações feitas com root
   hiraku registry bump [módulo]... [--registry DIR] [--check]
                                       (mantenedor do registry) busca as versões mais novas,
                                       baixa, calcula o sha256 e reescreve os manifests
@@ -104,6 +109,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("report") => cmd_report(),
         Some("schedule") => cmd_schedule(&args[1..]),
         Some("tui") => cmd_tui(&args[1..]),
+        Some("sudo") => cmd_sudo(&args[1..]),
         // Sem argumentos num terminal interativo abre a TUI; em script, mostra a ajuda.
         None if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() => cmd_tui(&[]),
         _ => {
@@ -969,4 +975,75 @@ fn cmd_tui(args: &[String]) -> Result<(), String> {
     let flags = parse_flags(args)?;
     let services = hiraku_tui::services::Services::open(flags.registry.clone())?;
     hiraku_tui::run(services)
+}
+
+fn cmd_sudo(args: &[String]) -> Result<(), String> {
+    let flags = parse_flags(args)?;
+    let services = hiraku_tui::services::Services::open(flags.registry.clone())?;
+    let root = || SudoElevator.ensure_root().map_err(|e| e.to_string());
+    match flags.positional.first().map(String::as_str) {
+        None | Some("status") => {
+            let info = services.sudo_status();
+            if !info.available {
+                println!("Aqui não há o que lembrar: os programas não precisam de sudo para instalar, ou não há sudo para você.");
+                return Ok(());
+            }
+            let st = &info.status;
+            let state = if st.wide {
+                "LIGADO com a regra antiga, ampla (qualquer pacote, até um arquivo local). Rode `hiraku sudo remember` para trocar pela restrita."
+            } else if st.on {
+                "ligado"
+            } else {
+                "desligado (instalar pede senha)"
+            };
+            println!("lembrar o sudo: {state}");
+            println!("arquivo: {}", info.file);
+            println!("pacotes do {} que a regra libera ({}): {}", info.pm, info.packages.len(), info.packages.join(" "));
+            if st.on && !st.wide && !st.missing.is_empty() {
+                println!("ainda pedem senha (regra desatualizada): {}  ->  hiraku sudo remember", st.missing.join(" "));
+            }
+            Ok(())
+        }
+        Some("remember") => {
+            let info = services.sudo_status();
+            if !info.available {
+                return Err("aqui os programas não precisam de sudo para instalar, ou não há sudo para você".to_string());
+            }
+            if info.rule.is_empty() {
+                return Err(format!("não consegui montar a regra (o {} está fora de /usr/bin?)", info.pm));
+            }
+            println!("Esta regra vai para {}:\n\n{}", info.file, info.rule);
+            println!("Com ela, qualquer programa rodando como você pode instalar esses pacotes (só eles) sem");
+            println!("senha, e instalar um pacote roda os scripts dele como root. O resto do sudo continua");
+            println!("pedindo senha. Para desfazer: hiraku sudo forget.\n");
+            if !std::io::stdin().is_terminal() {
+                return Err("a confirmação precisa de um terminal (rode `hiraku sudo remember` num terminal)".to_string());
+            }
+            print!("Gravar a regra? Digite \"sim\" para confirmar: ");
+            std::io::stdout().flush().map_err(|e| e.to_string())?;
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+            if answer.trim() != "sim" {
+                println!("Nada foi gravado.");
+                return Ok(());
+            }
+            println!("{}", services.set_sudo_saved_with(true, root)?);
+            Ok(())
+        }
+        Some("forget") => {
+            println!("{}", services.set_sudo_saved_with(false, root)?);
+            Ok(())
+        }
+        Some("log") => {
+            let lines = services.root_log(50);
+            if lines.is_empty() {
+                println!("Nenhuma ação com root registrada ainda.");
+            }
+            for line in lines {
+                println!("{line}");
+            }
+            Ok(())
+        }
+        Some(other) => Err(format!("hiraku sudo {other}? use status, remember, forget ou log")),
+    }
 }
