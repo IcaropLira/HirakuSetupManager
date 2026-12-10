@@ -1,5 +1,6 @@
 // Eventos da página (delegação de cliques) e ações.
 import { runAdvice } from "../components/advice.js";
+import { globalClick, globalIcons } from "../components/global-look.js";
 import { DISC, discoverMods } from "../components/discover.js";
 import { sectionsOf } from "../components/options.js";
 import { applyPreset, fixAlias, STYLE } from "../components/presets.js";
@@ -23,7 +24,7 @@ import { wzOpen } from "../views/wizard.js";
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel],[data-glth],[data-glfont],[data-glfilter]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -45,6 +46,7 @@ export function bindView() {
     if (d.apply) return runSync(d.apply);
     if (d.review) return reviewOpen(d.review);
     if (d.adv) return runAdvice(d.adv, d.mod);
+    if (d.glth || d.glfont || d.glfilter) return globalClick(t);
     if (Object.keys(d).some(k => k.startsWith("pf"))) return profilesClick(t);
     if (d.cf) { S.CONFLICT_SEL = Number(d.cf); return render(); }
     if (d.resolve) {
@@ -79,6 +81,7 @@ export function bindView() {
       catch (err) { fail(err); }
       return reload();
     }
+    if (e.target.id === "glicons") return globalIcons(e.target.checked);
     if (e.target.id === "live") { UI.live = e.target.checked; saveUI(); toast(UI.live ? "Aplicar ao vivo: ligado" : "Aplicar ao vivo: desligado — revise e aplique quando quiser"); render(); }
   };
 }

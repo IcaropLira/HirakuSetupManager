@@ -1,5 +1,6 @@
 // Página Personalizar: categorias, seções e um programa por vez.
 import { DISC, discoverHTML, discoverMods } from "../components/discover.js";
+import { GLOBAL, globalHTML } from "../components/global-look.js";
 import { changedCount, customMods, optionRow, sectionsOf, specLabel } from "../components/options.js";
 import { editorPreview, pIcon, presetsHTML, STYLE } from "../components/presets.js";
 import { tile } from "../core/consts.js";
@@ -42,15 +43,25 @@ export const SEC_INFO = {
 };
 export const catOf = sec => SEC_CAT[sec] || "Outros";
 
-export function viewCustom() {
-  const mods = customMods();
-  if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
-  if (!mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
-  const m = mods.find(x => x.id === S.CZ_MOD);
-  const rail = mods.map(x => {
+function railHTML(mods) {
+  return mods.map(x => {
     const n = changedCount(x);
     return `<button class="cz-item ${x.id === S.CZ_MOD ? "on" : ""}" data-czmod="${x.id}">${tile(x, "sm")}<span><b>${esc(x.name)}</b><small>${x.options.length} opções${n ? ` · <em>${n} alterada${n > 1 ? "s" : ""}</em>` : ""}</small></span></button>`;
   }).join("");
+}
+
+export function viewCustom() {
+  const mods = customMods();
+  if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
+  if (S.CZ_MOD !== GLOBAL && !mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
+  const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="pj-tile sm gl-ic">✦</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`;
+  if (S.CZ_MOD === GLOBAL) {
+    return `<div class="hx-wrap one"><div class="cz"><aside class="cz-rail glass" aria-label="Programas">
+      <div class="cz-live"><label class="sw"><input type="checkbox" id="live" ${UI.live ? "checked" : ""}><i></i></label><span>Aplicar ao vivo</span></div>
+      ${globalItem}${railHTML(mods)}</aside>${globalHTML()}</div></div>`;
+  }
+  const m = mods.find(x => x.id === S.CZ_MOD);
+  const rail = globalItem + railHTML(mods);
   const specs = sortedSpecs([m]);
   const dmods = discoverMods(m.id);
   const dopts = specs.filter(s => s.section === DISC);
