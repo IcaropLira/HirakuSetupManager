@@ -237,7 +237,7 @@ function customHTML(mods, settings, opts = {}) {
   const sections = mods.filter(m => m.options.length).map(m => {
     let specs = sortedSpecs([m]);
     // No assistente, dos editores só a aparência (o resto fica para o hub).
-    if (opts.wizard) specs = specs.filter(s => !s.section || s.section === "Aparência");
+    if (opts.wizard) specs = specs.filter(s => !s.section || WZ_LOOK_SECTIONS.has(s.section));
     if (!specs.length) return "";
     const groups = sectionsOf(specs).map(sec => {
       const rows = specs.filter(s => (s.section || "") === sec).map(s => optionRow(s, settings)).join("");
@@ -1409,6 +1409,8 @@ function appUpdateDialog() {
 
 // ------------------------------------------------------------------ assistente
 let WZ = null;
+// Seções que o passo "Aparência" do assistente mostra (o resto fica em Personalizar).
+const WZ_LOOK_SECTIONS = new Set(["Aparência", "Estilo", "Tema e cores", "Cores e fundo", "Fonte"]);
 const WZ_STEPS = [["mode", "Permissões"], ["editor", "Editor"], ["modules", "O que instalar"], ["look", "Aparência"], ["updates", "Atualizações"], ["review", "Revisar e instalar"]];
 function wzOpen(first) {
   const s = JSON.parse(JSON.stringify(SNAP.settings));
@@ -1660,5 +1662,6 @@ const MOCK = {
     return { started_at: Date.now() / 1000 - 40, finished_at: Date.now() / 1000 - 30, registry_version: 1, registry_source: "embedded", notes: [], modules: mods.map(id => ({ id, status: id === "kitty" ? "updated" : id === "tmux" ? "installed" : "config_only", detail: id === "kitty" ? "0.38.0 -> 0.39.1" : null, major: false, error: null, configs: id === "kitty" ? [{ dest: "/home/icaro/.config/kitty/current-theme.conf", outcome: "Updated" }] : [], hooks: id === "kitty" ? [{ name: "reload-config", outcome: "ran" }] : [] })) };
   },
 };
+window.MOCK = MOCK; // os testes de interface leem o estado simulado por aqui
 
 boot();

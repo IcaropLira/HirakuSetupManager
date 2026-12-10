@@ -205,6 +205,7 @@ dos manifests). Resumo:
 
 ```sh
 cargo test --workspace --exclude hiraku-gui
+npm install && npm run test:ui     # testes de interface (Playwright)
 cargo run -p hiraku-gui            # app (Linux: libwebkit2gtk-4.1-dev)
 cargo run -p hiraku-cli -- tui     # versão de terminal
 ```
