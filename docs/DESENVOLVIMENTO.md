@@ -69,6 +69,30 @@ instalar, aparência com pré-visualização, atualizações automáticas, revis
 - **Configurações** (⚙): os mesmos 15 temas, cor de destaque e fonte dos títulos do Comics
   Manager; modo user/system; refazer o assistente.
 
+### Organização da interface
+
+Módulos ES nativos, sem build (o Tauri e o navegador carregam direto):
+
+```
+ui/index.html          esqueleto da janela; carrega styles/*.css e js/main.js
+ui/styles/             base (tokens e temas), layout, components, wizard, options,
+                       features, presets, sudo — na ordem em que o index.html liga
+ui/js/main.js          ponto de entrada (boot)
+ui/js/core/            backend (call/on), state (o estado mutável fica em `S`: S.INFO,
+                       S.SNAP, S.VIEW...), app (render e navegação), sync, events, menus,
+                       appupdate, consts, util, dom
+ui/js/components/      peças usadas em mais de uma tela: options (controles das opções),
+                       presets (estilos e mini editor), discover, modal
+ui/js/views/           páginas: home, modules, custom, conflicts, updates, settings, wizard
+ui/js/dialogs/         janelas: health, uninstall, sudo, pin
+ui/js/dev/mock.js      backend simulado (navegador sem Tauri e testes); o app de verdade
+                       nunca carrega (import dinâmico só sem `window.__TAURI__`)
+```
+
+Um import ES não pode ser reatribuído, por isso o que muda vive em `S` (de `core/state.js`).
+`npm run lint` (ESLint) pega nome não declarado e import esquecido ou sobrando; o CI roda
+junto com os testes de interface.
+
 Quando precisa de root, o app pede a senha numa janela e a entrega ao `sudo -S -v` (nada é
 guardado); os `sudo -n` do sync reaproveitam o ticket. Com argumentos o binário vira o CLI
 (`hiraku-setup-manager sync --unattended` é o que o agendador roda), e o `.deb`/`.rpm`
@@ -103,7 +127,7 @@ cargo run -p hiraku-cli -- conflicts
 ## Testes de interface
 
 A interface do app (`crates/hiraku-gui/ui`) roda no navegador com um backend simulado (o
-`MOCK` do `app.js`) no lugar do Tauri. Os testes em `crates/hiraku-gui/ui-tests` (Playwright)
+`MOCK` de `ui/js/dev/mock.js`) no lugar do Tauri. Os testes em `crates/hiraku-gui/ui-tests` (Playwright)
 alimentam esse MOCK com o catálogo e as prévias **reais** do registry, gerados pelo mesmo
 código do app (`cargo run -p hiraku-hub --example mock_data`), e falham em qualquer erro de
 JavaScript da página.

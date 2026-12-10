@@ -55,6 +55,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - name: Lint (nome não declarado, import esquecido)
+        run: npm run lint
       - run: npx playwright install --with-deps chromium
       - name: Testes de interface
         run: npm run test:ui

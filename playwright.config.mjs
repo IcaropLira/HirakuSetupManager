@@ -1,5 +1,5 @@
 // Testes de interface do app desktop: a página roda no navegador com o MOCK do
-// app.js no lugar do backend Tauri, alimentado pelo catálogo real do registry
+// ui/js/dev/mock.js no lugar do backend Tauri, alimentado pelo catálogo real do registry
 // (crates/hiraku-hub/examples/mock_data.rs). Rode com `npm run test:ui`.
 import { defineConfig } from "@playwright/test";
 

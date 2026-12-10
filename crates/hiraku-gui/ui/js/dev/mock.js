@@ -1,0 +1,111 @@
+// Backend simulado para o navegador sem Tauri e para os testes de interface.
+// Os testes injetam o catálogo real em window.MOCK_EXTRA.
+
+export const MOCK = {
+  listeners: {},
+  settings: null,
+  first: true,
+  pal: { navy: ["#0b1220", "#dbeafe", ["#1e293b", "#f87171", "#4ade80", "#facc15", "#60a5fa", "#c084fc", "#22d3ee", "#e2e8f0"]], nord: ["#2e3440", "#d8dee9", ["#3b4252", "#bf616a", "#a3be8c", "#ebcb8b", "#81a1c1", "#b48ead", "#88c0d0", "#e5e9f0"]], dracula: ["#282a36", "#f8f8f2", ["#21222c", "#ff5555", "#50fa7b", "#f1fa8c", "#bd93f9", "#ff79c6", "#8be9fd", "#f8f8f2"]], gruvbox: ["#282828", "#ebdbb2", ["#282828", "#cc241d", "#98971a", "#d79921", "#458588", "#b16286", "#689d6a", "#a89984"]], catppuccin: ["#1e1e2e", "#cdd6f4", ["#45475a", "#f38ba8", "#a6e3a1", "#f9e2af", "#89b4fa", "#f5c2e7", "#94e2d5", "#bac2de"]], purple: ["#17111f", "#e9d5ff", ["#2e1f42", "#f472b6", "#86efac", "#fde68a", "#a78bfa", "#e879f9", "#67e8f9", "#ede9fe"]], solarized_light: ["#fdf6e3", "#586e75", ["#073642", "#dc322f", "#859900", "#b58900", "#268bd2", "#d33682", "#2aa198", "#eee8d5"]], sunset: ["#1c1419", "#f6e8e0", ["#3b2a31", "#ff6b6b", "#c3e88d", "#ffcb6b", "#ff8a5b", "#f78c6c", "#89ddff", "#f6e8e0"]]},
+  cat() {
+    const o = (key, kind, def, description) => ({ module: "kitty", key, kind, default: def, description });
+    const m = (id, name, description, requires = [], options = []) => ({ id, name, description, supported: true, requires, options });
+    const list = [
+      m("bat", "bat", "Substituto do cat com realce de sintaxe"),
+      m("font-jetbrains-mono", "JetBrainsMono Nerd Font", "Fonte com ícones (Nerd Font) usada pelo kitty, vim e nvim"),
+      m("icaro-themes", "Temas do Ícaro", "Colorschemes compartilhados pelo vim e pelo nvim (90 arquivos)"),
+      m("kitty", "kitty", "Terminal com aceleração de GPU, com paleta e transparência configuráveis", ["font-jetbrains-mono"], [o("palette", { type: "choice", data: Object.keys(this.pal) }, "navy", "Paleta de cores (arquivos em files/palettes)"), o("opacity", { type: "number", data: { min: 30, max: 100, divisor: 100 } }, "80", "Opacidade do fundo, em % (100 = sólido)"), o("blur", { type: "number", data: { min: 0, max: 64, divisor: 1 } }, "18", "Desfoque do fundo (0 = desligado)")]),
+      m("nvim", "Neovim", "Neovim com lazy.nvim, LSP, temas do Ícaro e autocomplete", ["icaro-themes", "font-jetbrains-mono"]),
+      m("shell", "Shell (bash/zsh)", "Bloco no .bashrc/.zshrc, aliases, starship e o visualizer de boas-vindas", [], [{ module: "shell", key: "visualizer", kind: { type: "choice", data: ["none", "fastfetch", "neofetch"] }, default: "none", description: "Programa exibido ao abrir um shell" }, { module: "shell", key: "fastfetch_color", kind: { type: "text" }, default: "@33", description: "Cor do fastfetch (código do --color)" }]),
+      m("starship", "starship", "Prompt rápido e configurável"),
+      m("tmux", "tmux", "Multiplexador de terminal (prefixo Ctrl+A)"),
+      m("vim", "Vim", "Vim com tema, plugins (airline, nerdtree, coc...) e wrapper", ["icaro-themes", "font-jetbrains-mono"]),
+    ].map(x => (window.MOCK_EXTRA && window.MOCK_EXTRA.catalog[x.id]) || x);
+    if (window.MOCK_EXTRA) list.push(...Object.values(window.MOCK_EXTRA.catalog).filter(x => !list.some(y => y.id === x.id)));
+    return list;
+  },
+  report: null,
+  async call(cmd, a) {
+    await new Promise(r => setTimeout(r, 30));
+    if (!this.settings) this.settings = { schema: 1, modules: [], pins: {}, options: {} };
+    const s = this.settings;
+    switch (cmd) {
+      case "info": return { version: "0.1.0", env_label: "linux · fedora · x86_64 · sudo disponível", os: "linux", can_root: true, is_root: false, sudo_saved: !!this.sudoSaved, pkg_needs_root: true, first_run: this.first && !new URLSearchParams(location.search).has("hub"), registry_version: 1, registry_source: "embedded", settings_file: "/home/icaro/.config/hiraku/settings.toml", state_dir: "/home/icaro/.local/state/hiraku", running: false };
+      case "snapshot": {
+        if (new URLSearchParams(location.search).has("hub") && !s.modules.length) { s.modules = ["kitty", "font-jetbrains-mono", "shell", "nvim", "tmux"]; s.options = { kitty: { palette: "nord" } }; this.first = false; this.report = this.fakeReport(); }
+        const cat = this.cat();
+        return {
+          catalog: cat, settings: JSON.parse(JSON.stringify(s)), scheduled: this.sched || false, report: this.report,
+          conflicts: s.modules.includes("shell") ? [{ path: "/home/icaro/.bashrc", module: "shell" }] : [],
+          modules: cat.map(m => ({ id: m.id, description: m.description, enabled: s.modules.includes(m.id), installed: this.report && s.modules.includes(m.id) ? ({ kitty: "0.39.1", tmux: "3.5a", nvim: "0.11.2" }[m.id] || "configs") : null, pin: s.pins[m.id] || null, supported: true })),
+        };
+      }
+      case "previews": if (window.MOCK_EXTRA && window.MOCK_EXTRA.previews[a.module + "." + a.key]) return window.MOCK_EXTRA.previews[a.module + "." + a.key];
+        return Object.fromEntries(Object.entries(this.pal).map(([k, [bg, fg, c]]) => [k, Object.assign({ background: bg, foreground: fg }, ...c.map((x, i) => ({ ["color" + i]: x })))]));
+      case "toggle_module": { const on = !s.modules.includes(a.id); s.modules = on ? [...s.modules, a.id] : s.modules.filter(m => m !== a.id); return on; }
+      case "save_settings": this.settings = a.settings; this.first = false; return null;
+      case "vim_alias": return new URLSearchParams(location.search).has("alias") && !this.aliasFixed ? [{ file: "/home/icaro/.bashrc", line: 142, text: "alias vim='nvim'" }] : [];
+      case "fix_vim_alias": this.aliasFixed = true; return ["/home/icaro/.bashrc: desativei `alias vim='nvim'`"];
+      case "apply_preset": {
+        const m = this.cat().find(x => x.id === a.module), p = m && (m.presets || []).find(x => x.id === a.preset);
+        if (!p) throw `estilo '${a.preset}' não existe em ${a.module}`;
+        const o = s.options[a.module] = s.options[a.module] || {};
+        if (!p.module) m.presets.filter(q => (q.group || "recursos") === (p.group || "recursos")).forEach(q => Object.keys(q.options || {}).forEach(k => delete o[k]));
+        Object.assign(o, p.options);
+        const target = p.module || a.module, other = target === "vim" ? "vim-classico" : target === "vim-classico" ? "vim" : null;
+        if (!s.modules.includes(target)) s.modules.push(target);
+        if (other) s.modules = s.modules.filter(x => x !== other);
+        return target;
+      }
+      case "set_option": { s.options[a.module] = s.options[a.module] || {}; if (a.value === null) delete s.options[a.module][a.key]; else s.options[a.module][a.key] = a.value; return null; }
+      case "set_pin": if (a.pin) s.pins[a.module] = a.pin; else delete s.pins[a.module]; return null;
+      case "set_mode": s.mode = a.mode || undefined; return null;
+      case "set_schedule": this.sched = !!a.every; return a.every ? `atualização automática a cada ${a.every / 3600}h` : "atualização manual";
+      case "diff": return "--- atual\n+++ nova\n@@ -1,4 +1,4 @@\n # >>> ícaro-lira >>>\n-alias ll='ls -la'\n+alias ll='eza -la --icons'\n source ~/.config/dotfiles-shell/shellrc.sh\n # <<< ícaro-lira <<<";
+      case "resolve": return null;
+      case "needs_root": return [];
+      case "sudo_auth": return null;
+      case "uninstall": { const ids = a.ids.length ? a.ids : this.settings.modules.slice(); this.settings.modules = this.settings.modules.filter(m => !ids.includes(m));
+        return ids.map(id => ({ module: id, removed: [`/home/icaro/.config/${id}/a.conf`, `/home/icaro/.local/share/hiraku/${id}`], restored: id === "vim" ? ["/home/icaro/.vimrc"] : [], backed_up: [], kept: id === "vim" ? ["/home/icaro/.vim/config/local.vim"] : [], notes: id === "tmux" ? ["tmux veio do dnf e continua no sistema (outros programas podem usar). Para tirar: sudo dnf remove tmux"] : [] })); }
+      case "uninstall_app": return { reports: [{ module: "vim", removed: ["/home/icaro/.vim/config/hiraku.vim"], restored: ["/home/icaro/.vimrc"], backed_up: [], kept: [], notes: [] }], app: { kind: "rpm", done: false, command: "sudo dnf remove hiraku-setup-manager", message: "Falta só tirar o app: isso pede a senha de administrador." } };
+      case "quit": return null;
+      case "health": return { problems: this.repaired ? 0 : 3, fixable: this.repaired ? 0 : 2,
+        general: [{ level: "ok", title: "Último sync", detail: "há 3 min, registry v6 (remote)", fixable: false }],
+        modules: [
+          { id: "vim", name: "Vim", ok_files: this.repaired ? 41 : 39, items: this.repaired ? [{ level: "ok", title: "Vim completo", detail: "/usr/bin/vim (via /home/icaro/.local/bin/vim)", fixable: false }] : [
+            { level: "error", title: "Arquivo antigo no lugar", detail: "Já existia um arquivo seu (de uma instalação antiga?) e o do hiraku nunca foi gravado. Enquanto ele estiver aí, nada do app vale.", path: "/home/icaro/.vimrc", fixable: true },
+            { level: "error", title: "Arquivo desatualizado", detail: "As opções mudaram no app, mas a versão nova não chegou a ser gravada (o último sync parou antes ou falhou).", path: "/home/icaro/.vim/hiraku.json", fixable: true },
+            { level: "error", title: "O último sync deu erro aqui", detail: "release coc.nvim: sha256 não confere", fixable: false },
+            { level: "ok", title: "Vim completo", detail: "/usr/bin/vim (via /home/icaro/.local/bin/vim)", fixable: false }] },
+          { id: "tmux", name: "tmux", ok_files: 3, items: [] }] };
+      case "sudo_remember": this.sudoSaved = a.on; this.sudoWide = false; return a.on ? "Pronto: 9 pacote(s) do hiraku instalam sem pedir senha. O resto do sudo continua pedindo." : "Regra apagada: o sudo volta a pedir senha para instalar.";
+      case "sudo_status": {
+        const q = new URLSearchParams(location.search), packages = ["btop", "gcc", "git", "kitty", "make", "tealdeer", "tmux", "unzip", "vim-enhanced"];
+        if (q.has("sudowide") && this.sudoWide !== false) { this.sudoSaved = true; this.sudoWide = true; }
+        const on = !!this.sudoSaved, wide = !!this.sudoWide, missing = on && !wide && q.has("sudomissing") ? ["vim-enhanced"] : on ? [] : packages;
+        const rule = "# Gerado pelo Hiraku Setup Manager. Deixa icaro instalar SEM SENHA só os pacotes\n# abaixo, os que os módulos do hiraku usam: um comando exato por pacote, sem curinga.\n# Atenção: instalar um pacote roda os scripts de instalação dele como root.\n# Para desfazer: desligue em Configurações > Sistema, rode  hiraku sudo forget\n# ou apague este arquivo:  sudo rm /etc/sudoers.d/hiraku-icaro\nCmnd_Alias HIRAKU_ICARO = \\\n    " + packages.map(p => "/usr/bin/dnf install -y " + p).join(", \\\n    ") + "\nicaro ALL=(root) NOPASSWD: HIRAKU_ICARO\n";
+        return { available: true, pm: "dnf", file: "/etc/sudoers.d/hiraku-icaro", rule, packages, status: { on, wide, covered: on ? packages.filter(p => !missing.includes(p)) : [], missing } };
+      }
+      case "root_log": return this.sudoSaved ? ["2026-12-09 14:02:11Z  ok     [lembrar o sudo] sudo visudo -cf /home/icaro/.local/share/hiraku/sudoers.tmp", "2026-12-09 14:02:11Z  ok     [lembrar o sudo] sudo install -m 0440 -o root -g root /home/icaro/.local/share/hiraku/sudoers.tmp /etc/sudoers.d/hiraku-icaro", "2026-12-09 14:05:40Z  ok     [tmux] sudo dnf install -y tmux"] : [];
+      case "refresh_registry": return null;
+      case "open_config_dir": return null;
+      case "open_url": this.opened = a.url; return null;
+      case "start_sync": {
+        if (a.repair) this.repaired = true;
+        const mods = a.only ? [a.only] : s.modules;
+        let i = 0;
+        const tick = () => {
+          if (i < mods.length) { this.listeners["sync://line"]?.({ line: `${mods[i]}: aplicando configs`, module: mods[i], kind: "log" }); i++; setTimeout(tick, 250); }
+          else { this.report = this.fakeReport(mods); this.listeners["sync://done"]?.({ report: this.report, notes: [], only: a.only }); }
+        };
+        setTimeout(tick, 200);
+        return null;
+      }
+    }
+    throw new Error("mock: comando desconhecido " + cmd);
+  },
+  fakeReport(mods) {
+    mods = mods || this.settings.modules;
+    return { started_at: Date.now() / 1000 - 40, finished_at: Date.now() / 1000 - 30, registry_version: 1, registry_source: "embedded", notes: [], modules: mods.map(id => ({ id, status: id === "kitty" ? "updated" : id === "tmux" ? "installed" : "config_only", detail: id === "kitty" ? "0.38.0 -> 0.39.1" : null, major: false, error: null, configs: id === "kitty" ? [{ dest: "/home/icaro/.config/kitty/current-theme.conf", outcome: "Updated" }] : [], hooks: id === "kitty" ? [{ name: "reload-config", outcome: "ran" }] : [] })) };
+  },
+};
+window.MOCK = MOCK; // os testes de interface leem o estado simulado por aqui

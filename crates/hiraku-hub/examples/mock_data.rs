@@ -4,7 +4,7 @@
 //!
 //!     cargo run -q -p hiraku-hub --example mock_data -- [registry/modules] [saida.json]
 //!
-//! A página lê isso em `window.MOCK_EXTRA` (o MOCK do app.js usa no lugar dos dados
+//! A página lê isso em `window.MOCK_EXTRA` (o MOCK de ui/js/dev/mock.js usa no lugar dos dados
 //! embutidos), então o que os testes veem é o que o usuário vê.
 
 use std::path::PathBuf;
