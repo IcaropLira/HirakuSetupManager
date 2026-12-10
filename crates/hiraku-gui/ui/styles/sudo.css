@@ -1,0 +1,12 @@
+/* Lembrar o sudo. */
+/* lembrar o sudo: estado, avisos, consentimento e registro */
+.sd-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sd-state{display:block;margin-top:4px;font-weight:600}.sd-state.ok{color:#5fbf8a!important}.sd-state.warn{color:#d9a441!important}
+.sd-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sd-note{margin-top:10px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;font-size:13px;line-height:1.5}
+.sd-note.warn{border-color:color-mix(in srgb,#d9a441 55%,var(--ln));background:color-mix(in srgb,#d9a441 9%,transparent)}
+.sd-note code,.sd-consent code{font:11.5px var(--mono);padding:0 4px;border-radius:4px;background:var(--bg)}
+.sd-pk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.sd-pk .tag{font:12px var(--mono);padding:2px 8px}
+.sd-consent details{margin:12px 0 4px;font-size:13px}.sd-consent summary{cursor:pointer;color:var(--acc)}
+.sd-rule{margin:8px 0 0;padding:10px 12px;max-height:240px;overflow:auto;font:11.5px/1.5 var(--mono);white-space:pre;background:var(--bg);border:1px solid var(--ln);border-radius:10px}
+.sd-log{max-height:52vh}

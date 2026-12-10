@@ -1,0 +1,33 @@
+/* Hiraku Setup Manager — mesmo sistema visual do Hiraku Comics Manager:
+   variáveis --bg/--pn/--ink/--mut/--ln/--acc, os mesmos 15 temas, hero com
+   degradê, cartões translúcidos e navegação em pílula. */
+
+:root{box-sizing:border-box;
+--bg:#f3f1ee;--pn:#fff;--ink:#1c1b22;--mut:#716f7b;--ln:#dedbe4;--acc:#c2577f;--edge:#8d8a9c;color-scheme:light;
+--acc-ink:#fff;--serif:Georgia,"Times New Roman",serif;--sans:"Segoe UI",system-ui,-apple-system,"Trebuchet MS",sans-serif;--mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+--acc2:color-mix(in srgb,var(--acc) 40%,#ff7a59)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#15141a;--pn:#1d1c24;--ink:#ebe9f2;--mut:#9b98a8;--ln:#2e2c39;--edge:#6f6c80;color-scheme:dark}}
+:root[data-theme="light"]{--bg:#f3f1ee;--pn:#fff;--ink:#1c1b22;--mut:#716f7b;--ln:#dedbe4;--edge:#8d8a9c;color-scheme:light}
+:root[data-theme="dark"]{--bg:#15141a;--pn:#1d1c24;--ink:#ebe9f2;--mut:#9b98a8;--ln:#2e2c39;--edge:#6f6c80;color-scheme:dark}
+:root[data-theme="sepia"]{--bg:#f1e8d6;--pn:#faf3e3;--ink:#3b3126;--mut:#7d6e5a;--ln:#dccfb6;--edge:#a39279;color-scheme:light}
+:root[data-theme="sakura"]{--bg:#f8f0f2;--pn:#fffafb;--ink:#2a1f24;--mut:#85707a;--ln:#ead9de;--edge:#a58b95;color-scheme:light}
+:root[data-theme="midnight"]{--bg:#000;--pn:#0b0b0f;--ink:#ecebf3;--mut:#8e8c9b;--ln:#23222c;--edge:#6a677a;color-scheme:dark}
+:root[data-theme="ocean"]{--bg:#0e1a24;--pn:#13232f;--ink:#e3eef5;--mut:#8aa3b3;--ln:#223645;--edge:#5f7d90;color-scheme:dark}
+:root[data-theme="forest"]{--bg:#111a15;--pn:#17231c;--ink:#e6efe8;--mut:#8fa596;--ln:#263629;--edge:#66806e;color-scheme:dark}
+:root[data-theme="nord"]{--bg:#2e3440;--pn:#3b4252;--ink:#eceff4;--mut:#9aa5b8;--ln:#4c566a;--edge:#6b7894;color-scheme:dark}
+:root[data-theme="dracula"]{--bg:#282a36;--pn:#343746;--ink:#f8f8f2;--mut:#a2a6c0;--ln:#44475a;--edge:#6c7093;color-scheme:dark}
+:root[data-theme="mocha"]{--bg:#1e1e2e;--pn:#272739;--ink:#cdd6f4;--mut:#9399b2;--ln:#3a3b52;--edge:#6c7086;color-scheme:dark}
+:root[data-theme="sunset"]{--bg:#1c1419;--pn:#271b22;--ink:#f6e8e0;--mut:#b39a9a;--ln:#3b2a31;--edge:#8a6b6f;color-scheme:dark}
+:root[data-theme="solar"]{--bg:#fdf6e3;--pn:#fffaf0;--ink:#073642;--mut:#657b83;--ln:#e6ddc4;--edge:#93a1a1;color-scheme:light}
+:root[data-theme="lavender"]{--bg:#f1eefb;--pn:#fbfaff;--ink:#26213a;--mut:#766f93;--ln:#ddd6f0;--edge:#9a93b5;color-scheme:light}
+:root[data-theme="mint"]{--bg:#eef6f1;--pn:#fafffc;--ink:#1b2b23;--mut:#5f7a6b;--ln:#d3e4da;--edge:#86a595;color-scheme:light}
+
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+::selection{background:color-mix(in srgb,var(--acc) 32%,transparent)}
+.mut{color:var(--mut)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}

@@ -1,0 +1,65 @@
+/* Controles das opções dos editores, logos e a página de cada programa em Personalizar. */
+/* ---------- controles das opções dos editores ---------- */
+.cz-sec .st-sec{margin:22px 0 2px;padding-top:4px}
+.cz-sec>header .tag{margin-left:4px}
+.radio-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.radio{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pn);cursor:pointer}
+.radio i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--edge)}
+.radio:hover{border-color:color-mix(in srgb,var(--acc) 50%,var(--ln))}
+.radio.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--pn))}
+.radio.on i{border-color:var(--acc);background:radial-gradient(circle,var(--acc) 45%,transparent 50%)}
+.colorpick{display:flex;align-items:center;gap:8px}
+.colorpick input[type=color]{width:38px;height:30px;padding:0;border:1px solid var(--ln);border-radius:8px;background:none;cursor:pointer}
+.colorpick .txt{min-width:0;width:92px}
+.code-edit{width:100%;box-sizing:border-box;margin-top:8px;font:12.5px/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;resize:vertical}
+.code-edit:focus{outline:2px solid var(--acc);outline-offset:0}
+.presets{margin:8px 0 0}
+.th-search{margin-top:8px;max-width:280px}
+.th-grid.code{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.th-grid.code .th-prev{height:76px;padding:6px 8px;display:block;overflow:hidden}
+.th-grid.code .th-prev pre{margin:0;font:10.5px/1.45 var(--mono);white-space:pre}
+.th-prev.none{display:grid!important;place-items:center;background:var(--bg);font:700 18px var(--serif);color:var(--mut)}
+.th-card[hidden]{display:none}
+.km{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.km-head,.km-row{display:grid;grid-template-columns:150px minmax(110px,1fr) minmax(140px,1.4fr) minmax(120px,1.2fr) 32px;gap:6px;align-items:center}
+.km-head span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.km-row .txt{min-width:0;width:100%;box-sizing:border-box;padding:6px 8px}
+.km-rows{display:flex;flex-direction:column;gap:6px}
+.km-empty{font-size:12px;padding:6px 2px}
+.km code,.st-lbl code{font:11px var(--mono);padding:0 4px;border-radius:4px;background:var(--bg)}
+.km .bar{margin:2px 0 0}
+.km select.txt{min-width:0}
+
+/* ---------- logos dos programas ---------- */
+.pj-tile.logo{background:#1a1230;padding:5px;box-sizing:border-box;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.pj-tile.logo img{width:100%;height:100%;object-fit:contain;display:block}
+.pj-card:not(.on) .pj-tile.logo{background:#1a1230;filter:grayscale(.6) opacity(.75)}
+.pj-tile.sm{width:34px;height:34px;border-radius:10px;font-size:15px}
+.pj-tile.lg{width:64px;height:64px;border-radius:18px;font-size:28px;padding:8px}
+
+/* ---------- Personalizar: uma página por programa ---------- */
+.cz{grid-template-columns:240px minmax(0,1fr)}
+.cz-rail{gap:4px;padding:10px}
+.cz-live{display:flex;align-items:center;gap:10px;padding:6px 8px 12px;margin-bottom:4px;border-bottom:1px solid var(--ln);font-size:13px}
+.cz-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px;border:1px solid transparent;border-radius:12px;background:none;cursor:pointer;color:var(--ink)}
+.cz-item:hover{background:var(--bg)}
+.cz-item.on{background:color-mix(in srgb,var(--acc) 10%,var(--pn));border-color:color-mix(in srgb,var(--acc) 45%,var(--ln))}
+.cz-item b{display:block;font-size:14px}.cz-item small{display:block;font-size:11px;color:var(--mut)}
+.cz-item em{font-style:normal;color:var(--acc)}
+.cz-page{min-width:0;display:flex;flex-direction:column;gap:12px}
+.cz-head{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:18px;
+ background:radial-gradient(120% 160% at 100% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 60%),color-mix(in srgb,var(--pn) 90%,transparent)}
+.cz-title{flex:1;min-width:0}.cz-title h2{margin:0;font:700 24px var(--serif)}.cz-title p{margin:2px 0 0;font-size:13px}
+.cz-tags{display:flex;gap:6px;margin-top:6px}
+.cz-search{width:220px}
+.cz-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);align-self:flex-start}
+.cz-tabs button{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut);background:none;border:1px solid transparent;border-radius:9px;padding:6px 12px;cursor:pointer}
+.cz-tabs button:hover{color:var(--ink)}
+.cz-tabs button.on{color:var(--ink);background:var(--pn);border-color:var(--ln);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.cz-tabs i{font-style:normal;font-size:10px;min-width:16px;height:16px;display:inline-grid;place-items:center;border-radius:8px;color:var(--acc-ink);background:var(--acc)}
+.cz-page .cz-sec{margin:0}
+.cz-page .cz-sec>.st-row:first-child,.cz-page .cz-sec>.st-sec:first-child{margin-top:0}
+@media (max-width:1100px){.cz{grid-template-columns:1fr}.cz-rail{flex-direction:row;flex-wrap:wrap}.cz-item{width:auto}.cz-live{width:100%}.cz-search{width:160px}}
+.dl-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.dl-list .radio span{margin-left:auto;font-size:12px}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:13px;cursor:pointer}.chk input{accent-color:var(--acc);width:15px;height:15px}
