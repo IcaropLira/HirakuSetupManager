@@ -6,7 +6,7 @@ import { call } from "../core/backend.js";
 import { $, $$, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { catalog, enabled, fail, optValue, toast } from "../core/util.js";
-import { liveChange, specLabel, valueLabel } from "./options.js";
+import { CUSTOM_ORDER, liveChange, specLabel, valueLabel } from "./options.js";
 import { applyPreset } from "./presets.js";
 
 let ITEMS = [], SHOWN = [], SEL = 0, BACK = null;
@@ -93,7 +93,10 @@ function buildIndex() {
   add("Ir para", "Área de trabalho", "tema do sistema, ícones, cursor, papel de parede, fontes", () => { S.CZ_MOD = "__desktop"; go("custom"); }, "desktop gnome kde wallpaper papel de parede cursor icones");
   add("Ir para", "Inicialização", "apps que abrem no login", () => go("system"), "autostart login startup");
 
-  for (const m of catalog().filter(x => x.supported)) {
+  // Programas principais primeiro (kitty, tmux, editores...): no empate, "dracula" acha
+  // a paleta do kitty antes do tema do bat ou do delta.
+  const rank = id => { const i = CUSTOM_ORDER.indexOf(id); return i < 0 ? 99 : i; };
+  for (const m of catalog().filter(x => x.supported).sort((a, b) => rank(a.id) - rank(b.id))) {
     const on = enabled(m.id);
     add("Módulos", `${on ? "Desabilitar" : "Habilitar"} ${m.name}`, m.description, async () => {
       try { const now = await call("toggle_module", { id: m.id }); toast(`${m.name}: ${now ? "habilitado (vale no próximo sync)" : "desabilitado (o que foi instalado continua)"}`); } catch (e) { fail(e); }
