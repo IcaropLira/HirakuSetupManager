@@ -55,7 +55,8 @@ fn main() {
         }
     }
 
-    let data = json!({ "catalog": catalog, "previews": previews, "apps": hiraku_core::apps::catalog() });
+    // os temas globais calculados pelo mesmo código do app (nomes e escolhas reais)
+    let data = json!({ "catalog": catalog, "previews": previews, "apps": hiraku_core::apps::catalog(), "global_themes": services.global_themes() });
     let text = serde_json::to_string(&data).expect("json");
     match out {
         Some(path) => {

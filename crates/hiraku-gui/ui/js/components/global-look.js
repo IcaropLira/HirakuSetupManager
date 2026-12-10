@@ -25,7 +25,7 @@ export function globalHTML() {
   const icons = opt("nvim", "nerd_font", "true") !== "false" && opt("vim", "nerd_font", "true") !== "false";
   const list = THEMES.filter(t => FILTER === "todos" || (FILTER === "claros" ? t.light : !t.light));
   const card = t => `<button class="gl-th ${t.current ? "on" : ""} ${t.tag ? "hot" : ""}" data-glth="${esc(t.id)}" style="--bg:${t.swatches[0]};--fg:${t.swatches[1]};--hl:${t.tmux[0]}">
-      <span class="gl-prev"><span class="gl-line"><i style="color:${t.swatches[5]}">fn</i> <i style="color:${t.swatches[3]}">main</i>() {</span><span class="gl-line">&nbsp; <i style="color:${t.swatches[6]}">let</i> x = <i style="color:${t.swatches[4]}">42</i>;</span>
+      <span class="gl-prev"><span class="gl-line"><i style="color:${t.swatches[5]}">fn</i> <i style="color:${t.swatches[3]}">main</i>() {</span><span class="gl-line">&nbsp; <i style="color:${t.swatches[6]}">let</i> ${t.id === "indigo" ? "sassa" : "x"} = <i style="color:${t.swatches[4]}">42</i>;</span>
       <span class="gl-sw">${t.swatches.slice(2).map(c => `<i style="background:${c}"></i>`).join("")}</span><span class="gl-bar" style="background:${t.tmux[1]};color:${t.tmux[2]}"><b style="background:${t.tmux[0]}"></b>tmux</span></span>
       <span class="gl-name"><b>${esc(t.name)}</b>${t.tag ? `<span class="tag hot">★ ${esc(t.tag)}</span>` : ""}${t.current ? '<span class="tag ok">em uso</span>' : ""}</span>
       <small class="mut gl-eds"><span title="Neovim">${logo("mod:nvim")}${esc(t.nvim_name || "—")}</span><span title="Vim">${logo("mod:vim")}${esc(t.vim_name || "—")}</span></small></button>`;

@@ -35,6 +35,12 @@ test("Iogurte vem primeiro, em destaque como Popular", async ({ page }) => {
   await expect(first.locator(".gl-name b")).toHaveText("Iogurte");
   await expect(first.locator(".tag.hot")).toHaveText("★ Popular");
   await expect(page.locator(".tag.hot")).toHaveCount(1);
+  // os nomes vêm do registry de verdade: o colorscheme "sassa" se chama Iogurte
+  await expect(first.locator(".gl-eds")).toContainText("Iogurte");
+  expect(await page.locator(".gl-name, .gl-eds").allInnerTexts()).not.toContainEqual(expect.stringMatching(/sassa/i));
+  // ...e o nome antigo fica só como easter egg na prévia do Iogurte
+  await expect(first.locator(".gl-prev")).toContainText("let sassa = 42");
+  await expect(page.locator(".gl-prev", { hasText: "sassa" })).toHaveCount(1);
   await first.click();
   await expect.poll(async () => (await mockSettings(page)).options.kitty?.palette).toBe("indigo");
   const s = await mockSettings(page);
