@@ -97,6 +97,9 @@ pub fn report_lines(report: &SyncReport) -> Vec<String> {
         if let Some(error) = &m.error {
             lines.push(format!("    erro: {error}"));
         }
+        if let Some(a) = &m.advice {
+            lines.push(format!("    → {}", a.text));
+        }
         for c in m.configs.iter().filter(|c| c.outcome != "Unchanged") {
             lines.push(format!("    {}: {}", c.outcome, c.dest));
         }

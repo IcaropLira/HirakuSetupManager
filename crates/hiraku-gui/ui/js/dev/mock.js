@@ -178,10 +178,21 @@ export const MOCK = {
         if (a.repair) this.repaired = true;
         const mods = a.only ? [a.only] : s.modules;
         let i = 0;
+        const emit = l => this.listeners["sync://line"]?.(l);
+        const fail = new URLSearchParams(location.search).get("falha"); // ?falha=nvim simula erro de rede nesse módulo
+        emit({ kind: "begin", module: "", modules: mods, line: `sync de ${mods.length} módulo(s)` });
         const tick = () => {
-          if (i < mods.length) { this.listeners["sync://line"]?.({ line: `${mods[i]}: aplicando configs`, module: mods[i], kind: "log" }); i++; setTimeout(tick, 250); }
-          else {
+          if (i < mods.length) {
+            const m = mods[i];
+            emit({ kind: "started", module: m, what: "aplicando configs", line: `${m}: aplicando configs` });
+            if (m === "kitty") emit({ kind: "progress", module: m, done: 12 * 1048576, total: 30 * 1048576, line: "" });
+            emit({ kind: "log", module: m, line: `${m}: Updated: /home/icaro/.config/${m}/a.conf` });
+            const st = m === fail ? "failed" : m === "kitty" ? "updated" : m === "tmux" ? "installed" : "config_only";
+            emit({ kind: "module_done", module: m, status: st, line: `${m}: ${st}` });
+            i++; setTimeout(tick, 250);
+          } else {
             this.report = this.fakeReport(mods);
+            if (fail) this.report.modules.filter(x => x.id === fail).forEach(x => Object.assign(x, { status: "failed", error: "falha no download de https://github.com/neovim/neovim/releases/download/v0.11.2/nvim-linux-x86_64.tar.gz: Dns Failed: resolve dns name", advice: { text: "Sem conexão com a internet, ou o site não respondeu. Confira a rede e tente de novo.", actions: ["retry"] } }));
             this.synced = this.synced || {};
             mods.forEach(m => { this.synced[m] = JSON.stringify(s.options[m] || {}); });
             const files = mods.filter(m => ["kitty", "tmux", "nvim", "vim", "shell"].includes(m)).map(m => ({ path: { kitty: "/home/icaro/.config/kitty/kitty.conf", tmux: "/home/icaro/.tmux.conf", nvim: "/home/icaro/.config/nvim/hiraku.json", vim: "/home/icaro/.vim/hiraku.json", shell: "/home/icaro/.bashrc" }[m], module: m, before: "b", after: "a" }));

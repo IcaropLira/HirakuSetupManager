@@ -3,6 +3,7 @@
 //! Regra de ouro: este crate não imprime nem pergunta nada ao usuário.
 //! Quem interage é o frontend; o core emite `Event`s e pede privilégio via `Elevator`.
 
+pub mod advice;
 pub mod bump;
 pub mod configs;
 pub mod configstate;

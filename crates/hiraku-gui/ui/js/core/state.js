@@ -18,6 +18,8 @@ export const S = {
   APP_UPDATE: null,  // {update, version, ready} ou {manual: release do GitHub, version}
   WZ: null,
   HIST: [],  // linha do tempo (mais nova primeiro)
+  DONE: null,  // resumo do último sync no dock ({report, was} ou {error})
+  LASTLOG: [],  // linhas do último sync desta janela
 };
 
 export const PREV = {};          // "kitty.palette" -> {valor: {background: "#..", ...}}
