@@ -10,10 +10,11 @@ import { fail, toast } from "../core/util.js";
 import { rootLogOpen, sudoConsent, sudoDialog, sudoRefresh, sudoRow } from "../dialogs/sudo.js";
 import { uninstallAppDialog, uninstallDialog } from "../dialogs/uninstall.js";
 import { wzOpen } from "./wizard.js";
+import { icon } from "../core/icons.js";
 
 export function settingsOpen(tab) {
   if (tab) S.ST_TAB = tab;
-  const p = modal(`<div class="st-head"><h2>Configurações</h2><button class="x" data-x aria-label="Fechar">✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Configurações</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-main"><div class="st-rail">${[["look", "Aparência"], ["system", "Sistema"], ["keys", "Atalhos"], ["about", "Sobre"]].map(([k, t]) => `<button data-tab="${k}" class="${k === S.ST_TAB ? "on" : ""}">${t}</button>`).join("")}</div>
     <div class="st-body" id="stb"></div></div>`);
   $("[data-x]", p).onclick = closeModal;

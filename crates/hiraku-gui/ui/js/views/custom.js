@@ -2,6 +2,7 @@
 import { DISC, discoverHTML, discoverMods } from "../components/discover.js";
 import { GLOBAL, globalHTML } from "../components/global-look.js";
 import { DESKTOP, desktopHTML } from "../components/desktop-look.js";
+import { icon } from "../core/icons.js";
 import { changedCount, customMods, optionRow, sectionsOf, specLabel } from "../components/options.js";
 import { editorPreview, pIcon, presetsHTML, STYLE } from "../components/presets.js";
 import { tile } from "../core/consts.js";
@@ -55,8 +56,8 @@ export function viewCustom() {
   const mods = customMods();
   if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
   if (S.CZ_MOD !== GLOBAL && S.CZ_MOD !== DESKTOP && !mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
-  const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="pj-tile sm gl-ic">✦</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`
-    + `<button class="cz-item gl-item ${S.CZ_MOD === DESKTOP ? "on" : ""}" data-czmod="${DESKTOP}"><span class="pj-tile sm dk-ic">▣</span><span><b>Área de trabalho</b><small>tema do sistema, papel de parede</small></span></button>`;
+  const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="ic-tile sm">${icon("layers")}</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`
+    + `<button class="cz-item gl-item ${S.CZ_MOD === DESKTOP ? "on" : ""}" data-czmod="${DESKTOP}"><span class="ic-tile sm">${icon("monitor")}</span><span><b>Área de trabalho</b><small>tema do sistema, papel de parede</small></span></button>`;
   if (S.CZ_MOD === GLOBAL || S.CZ_MOD === DESKTOP) {
     return `<div class="hx-wrap one"><div class="cz"><aside class="cz-rail glass" aria-label="Programas">
       <div class="cz-live"><label class="sw"><input type="checkbox" id="live" ${UI.live ? "checked" : ""}><i></i></label><span>Aplicar ao vivo</span></div>
@@ -89,7 +90,7 @@ export function viewCustom() {
   }).join("")}</div>` : "";
   const tabs = shownSecs.length > 1 && !q ? `<div class="cz-tabs" role="tablist">${shownSecs.map(sec => {
     const n = changedIn(sec);
-    return `<button role="tab" class="${sec === S.CZ_SEC[m.id] ? "on" : ""} ${sec === DISC ? "disc" : ""}" data-czsec="${esc(sec)}">${sec === DISC ? "✦ " : ""}${esc(sec || "Geral")}${n ? `<i>${n}</i>` : ""}</button>`;
+    return `<button role="tab" class="${sec === S.CZ_SEC[m.id] ? "on" : ""} ${sec === DISC ? "disc" : ""}" data-czsec="${esc(sec)}">${sec === DISC ? icon("sparkles") + " " : ""}${esc(sec || "Geral")}${n ? `<i>${n}</i>` : ""}</button>`;
   }).join("")}</div>` : "";
   const info = !q && SEC_INFO[S.CZ_SEC[m.id]] ? `<p class="cz-info mut">${esc(SEC_INFO[S.CZ_SEC[m.id]])}</p>` : "";
   // Vim/Neovim: prévia ao vivo nas áreas visuais (muda junto com as opções)

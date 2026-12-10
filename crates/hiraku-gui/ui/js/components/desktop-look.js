@@ -5,6 +5,7 @@ import { reload } from "../core/app.js";
 import { call } from "../core/backend.js";
 import { $, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
+import { icon, logo } from "../core/icons.js";
 import { fail, toast } from "../core/util.js";
 
 export const DESKTOP = "__desktop";
@@ -52,7 +53,7 @@ export function desktopHTML() {
   }
   const secs = [...new Set(OV.settings.map(d => d.section))];
   return `<section class="cz-page" id="cz-desktop">
-    <header class="cz-head glass"><span class="pj-tile lg dk-ic">▣</span><div class="cz-title"><h2>Área de trabalho <span class="tag">${esc(OV.label)}</span></h2><p class="mut">Tema, ícones, cursor, papel de parede e fontes do sistema. Muda na hora, direto na área de trabalho (não depende do sync). Cada mudança fica no Histórico, com Desfazer.</p></div></header>
+    <header class="cz-head glass"><span class="ic-tile lg">${icon("monitor")}</span><div class="cz-title"><h2>Área de trabalho <span class="tag dk-de">${OV.desktop === "gnome" || OV.desktop === "kde" ? logo(`os:${OV.desktop}`) : ""}${esc(OV.label)}</span></h2><p class="mut">Tema, ícones, cursor, papel de parede e fontes do sistema. Muda na hora, direto na área de trabalho (não depende do sync). Cada mudança fica no Histórico, com Desfazer.</p></div></header>
     ${OV.note ? `<div class="cz-sec glass"><p class="mut" style="margin:0">${esc(OV.note)}</p></div>` : ""}
     ${secs.map(sec => `<div class="cz-sec glass"><div class="st-sec">${esc(sec)}</div>${OV.settings.filter(d => d.section === sec).map(d => `<div class="st-row dk-row"><div class="st-lbl"><b>${esc(d.label)}</b>${d.help ? `<small>${esc(d.help)}</small>` : ""}</div>${control(d)}</div>`).join("")}</div>`).join("")}
     <datalist id="dk-fonts">${(OV.fonts || []).map(f => `<option value="${esc(f)} 11">`).join("")}</datalist></section>`;

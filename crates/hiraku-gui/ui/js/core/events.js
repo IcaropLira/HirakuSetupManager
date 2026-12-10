@@ -103,6 +103,7 @@ export async function action(a) {
       return reload();
     case "appupdate": return checkAppUpdate(true);
     case "health": return healthOpen();
+    case "desktop": S.CZ_MOD = "__desktop"; return go("custom");
     case "review": return reviewOpen(null);
     case "settings": return settingsOpen();
     case "about": return settingsOpen("about");

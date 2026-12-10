@@ -5,6 +5,7 @@ import { call } from "../core/backend.js";
 import { $$, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { fail, toast } from "../core/util.js";
+import { icon } from "../core/icons.js";
 
 const LABEL = {
   retry: "Tentar de novo", sudo: "Sincronizar com a senha", mode_user: "Usar só no meu usuário", health: "Verificar integridade",
@@ -22,7 +23,7 @@ export function adviceHTML(m, cls = "") {
 
 function logModal(module) {
   const lines = (S.LASTLOG || []).filter(l => !module || l.module === module || l.module === "hiraku");
-  const p = modal(`<div class="st-head"><h2>Log${module ? ` de ${esc(module)}` : ""}</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Log${module ? ` de ${esc(module)}` : ""}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><p class="mut" style="margin-top:0">Do último sync feito por esta janela. O log completo fica em <code>sync.log</code> na pasta de estado.</p>
     <pre class="diff dk-fulllog">${lines.length ? lines.map(l => `<span class="${l.kind === "conflict" ? "d" : l.kind === "skipped" ? "h" : ""}">${esc(l.line)}</span>`).join("") : "(nada registrado nesta janela)"}</pre>
     <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "wide");

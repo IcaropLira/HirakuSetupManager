@@ -4,6 +4,7 @@ import { call, T } from "./backend.js";
 import { $, $$, esc } from "./dom.js";
 import { S, UI } from "./state.js";
 import { fail, toast } from "./util.js";
+import { icon } from "./icons.js";
 
 export const REPO = "IcaropLira/HirakuSetupManager";
 export function isNewer(a, b) {
@@ -34,7 +35,7 @@ export function manualUpdateDialog() {
   const kind = n => /\.deb$/.test(n) ? "Ubuntu / Debian (.deb)" : /\.rpm$/.test(n) ? "Fedora (.rpm)" : /\.AppImage$/.test(n) ? "Qualquer Linux (.AppImage)"
     : /\.dmg$/.test(n) ? "macOS (.dmg)" : /\.exe$/.test(n) ? "Windows (instalador .exe)" : /\.msi$/.test(n) ? "Windows (.msi)" : n;
   const assets = (rel.assets || []).filter(a => want.some(r => r.test(a.name)));
-  const p = modal(`<div class="st-head"><h2>Versão ${esc(S.APP_UPDATE.version)} disponível</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Versão ${esc(S.APP_UPDATE.version)} disponível</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><p style="margin-top:0">Você tem a ${esc(S.INFO.version)}. Esta versão ainda não se instala sozinha: baixe o instalador e abra — suas configurações continuam.</p>
     <div class="dl-list">${assets.map(a => `<button class="radio" data-url="${esc(a.browser_download_url)}"><i></i>${esc(kind(a.name))}<span class="mut">${(a.size / 1048576).toFixed(1)} MB</span></button>`).join("") || '<p class="mut">Nenhum instalador para este sistema nessa release.</p>'}</div>
     ${S.INFO.os === "linux" ? '<p class="mut" style="font-size:12px">Instalou pelo repositório do dnf? Então é só <code>sudo dnf upgrade hiraku-setup-manager</code>.</p>' : ""}
@@ -69,7 +70,7 @@ export function appUpdateBadge() {
   a.classList.add("upready");
 }
 export function appUpdateReady() {
-  const p = modal(`<div class="st-head"><h2>Atualização pronta</h2><button class="x" data-x>✕</button></div><div class="st-pad"><p>A versão <b>${esc(S.APP_UPDATE.version)}</b> já foi baixada (você tem ${esc(S.INFO.version)}).</p>${S.APP_UPDATE.update.body ? `<p class="mut">${esc(S.APP_UPDATE.update.body)}</p>` : ""}<div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Depois</button><button class="hx-btn" id="upok">Reiniciar e atualizar</button></div></div>`, "small");
+  const p = modal(`<div class="st-head"><h2>Atualização pronta</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad"><p>A versão <b>${esc(S.APP_UPDATE.version)}</b> já foi baixada (você tem ${esc(S.INFO.version)}).</p>${S.APP_UPDATE.update.body ? `<p class="mut">${esc(S.APP_UPDATE.update.body)}</p>` : ""}<div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Depois</button><button class="hx-btn" id="upok">Reiniciar e atualizar</button></div></div>`, "small");
   $$("[data-x]", p).forEach(b => b.onclick = closeModal);
   $("#upok").onclick = async () => {
     if (S.SYNC) { toast("Espere o sync terminar."); return; }
@@ -80,7 +81,7 @@ export function appUpdateReady() {
 }
 export function appUpdateDialog() {
   const up = S.APP_UPDATE.update;
-  const p = modal(`<div class="st-head"><h2>Atualização disponível</h2><button class="x" data-x>✕</button></div><div class="st-pad"><p>Versão <b>${esc(up.version)}</b> (você tem ${esc(S.INFO.version)}).</p>${up.body ? `<p class="mut">${esc(up.body)}</p>` : ""}<div class="pbar" id="upb" hidden><i style="width:0"></i></div><div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Depois</button><button class="hx-btn" id="upok">Baixar e reiniciar</button></div></div>`, "small");
+  const p = modal(`<div class="st-head"><h2>Atualização disponível</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad"><p>Versão <b>${esc(up.version)}</b> (você tem ${esc(S.INFO.version)}).</p>${up.body ? `<p class="mut">${esc(up.body)}</p>` : ""}<div class="pbar" id="upb" hidden><i style="width:0"></i></div><div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Depois</button><button class="hx-btn" id="upok">Baixar e reiniciar</button></div></div>`, "small");
   $$("[data-x]", p).forEach(b => b.onclick = closeModal);
   $("#upok").onclick = async () => {
     $("#upok").disabled = true; $("#upb").hidden = false;

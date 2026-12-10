@@ -4,6 +4,7 @@ import { call } from "../core/backend.js";
 import { $, $$, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { fail, toast } from "../core/util.js";
+import { icon } from "../core/icons.js";
 
 // "Lembrar o sudo": regra do sudoers que deixa instalar sem senha SÓ os pacotes do
 // registry, um comando exato por pacote. Ligar tem consentimento próprio (sudoConsent),
@@ -32,7 +33,7 @@ export function sudoConsent(ro = false) {
   if (!R.rule) { fail(`Não consegui montar a regra (o ${R.pm} está fora de /usr/bin?).`); return Promise.resolve(false); }
   const st = R.status;
   return new Promise(resolve => {
-    const p = modal(`<div class="st-head"><h2>${ro ? "Regra do sudo" : "Lembrar a senha do sudo"}</h2><button class="x" data-x>✕</button></div>
+    const p = modal(`<div class="st-head"><h2>${ro ? "Regra do sudo" : "Lembrar a senha do sudo"}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
       <div class="st-pad sd-consent">
         <p style="margin-top:0">${ro && st.on ? "A regra ligada" : "A regra"} deixa você instalar <b>sem senha só estes ${R.packages.length} pacotes</b> do ${esc(R.pm)} — os que os módulos do hiraku usam. Um comando exato por pacote, sem curinga: um arquivo <code>.deb</code>/<code>.rpm</code> ou qualquer outro pacote continua pedindo senha.</p>
         <div class="sd-pk">${R.packages.map(k => `<span class="tag ${st.on && !st.wide && st.missing.includes(k) ? "warn" : ""}">${esc(k)}</span>`).join("")}</div>
@@ -61,7 +62,7 @@ export function sudoConsent(ro = false) {
 export async function rootLogOpen() {
   let lines = [];
   try { lines = await call("root_log"); } catch (e) { return fail(e); }
-  const p = modal(`<div class="st-head"><h2>Registro de ações com root</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Registro de ações com root</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><p class="mut" style="margin-top:0">Tudo o que o hiraku fez com sudo nesta máquina: instalar pacotes, gravar ou apagar a regra, hooks com root. Hora em UTC, mais recente embaixo.</p>
     ${lines.length ? `<pre class="sd-rule sd-log">${lines.map(esc).join("\n")}</pre>` : '<p class="mut">Nada ainda.</p>'}
     <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "wide");
@@ -76,7 +77,7 @@ export function sudoDialog(mods, mode = {}) {
     : "Para continuar com permissão de administrador.";
   const hint = !mode.forget && S.INFO.os === "linux" && S.INFO.pkg_needs_root && !S.INFO.sudo_saved ? ' Para não digitar sempre, veja "Lembrar a senha do sudo" em Configurações › Sistema.' : "";
   return new Promise(resolve => {
-    const p = modal(`<div class="st-head"><h2>Senha de administrador</h2><button class="x" data-x>✕</button></div>
+    const p = modal(`<div class="st-head"><h2>Senha de administrador</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
       <div class="st-pad"><p class="mut" style="margin-top:0">${what}</p>
       <input class="field" type="password" id="pw" placeholder="sua senha do sudo" autocomplete="current-password">
       <div class="err-t" id="pwerr"></div><small class="mut">A senha vai direto para o <code>sudo</code> e não é guardada.${hint} Prefere sem sudo? Mude o modo para "Só no meu usuário".</small>
