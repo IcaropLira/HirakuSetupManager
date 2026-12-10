@@ -85,9 +85,16 @@ test("tmux: estilos de uso e aparência sem prévia de editor, e plugins novos n
   expect([o.prefix, o.mouse, o.accent]).toEqual(["C-b", "false", "#88c0d0"]);
   await page.locator("[data-czcat='Recursos']").click();
   await page.locator("[data-czsec='Descobrir']").click();
-  // click (e não check): o app redesenha a aba ao mudar, e o check reclamaria do elemento novo
-  await page.locator(".dc-card", { hasText: "sessionist" }).locator("input[data-bool]").click({ force: true });
-  await expect.poll(async () => (await mockSettings(page)).options.tmux?.plugin_sessionist).toBe("true");
+  // A aba pode ainda estar sendo redesenhada pelos cliques de antes: tenta de novo só
+  // enquanto a opção não mudou (clicar de novo depois desligaria).
+  const on = async () => (await mockSettings(page)).options.tmux?.plugin_sessionist === "true";
+  await expect(async () => {
+    if (!(await on())) {
+      await page.locator(".dc-card", { hasText: "sessionist" }).locator("label.sw").click();
+      await page.waitForTimeout(400);
+    }
+    expect(await on()).toBe(true);
+  }).toPass({ timeout: 10000 });
 });
 
 test("Personalizar: filtro Para no menu de programas", async ({ page }) => {
