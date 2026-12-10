@@ -85,7 +85,8 @@ test("tmux: estilos de uso e aparência sem prévia de editor, e plugins novos n
   expect([o.prefix, o.mouse, o.accent]).toEqual(["C-b", "false", "#88c0d0"]);
   await page.locator("[data-czcat='Recursos']").click();
   await page.locator("[data-czsec='Descobrir']").click();
-  await page.locator(".dc-card", { hasText: "sessionist" }).locator("input[data-bool]").check({ force: true });
+  // click (e não check): o app redesenha a aba ao mudar, e o check reclamaria do elemento novo
+  await page.locator(".dc-card", { hasText: "sessionist" }).locator("input[data-bool]").click({ force: true });
   await expect.poll(async () => (await mockSettings(page)).options.tmux?.plugin_sessionist).toBe("true");
 });
 
