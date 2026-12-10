@@ -58,6 +58,11 @@ USO:
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
+  hiraku theme [list]                 temas globais: kitty, Neovim, Vim e tmux combinando
+  hiraku theme apply <tema>           aplica em tudo de uma vez (desfaz com hiraku undo)
+  hiraku font [list]                  Nerd Fonts (instalada? em uso no kitty?)
+  hiraku font use <família>           usa a fonte no kitty (habilita o módulo dela)
+  hiraku icons on|off                 ícones (Nerd Font) no Neovim e no Vim
   hiraku profile list                 perfis (os seus e os prontos); o ativo vem marcado
   hiraku profile save <nome>          salva as preferências atuais como perfil
   hiraku profile use <nome> [--only nvim,kitty]
@@ -131,6 +136,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("sudo") => cmd_sudo(&args[1..]),
         Some("history") => cmd_history(&args[1..]),
         Some("profile") | Some("perfil") => cmd_profile(&args[1..]),
+        Some("theme") | Some("tema") => cmd_look(&args[1..], "theme"),
+        Some("font") | Some("fonte") => cmd_look(&args[1..], "font"),
+        Some("icons") | Some("icones") => cmd_look(&args[1..], "icons"),
         Some("undo") => cmd_undo(&args[1..], true),
         Some("restore") => cmd_undo(&args[1..], false),
         // Sem argumentos num terminal interativo abre a TUI; em script, mostra a ajuda.
@@ -1369,5 +1377,70 @@ fn cmd_profile(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some(other) => Err(format!("hiraku profile {other}? use list, save, use, show, diff, duplicate, delete, export ou import")),
+    }
+}
+
+fn cmd_look(args: &[String], what: &str) -> Result<(), String> {
+    let flags = parse_flags(args)?;
+    let mut services = hiraku_tui::services::Services::open(flags.registry.clone())?;
+    services.origin = "terminal".to_string();
+    let pos = &flags.positional;
+    let done = |(msg, modules): (String, Vec<String>)| {
+        println!("{msg}");
+        if !modules.is_empty() {
+            println!("Para aplicar nos arquivos: hiraku sync   (módulos: {})", modules.join(", "));
+        }
+        println!("Mudou de ideia? hiraku undo");
+    };
+    match (what, pos.first().map(String::as_str)) {
+        ("theme", None | Some("list")) => {
+            for t in services.global_themes() {
+                let mark = if t.current { "●" } else { " " };
+                println!(
+                    "{mark} {:<16} {:<22} nvim: {:<22} vim: {}",
+                    t.id,
+                    t.name,
+                    t.nvim_name.as_deref().unwrap_or("-"),
+                    t.vim_name.as_deref().unwrap_or("-")
+                );
+            }
+            Ok(())
+        }
+        ("theme", Some("apply") | Some("use")) => {
+            let id = pos.get(1).ok_or("uso: hiraku theme apply <tema> (veja hiraku theme list)")?;
+            done(services.apply_global_theme(id)?);
+            Ok(())
+        }
+        ("font", None | Some("list")) => {
+            for f in services.fonts() {
+                let mark = if f.active { "●" } else { " " };
+                let st = match (f.installed, f.enabled) {
+                    (true, _) => "instalada",
+                    (false, true) => "instala no próximo sync",
+                    (false, false) => "não instalada",
+                };
+                println!("{mark} {:<26} {st}", f.family);
+            }
+            Ok(())
+        }
+        ("font", Some("use")) => {
+            let family = pos[1..].join(" ");
+            if family.is_empty() {
+                return Err("uso: hiraku font use <família> (veja hiraku font list)".to_string());
+            }
+            let real = services
+                .fonts()
+                .into_iter()
+                .find(|f| f.family.eq_ignore_ascii_case(&family) || f.family.to_lowercase().starts_with(&family.to_lowercase()))
+                .map(|f| f.family)
+                .ok_or_else(|| format!("fonte '{family}' não existe (veja hiraku font list)"))?;
+            done(services.apply_font(&real)?);
+            Ok(())
+        }
+        ("icons", Some(v @ ("on" | "off"))) => {
+            done(services.set_icons(v == "on")?);
+            Ok(())
+        }
+        _ => Err(format!("uso: hiraku {what} … (veja hiraku help)")),
     }
 }

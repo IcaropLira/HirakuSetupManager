@@ -165,6 +165,10 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   instalado ou atualizado, cada arquivo que mudaria (com o diff, e se mesclaria com uma
   edição sua ou viraria conflito) e os hooks. Daí é só "Aplicar agora". Dá para deixar
   isso sempre antes de sincronizar (Configurações › Sistema). No terminal: `hiraku sync --dry-run`.
+- **Tudo junto** (Personalizar): um tema que deixa kitty, Neovim, Vim e tmux com as mesmas
+  cores de uma vez (28, com filtro claros/escuros), a Nerd Font do terminal (mostra se está
+  instalada e instala no sync) e os ícones nos editores. No terminal: `hiraku theme`,
+  `hiraku font`, `hiraku icons`.
 - **Perfis** (Ctrl+7): o setup inteiro com nome — programas, opções, estilos e versões
   fixadas — para trocar de uma vez. Vêm prontos Programação competitiva, Desenvolvimento,
   Escrita e Minimalista; salve os seus, duplique, compare, pegue **só uma parte** ("só o

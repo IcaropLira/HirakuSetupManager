@@ -213,6 +213,38 @@ async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::Su
     tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
 }
 
+// ------------------------------------------------------------------ aparência de tudo junto
+
+#[tauri::command]
+async fn global_themes(state: State<'_, AppState>) -> Res<Vec<hiraku_hub::look::GlobalTheme>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.global_themes()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn apply_global_theme(state: State<AppState>, id: String) -> Res<Restored> {
+    let (message, modules) = services(&state)?.apply_global_theme(&id)?;
+    Ok(Restored { message, modules })
+}
+
+#[tauri::command]
+async fn fonts(state: State<'_, AppState>) -> Res<Vec<hiraku_hub::look::FontInfo>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.fonts()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn apply_font(state: State<AppState>, family: String) -> Res<Restored> {
+    let (message, modules) = services(&state)?.apply_font(&family)?;
+    Ok(Restored { message, modules })
+}
+
+#[tauri::command]
+fn set_icons(state: State<AppState>, on: bool) -> Res<Restored> {
+    let (message, modules) = services(&state)?.set_icons(on)?;
+    Ok(Restored { message, modules })
+}
+
 // ------------------------------------------------------------------ perfis
 
 #[tauri::command]
@@ -656,6 +688,11 @@ fn main() -> ExitCode {
             root_log,
             history,
             sync_plan,
+            global_themes,
+            apply_global_theme,
+            fonts,
+            apply_font,
+            set_icons,
             profiles,
             profile_get,
             profile_save,

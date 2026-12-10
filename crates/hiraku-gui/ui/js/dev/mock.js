@@ -144,6 +144,38 @@ export const MOCK = {
         this.userProfs = [{ slug, name, description: "importado", icon: "★", modules: ["nvim"], options: {} }, ...(this.userProfs || [])];
         return { slug, warnings: /sumiu/.test(a.text) ? ["módulos que este registry não tem: sumiu"] : [] };
       }
+      case "global_themes": {
+        const pv = (window.MOCK_EXTRA?.previews || {})["kitty.palette"] || { nord: { background: "#2e3440", foreground: "#d8dee9", color1: "#bf616a", color2: "#a3be8c", color3: "#ebcb8b", color4: "#81a1c1", color5: "#b48ead", color6: "#88c0d0" } };
+        const pick = { nord: "kanagawa", dracula: "catppuccin-mocha", tokyo: "tokyonight-night" };
+        return Object.entries(pv).map(([id, c]) => ({ id, name: id[0].toUpperCase() + id.slice(1).replace(/_/g, " "), swatches: ["background", "foreground", "color1", "color2", "color3", "color4", "color5", "color6"].map(k => c[k] || "#888888"),
+          light: /light|github/.test(id), nvim: pick[id] || "sassa", nvim_name: pick[id] || "Sassa", vim: "sassa", vim_name: "Sassa", tmux: [c.color4 || "#888", c.color0 || "#222", c.foreground || "#ddd"],
+          current: s.options.kitty?.palette === id }));
+      }
+      case "apply_global_theme": {
+        const cur = this.clone(s), t = (await this.call_("global_themes", {})).find(x => x.id === a.id);
+        s.options.kitty = { ...(s.options.kitty || {}), palette: t.id }; s.options.nvim = { ...(s.options.nvim || {}), colorscheme: t.nvim };
+        s.options.vim = { ...(s.options.vim || {}), colorscheme: t.vim }; s.options.tmux = { ...(s.options.tmux || {}), accent: t.tmux[0], status_bg: t.tmux[1], status_fg: t.tmux[2] };
+        const r = this.rec("settings", cur, s, `Tema global «${t.name}»`);
+        return { message: `Tema «${t.name}» em tudo: kitty, Neovim, Vim e tmux.`, modules: r.modules.filter(m => s.modules.includes(m)) };
+      }
+      case "fonts": {
+        const fam = s.options.kitty?.font_family || "JetBrainsMono Nerd Font";
+        return [["font-jetbrains-mono", "JetBrainsMono Nerd Font", true], ["font-fira-code", "FiraCode Nerd Font", false], ["font-caskaydia-cove", "CaskaydiaCove Nerd Font", false]]
+          .map(([module, family, installed]) => ({ module, family, installed, enabled: s.modules.includes(module), active: fam === family, description: "Fonte com ícones (Nerd Font)" }));
+      }
+      case "apply_font": {
+        const cur = this.clone(s), mod = { "JetBrainsMono Nerd Font": "font-jetbrains-mono", "FiraCode Nerd Font": "font-fira-code", "CaskaydiaCove Nerd Font": "font-caskaydia-cove" }[a.family];
+        if (!s.modules.includes(mod)) s.modules.push(mod);
+        s.options.kitty = { ...(s.options.kitty || {}), font_family: a.family };
+        this.rec("settings", cur, s, `Fonte «${a.family}»`);
+        return { message: `Fonte do terminal: ${a.family} (instala no próximo sync)`, modules: ["kitty", mod] };
+      }
+      case "set_icons": {
+        const cur = this.clone(s), v = a.on ? "true" : "false";
+        s.options.nvim = { ...(s.options.nvim || {}), nerd_font: v, tab_icons: v }; s.options.vim = { ...(s.options.vim || {}), nerd_font: v };
+        this.rec("settings", cur, s, a.on ? "Ícones ligados nos editores" : "Ícones desligados nos editores");
+        return { message: `Ícones ${a.on ? "ligados" : "desligados"} no Neovim e no Vim.`, modules: ["nvim"] };
+      }
       case "history_file_diff": return "--- antes\n+++ depois\n@@ -1,3 +1,3 @@\n # gerado pelo hiraku\n-background_opacity 1.0\n+background_opacity 0.85\n include palettes/nord.conf";
       case "history_restore_file": {
         const id = (this.hist[0]?.id || 0) + 1;
