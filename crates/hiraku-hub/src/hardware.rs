@@ -120,16 +120,16 @@ const PSEUDO_FS: &[&str] = &["squashfs", "overlay", "tmpfs", "devtmpfs", "efivar
 
 impl HwMonitor {
     pub fn new() -> Result<Self, String> {
-        let mut sys = System::new().map_err(|e| format!("não consegui ler o sistema: {e:?}"))?;
+        let mut sys = System::new();
         sys.refresh_cpu_usage();
         sys.refresh_memory();
         refresh_procs(&mut sys, ProcessesToUpdate::All);
         let me = sysinfo::get_current_pid().ok().and_then(|p| sys.process(p)).and_then(|p| p.user_id().cloned());
         Ok(HwMonitor {
             sys,
-            nets: Networks::new_with_refreshed_list().ok(),
-            comps: Components::new_with_refreshed_list().ok(),
-            disks: Disks::new_with_refreshed_list().ok(),
+            nets: Some(Networks::new_with_refreshed_list()),
+            comps: Some(Components::new_with_refreshed_list()),
+            disks: Some(Disks::new_with_refreshed_list()),
             last: Instant::now(),
             me,
             gpu_names: None,
@@ -156,10 +156,10 @@ impl HwMonitor {
         let cpu = CpuInfo {
             brand: cpus.first().map(|c| c.brand().trim().to_string()).unwrap_or_default(),
             logical,
-            physical: System::physical_core_count().ok(),
+            physical: System::physical_core_count(),
             freq: if cpus.is_empty() { 0 } else { cpus.iter().map(|c| c.frequency()).sum::<u64>() / cpus.len() as u64 },
             usage: self.sys.global_cpu_usage(),
-            per_core: cpus.iter().map(|c| c.usage()).collect(),
+            per_core: cpus.iter().map(|c| c.cpu_usage()).collect(),
         };
         let mem = MemInfo {
             total: self.sys.total_memory(),
@@ -210,7 +210,7 @@ impl HwMonitor {
         if let Some(n) = &mut self.nets {
             n.refresh(true);
             for (iface, d) in n.iter() {
-                let iface = iface.to_string_lossy().to_string();
+                let iface = iface.clone();
                 if iface == "lo" || iface.starts_with("veth") || iface.starts_with("docker") || iface.starts_with("br-") || (d.total_received() == 0 && d.total_transmitted() == 0) {
                     continue;
                 }
@@ -255,12 +255,12 @@ impl HwMonitor {
         let battery = battery();
         let fans = fans();
         let alerts = alerts(&cpu, &mem, &disks, &temps, battery.as_ref());
-        let load = System::load_average().ok().map(|l| [l.one, l.five, l.fifteen]).filter(|l| l.iter().any(|v| *v > 0.0));
+        let load = Some(System::load_average()).map(|l| [l.one, l.five, l.fifteen]).filter(|l| l.iter().any(|v| *v > 0.0));
         HwSnapshot {
             host: System::host_name().unwrap_or_default(),
             os: System::long_os_version().unwrap_or_default(),
             kernel: System::kernel_version().unwrap_or_default(),
-            uptime: System::uptime().unwrap_or(0),
+            uptime: System::uptime(),
             load,
             cpu,
             mem,
