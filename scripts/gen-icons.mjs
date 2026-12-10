@@ -48,6 +48,7 @@ const MODULES = {
 const OS = {
   ubuntu: "logos:ubuntu", debian: "logos:debian", fedora: "logos:fedora", arch: "logos:archlinux", opensuse: ["simple-icons:opensuse", "#73ba25"],
   macos: "logos:apple", windows: "logos:microsoft-windows-icon", linux: "logos:linux-tux", gnome: "logos:gnome-icon", kde: "logos:kde",
+  nvidia: "logos:nvidia", amd: ["simple-icons:amd", "#ed1c24"], intel: ["simple-icons:intel", "#0071c5"],
   flathub: "simple-icons:flathub", flatpak: ["simple-icons:flatpak", "#4a90d9"], homebrew: ["simple-icons:homebrew", "#fbb040"],
 };
 // Interface (Lucide: traço, cor do texto)
@@ -59,6 +60,7 @@ const UI = [
   "x", "plus", "shield-check", "triangle-alert", "circle-x", "circle-check", "skip-forward", "minus", "package", "eye",
   "folder-open", "wand-sparkles", "app-window", "power", "lock", "chevron-right", "clock", "upload", "copy", "scale", "type",
   "keyboard", "image", "badge-check", "hard-drive",
+  "cpu", "memory-stick", "battery", "battery-charging", "network", "thermometer", "fan", "usb", "gauge", "wifi", "activity",
 ];
 
 function resolve(ref) {

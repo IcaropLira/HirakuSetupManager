@@ -37,6 +37,7 @@ test("área de trabalho: estilo, cor de destaque, fonte e desfazer no Histórico
 test("inicialização: desligar, adicionar, tirar", async ({ page }) => {
   await openHub(page);
   await go(page, "system");
+  await page.locator("[data-sytab='startup']").click();
   await expect(page.locator(".sy-row").first()).toBeVisible();
   // item de outro desktop aparece apagado
   await expect(page.locator(".sy-row.off")).toContainText("Clipman");

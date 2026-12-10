@@ -67,6 +67,9 @@ USO:
                                       instala (Flathub primeiro quando há flatpak)
   hiraku apps remove|update <app>...  remove ou atualiza; sem app, update atualiza todos
   hiraku apps info <app>              fontes, permissões e dependências
+  hiraku hw                           CPU, memória, discos, temperaturas, GPU, bateria, rede
+                                      e os processos que mais gastam (com alertas)
+  hiraku hw kill <pid>                encerra um processo seu
   hiraku desktop [list]               área de trabalho (GNOME/KDE): tema, ícones, cursor,
                                       papel de parede, fontes, animações; valor atual de cada
   hiraku desktop set <id> <valor>     muda uma (desfaz com hiraku undo)
@@ -155,6 +158,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("profile") | Some("perfil") => cmd_profile(&args[1..]),
         Some("apps") | Some("app") => cmd_apps(&args[1..]),
         Some("desktop") => cmd_desktop(&args[1..]),
+        Some("hw") | Some("hardware") => cmd_hw(&args[1..]),
         Some("startup") | Some("inicializacao") => cmd_startup(&args[1..]),
         Some("service") | Some("services") | Some("servico") => cmd_service(&args[1..]),
         Some("theme") | Some("tema") => cmd_look(&args[1..], "theme"),
@@ -1610,6 +1614,62 @@ fn cmd_apps(args: &[String]) -> Result<(), String> {
         }
         Some(other) => Err(format!("hiraku apps {other}: use list, search, install, remove, update, pin, unpin, info ou flatpak")),
     }
+}
+
+fn cmd_hw(args: &[String]) -> Result<(), String> {
+    let mut m = hiraku_tui::hardware::HwMonitor::new()?;
+    if args.first().map(String::as_str) == Some("kill") {
+        let pid: u32 = args.get(1).and_then(|p| p.parse().ok()).ok_or("uso: hiraku hw kill <pid>")?;
+        println!("{}", m.kill(pid)?);
+        return Ok(());
+    }
+    // a primeira leitura só marca o ponto de partida do uso de CPU e da rede
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    let s = m.sample();
+    let gb = |b: u64| format!("{:.1} GB", b as f64 / 1e9);
+    let rate = |b: u64| if b >= 1_000_000 { format!("{:.1} MB/s", b as f64 / 1e6) } else { format!("{} kB/s", b / 1000) };
+    let (d, h) = (s.uptime / 86400, s.uptime % 86400 / 3600);
+    println!("{} · {} · kernel {} · ligado há {}{}h{:02}", s.host, s.os, s.kernel, if d > 0 { format!("{d}d ") } else { String::new() }, h, s.uptime % 3600 / 60);
+    for a in &s.alerts {
+        println!("{} {}", if a.level == "err" { "✗" } else { "!" }, a.text);
+    }
+    println!("\nProcessador  {} · {} núcleos{} · {} MHz · {:.0}% em uso{}", s.cpu.brand, s.cpu.logical, s.cpu.physical.map(|p| format!(" ({p} físicos)")).unwrap_or_default(), s.cpu.freq, s.cpu.usage, s.load.map(|l| format!(" · carga {:.2} {:.2} {:.2}", l[0], l[1], l[2])).unwrap_or_default());
+    println!("Memória      {} de {} ({} livres){}", gb(s.mem.used), gb(s.mem.total), gb(s.mem.available), if s.mem.swap_total > 0 { format!(" · swap {} de {}", gb(s.mem.swap_used), gb(s.mem.swap_total)) } else { String::new() });
+    for g in &s.gpus {
+        let mut extra = Vec::new();
+        if let Some(u) = g.usage { extra.push(format!("{u:.0}%")); }
+        if let Some(t) = g.temp { extra.push(format!("{t:.0} °C")); }
+        if let (Some(u), Some(t)) = (g.mem_used, g.mem_total) { extra.push(format!("{} de {}", gb(u), gb(t))); }
+        if let Some(p) = g.power { extra.push(format!("{p:.0} W")); }
+        println!("Vídeo        {}{}", g.name, if extra.is_empty() { String::new() } else { format!(" · {}", extra.join(" · ")) });
+    }
+    if let Some(b) = &s.battery {
+        println!("Bateria      {:.0}% · {}{}{}", b.percent, b.status, b.minutes.map(|m| format!(" · {}h{:02}", m / 60, m % 60)).unwrap_or_default(), b.health.map(|h| format!(" · saúde {h:.0}%")).unwrap_or_default());
+    }
+    println!("\nDiscos");
+    for d in &s.disks {
+        println!("  {:<22} {:>9} de {:>9} livres  {:.0}% usado  {} {}", d.mount, gb(d.free), gb(d.total), 100.0 - d.free as f64 / d.total as f64 * 100.0, d.fs, d.kind);
+    }
+    if !s.temps.is_empty() {
+        println!("\nTemperaturas");
+        for t in &s.temps {
+            println!("  {:<30} {:.0} °C", t.label, t.value);
+        }
+    }
+    for f in &s.fans {
+        println!("  ventoinha {:<20} {} rpm", f.label, f.rpm);
+    }
+    if !s.net.is_empty() {
+        println!("\nRede");
+        for n in &s.net {
+            println!("  {:<12} ↓ {:<12} ↑ {}", n.iface, rate(n.rx_rate), rate(n.tx_rate));
+        }
+    }
+    println!("\nQuem mais gasta");
+    for p in s.procs.iter().take(10) {
+        println!("  {:>7}  {:<24} {:>5.1}% CPU  {:>9}{}", p.pid, p.name, p.cpu, format!("{} MB", p.mem / 1_000_000), if p.mine { "" } else { "  (outro usuário)" });
+    }
+    Ok(())
 }
 
 fn cmd_desktop(args: &[String]) -> Result<(), String> {

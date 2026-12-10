@@ -351,6 +351,26 @@ ele faz (busca, pasta, atividade...), nunca uma letra. A interface usa os ícone
   (o logo num quadradinho neutro), `osKey(rótulo)` para o logo do sistema e
   `guessLogo(id, nome)` para reconhecer um app pelo nome do `.desktop`.
 
+## Monitoramento de hardware (Sistema › Visão geral)
+
+`crates/hiraku-hub/src/hardware.rs`: o `HwMonitor` usa o `sysinfo` (Linux, macOS e Windows)
+para processador, memória, discos, temperaturas, rede e processos, e guarda a leitura
+anterior: o uso de CPU e a velocidade da rede são medidos no intervalo entre duas leituras.
+O app mantém um monitor só (`AppState.hw`) e a tela pede `hw_sample` a cada 2 s enquanto a
+aba está aberta (para quando sai da página ou a janela some); os gráficos guardam ~2 min.
+
+- O que o `sysinfo` não cobre fica em `crates/hiraku-core/src/hardware.rs` (só leitura de
+  texto, com testes): GPU pelo `nvidia-smi`, pelo sysfs do amdgpu e nomes pelo `lspci -mm`;
+  bateria por `/sys/class/power_supply` (saúde = capacidade atual / de fábrica) ou `pmset`
+  no macOS; ventoinhas por `/sys/class/hwmon`.
+- Discos de mentira ficam de fora (squashfs, tmpfs, overlay, montagens `fuse.*` de rede); a
+  mesma partição em vários pontos (btrfs) aparece uma vez.
+- Alertas em frases (`alerts`): disco quase cheio (só partições de 2 GB para cima),
+  memória e swap no limite, temperatura perto do crítico, processador no talo, bateria
+  gasta ou acabando.
+- Encerrar processo: só os do seu usuário, com SIGTERM (o mesmo que fechar a janela), depois
+  de uma confirmação que diz que o não salvo pode se perder. No terminal: `hiraku hw`.
+
 ## Área de trabalho, inicialização e serviços
 
 Parte pura em `crates/hiraku-core/src/desktop.rs` (qual desktop, formato GVariant do
