@@ -100,16 +100,20 @@ cargo run -p hiraku-cli -- configure kitty --set style=solid --first-apply pendi
 cargo run -p hiraku-cli -- conflicts
 ```
 
-## Registry real (migrado do HirakuSetupManager)
+## Registry
 
-`registry/modules/` traz 17 módulos equivalentes aos instaladores atuais (kitty com 28 paletas,
-tmux, vim + 7 plugins, nvim + lazy, node, jdk, shell, starship, eza, bat, zoxide, fzf,
-fastfetch, ripgrep, fonte, temas, pré-requisitos). Veja `registry/README.md` e
+`registry/modules/` traz os módulos que o app instala. A lista completa, com plataformas, versões
+fixadas, opções, estilos e dependências, está em [MODULOS.md](MODULOS.md), gerada a partir dos
+próprios manifests:
+
+```sh
+python3 scripts/gen-module-catalog.py           # depois de mexer em registry/modules
+python3 scripts/gen-module-catalog.py --check   # o que o CI roda (falha se estiver velho)
+```
+
+Versões e `sha256` são preenchidos por `hiraku registry bump` (o `registry.yml` roda toda
+segunda); o `install` recusa placeholder. Veja também `registry/README.md` e
 `examples/settings.toml`.
-
-**Antes do primeiro uso real:** versões e checksums estão como placeholder e o `install`
-recusa placeholder. Preencha com `hiraku registry bump --registry registry/modules` (precisa de
-rede) e rode `cargo test` de novo (o registry é embutido no binário).
 
 ## Vários componentes por módulo
 
@@ -284,9 +288,33 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Lembrar o sudo (regra do sudoers)
+
+Em Configurações → Sistema (ou `hiraku sudo remember`) o usuário pode deixar o hiraku instalar
+sem senha. Nenhuma senha é guardada: o app grava `/etc/sudoers.d/hiraku-<usuário>` com **um
+comando exato por pacote** que os módulos do registry usam (`/usr/bin/apt-get install -y tmux`,
+...), num `Cmnd_Alias`, sem curinga. Um `.deb`/`.rpm` local, outro pacote, `remove` ou opções
+extras continuam pedindo senha. Os pacotes de cada gerenciador estão no fim de
+[MODULOS.md](MODULOS.md).
+
+- **Consentimento separado**: ligar abre uma janela própria com os pacotes, o risco (instalar
+  um pacote roda os scripts dele como root), o texto exato da regra e como desfazer; só grava
+  depois de "Entendi". O pedido de senha na hora de instalar não oferece mais "lembrar".
+- **Validação**: usuário (`[a-z_][a-z0-9_.-]*`), pacotes (`[A-Za-z0-9][A-Za-z0-9.+_-]*`) e o
+  binário (só `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin`, de root e não gravável por outros) são
+  conferidos antes; o `visudo -cf` valida o arquivo antes do `install -m 0440`. Os testes de
+  `elevate.rs` montam a regra de dnf, apt, pacman e zypper e passam cada uma no `visudo`.
+- **Estado real**: o app lê `sudo -n -ll` (entradas com `!authenticate`) em vez de
+  `sudo -l <comando>`, que responde "pode" para tudo o que o usuário roda com senha assim que
+  existe qualquer NOPASSWD. Mostra quais pacotes estão liberados e quais faltam (registry
+  ganhou pacote novo → "Atualizar a regra").
+- **Regra antiga**: até a v0.1.13 a regra era `install -y *`. O app detecta (um pacote que não
+  existe passaria sem senha) e oferece trocar pela restrita.
+- **Revogar**: desligar no app, `hiraku sudo forget` ou `sudo rm /etc/sudoers.d/hiraku-<usuário>`.
+- **Registro**: toda ação com sudo (install de pacote, hook com root, gravar/apagar a regra)
+  vira uma linha em `~/.local/share/hiraku/root.log` (`hiraku sudo log`, ou o botão "Registro
+  de ações com root").
+
 ## Pendências
 
-- Versões e `sha256` ainda de placeholder até o primeiro `registry.yml` rodar (`install`
-  recusa; `validate` avisa).
-- Confirmar o nome real do asset do tmux-builds (o `bump` avisa se não achar).
 - Método `script` e `.zip` ainda não implementados (retornam erro explícito).

@@ -141,9 +141,13 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   desligados até você ligar — sessões que sobrevivem ao reboot no tmux (resurrect/continuum),
   `Ctrl+h/j/k/l` entre tmux e editor, flash/oil/surround/lazygit no Neovim, fzf/commentary/
   gitgutter no Vim, e ferramentas como lazygit, fd, glow, btop e tldr.
-- **Senha do sudo**: em Configurações → Sistema dá para lembrar a autorização. A senha não
-  é guardada: o hiraku cria uma regra em `/etc/sudoers.d` que libera só o `install` do
-  dnf/apt/pacman/zypper. Sem sudo na máquina, use o modo "Só no meu usuário".
+- **Senha do sudo**: em Configurações → Sistema dá para lembrar a autorização, com uma janela
+  de consentimento que mostra exatamente o que é liberado. A senha não é guardada: o hiraku
+  cria uma regra em `/etc/sudoers.d` que deixa instalar sem senha **só os pacotes que ele usa**
+  (lista em [docs/MODULOS.md](docs/MODULOS.md)), um por um, sem curinga — qualquer outro
+  pacote ou arquivo `.deb`/`.rpm` continua pedindo senha. Desfaz desligando ali ou com
+  `hiraku sudo forget`; `hiraku sudo log` mostra tudo o que foi feito com root. Sem sudo na
+  máquina, use o modo "Só no meu usuário".
 - **Verificar integridade** (Início, menu Ajuda ou Ctrl+I): confere arquivo por arquivo
   se o que o app manda está mesmo no disco (arquivo antigo no lugar, editado à mão,
   desatualizado, faltando), se o último sync deu erro, se os comandos existem num terminal
@@ -196,7 +200,8 @@ tag v* → release.yml                             app aberto
 ## Desenvolvimento
 
 Veja [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) (arquitetura, CLI, registry,
-como rodar e publicar). Resumo:
+como rodar e publicar) e [docs/MODULOS.md](docs/MODULOS.md) (catálogo dos módulos, gerado
+dos manifests). Resumo:
 
 ```sh
 cargo test --workspace --exclude hiraku-gui
@@ -220,4 +225,4 @@ O `install.sh` em shell continua em [`legacy/`](legacy/) e funciona como antes
 
 ---
 
-Criado por Ícaro Pinto Lira.
+Criado por Ícaro Pinto Lira. Licença [MIT](LICENSE).

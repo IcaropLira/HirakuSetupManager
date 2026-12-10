@@ -61,6 +61,10 @@ pub fn run_command_env(
         cmd: cmd_text.clone(),
         reason: e.to_string(),
     })?;
+    // Tudo o que roda como root fica no registro de ações com root.
+    if program == "sudo" {
+        crate::elevate::audit(&format!("[{module}] {cmd_text}"), status.success());
+    }
     if status.success() {
         Ok(())
     } else {

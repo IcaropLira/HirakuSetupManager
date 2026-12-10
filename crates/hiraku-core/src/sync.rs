@@ -23,7 +23,7 @@ use crate::event::{Event, EventSink};
 use crate::hooks::{self, HookContext, HookOutcome};
 use crate::installer::{self, ComponentState, InstallOutcome};
 use crate::lockfile::{now_secs, Lockfile};
-use crate::manifest::Manifest;
+use crate::manifest::{Manifest, Method};
 use crate::settings::Settings;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -281,6 +281,18 @@ pub fn modules_needing_root(
     env: &Environment,
     lock: &Lockfile,
 ) -> Result<Vec<String>> {
+    modules_needing_root_except(manifests, settings, env, lock, &|_| false)
+}
+
+/// Como `modules_needing_root`, sem contar os pacotes que `without_password(pacote)`
+/// diz que instalam sem senha (a regra do "lembrar o sudo").
+pub fn modules_needing_root_except(
+    manifests: &[(Manifest, PathBuf)],
+    settings: &Settings,
+    env: &Environment,
+    lock: &Lockfile,
+    without_password: &dyn Fn(&str) -> bool,
+) -> Result<Vec<String>> {
     if !env.use_root || !env.privilege.can_root() || env.privilege == Privilege::Root {
         return Ok(Vec::new());
     }
@@ -296,6 +308,11 @@ pub fn modules_needing_root(
         for step in manifest.select_installs(env) {
             if !step.needs_root(env) {
                 continue;
+            }
+            if let (Method::Pkg { names, .. }, Some(pm)) = (&step.method, env.pkg_manager) {
+                if names.get(pm.as_str()).is_some_and(|p| without_password(p)) {
+                    continue;
+                }
             }
             let key = installer::component_key(&id, step.group_name());
             let installed = lock
@@ -989,6 +1006,17 @@ mod tests {
         let system = fx.env(Some(PkgManager::Dnf), true);
         assert_eq!(
             modules_needing_root(&fx.manifests, &fx.settings, &system, &lock).unwrap(),
+            vec!["tmux"]
+        );
+
+        // pacote liberado pela regra do "lembrar o sudo": não pede; outro pacote, sim
+        let only_tmux = |p: &str| p == "tmux";
+        let only_git = |p: &str| p == "git";
+        assert!(modules_needing_root_except(&fx.manifests, &fx.settings, &system, &lock, &only_tmux)
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            modules_needing_root_except(&fx.manifests, &fx.settings, &system, &lock, &only_git).unwrap(),
             vec!["tmux"]
         );
 
