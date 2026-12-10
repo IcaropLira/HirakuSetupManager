@@ -70,6 +70,13 @@ USO:
   hiraku hw                           CPU, memória, discos, temperaturas, GPU, bateria, rede
                                       e os processos que mais gastam (com alertas)
   hiraku hw kill <pid>                encerra um processo seu
+  hiraku doctor [fix <id>]            problemas comuns (disco, atalhos quebrados, serviços com
+                                      falha, relógio, pacotes pela metade) e o que fazer
+  hiraku clean [list]                 o que dá para limpar, com o tamanho, o risco e se volta
+  hiraku clean <item> [partes...]     limpa um item (thumbnails, cache, trash, flatpak_unused,
+                                      pkg_cache, journal); cache pede as partes
+  hiraku bigfiles [MB] [--trash N...] arquivos grandes na pasta pessoal; --trash manda os de
+                                      número N para a lixeira (volta com hiraku undo)
   hiraku desktop [list]               área de trabalho (GNOME/KDE): tema, ícones, cursor,
                                       papel de parede, fontes, animações; valor atual de cada
   hiraku desktop set <id> <valor>     muda uma (desfaz com hiraku undo)
@@ -159,6 +166,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("apps") | Some("app") => cmd_apps(&args[1..]),
         Some("desktop") => cmd_desktop(&args[1..]),
         Some("hw") | Some("hardware") => cmd_hw(&args[1..]),
+        Some("doctor") | Some("diagnostico") => cmd_doctor(&args[1..]),
+        Some("clean") | Some("limpar") => cmd_clean(&args[1..]),
+        Some("bigfiles") => cmd_bigfiles(&args[1..]),
         Some("startup") | Some("inicializacao") => cmd_startup(&args[1..]),
         Some("service") | Some("services") | Some("servico") => cmd_service(&args[1..]),
         Some("theme") | Some("tema") => cmd_look(&args[1..], "theme"),
@@ -1614,6 +1624,81 @@ fn cmd_apps(args: &[String]) -> Result<(), String> {
         }
         Some(other) => Err(format!("hiraku apps {other}: use list, search, install, remove, update, pin, unpin, info ou flatpak")),
     }
+}
+
+fn cmd_doctor(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    if args.first().map(String::as_str) == Some("fix") {
+        let id = args.get(1).ok_or("uso: hiraku doctor fix <id>")?;
+        println!("{}\nMudou de ideia? hiraku undo", services.diagnose_fix(id)?);
+        return Ok(());
+    }
+    for c in services.diagnose()? {
+        let mark = match c.level.as_str() {
+            "ok" => "✓",
+            "info" => "i",
+            "warn" => "!",
+            _ => "✗",
+        };
+        println!("{mark} {:<28} {}", c.title, c.detail);
+        if let Some((id, label)) = &c.fix {
+            println!("  {:<28} {label}: hiraku doctor fix {id}", "");
+        }
+    }
+    Ok(())
+}
+
+fn cmd_clean(args: &[String]) -> Result<(), String> {
+    use hiraku_tui::maintenance::human;
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    match args.first().map(String::as_str) {
+        None | Some("list") => {
+            for i in services.cleanup_overview()? {
+                println!("{:<16} {:<38} {:>9}{}", i.id, i.title, i.size.map(human).unwrap_or_else(|| "?".into()), if i.needs_root { "  (pede senha)" } else { "" });
+                println!("{:<16} o quê: {}\n{:<16} risco: {}\n{:<16} volta: {}", "", i.what, "", i.risk, "", i.undo);
+                for p in i.parts.iter().take(12) {
+                    println!("{:<18}· {:<30} {:>9}", "", p.name, human(p.size));
+                }
+                println!();
+            }
+            println!("Limpar: hiraku clean <item> (o cache pede as partes: hiraku clean cache mozilla pip)");
+            Ok(())
+        }
+        Some(id) => {
+            println!("{}", services.cleanup_run(id, &args[1..], true)?);
+            Ok(())
+        }
+    }
+}
+
+fn cmd_bigfiles(args: &[String]) -> Result<(), String> {
+    use hiraku_tui::maintenance::human;
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    let min: u64 = args.first().and_then(|a| a.parse().ok()).unwrap_or(100);
+    let (files, complete) = services.big_files(min)?;
+    if let Some(i) = args.iter().position(|a| a == "--trash") {
+        let pick: Vec<String> = args[i + 1..].iter().filter_map(|n| n.parse::<usize>().ok()).filter_map(|n| files.get(n.wrapping_sub(1)).map(|f| f.path.clone())).collect();
+        if pick.is_empty() {
+            return Err("diga os números (da lista) depois de --trash".into());
+        }
+        println!("{}\nMudou de ideia? hiraku undo", services.trash_files(&pick)?);
+        return Ok(());
+    }
+    for (n, f) in files.iter().enumerate() {
+        println!("{:>3}. {:>9}  {:>5} dias  {}{}", n + 1, human(f.size), f.days, f.path, if f.hidden { "  (pasta de programa)" } else { "" });
+    }
+    if !complete {
+        println!("(a busca parou no limite de tempo: a pasta pessoal é grande)");
+    }
+    if files.is_empty() {
+        println!("Nenhum arquivo de {min} MB para cima.");
+    } else {
+        println!("\nMandar para a lixeira: hiraku bigfiles {min} --trash 1 3 …");
+    }
+    Ok(())
 }
 
 fn cmd_hw(args: &[String]) -> Result<(), String> {

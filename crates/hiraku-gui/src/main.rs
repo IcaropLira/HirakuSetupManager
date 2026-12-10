@@ -60,6 +60,8 @@ struct Info {
     registry_source: String,
     settings_file: String,
     state_dir: String,
+    /// Pasta pessoal (para mostrar caminhos como ~/…).
+    home: String,
     running: bool,
 }
 
@@ -79,6 +81,7 @@ fn info(app: AppHandle, state: State<AppState>) -> Res<Info> {
         registry_source: s.registry_source.clone(),
         settings_file: s.settings_file.display().to_string(),
         state_dir: s.state_dir.display().to_string(),
+        home: s.env.home.as_ref().map(|h| h.display().to_string()).unwrap_or_default(),
         running: *state.running.lock().map_err(|e| e.to_string())?,
     })
 }
@@ -245,6 +248,65 @@ async fn hw_kill(state: State<'_, AppState>, pid: u32) -> Res<String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+// ------------------------------------------------------------------ manutenção
+
+use hiraku_hub::maintenance::{Check, CleanItem, UnusedApp};
+
+#[derive(serde::Serialize)]
+struct BigFiles {
+    files: Vec<hiraku_core::maintenance::BigFile>,
+    /// A busca terminou (pasta pessoal enorme pode estourar o prazo).
+    complete: bool,
+}
+
+#[tauri::command]
+async fn cleanup_overview(state: State<'_, AppState>) -> Res<Vec<CleanItem>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.cleanup_overview()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn cleanup_need_root(state: State<AppState>, ids: Vec<String>) -> Res<bool> {
+    Ok(services(&state)?.cleanup_need_root(&ids))
+}
+
+#[tauri::command]
+async fn cleanup_run(state: State<'_, AppState>, id: String, parts: Vec<String>) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.cleanup_run(&id, &parts, false)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn big_files(state: State<'_, AppState>, min_mb: u64) -> Res<BigFiles> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.big_files(min_mb).map(|(files, complete)| BigFiles { files, complete }))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn trash_files(state: State<'_, AppState>, paths: Vec<String>) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.trash_files(&paths)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn unused_apps(state: State<'_, AppState>, days: u64) -> Res<Vec<UnusedApp>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.unused_apps(days)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn diagnose(state: State<'_, AppState>) -> Res<Vec<Check>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.diagnose()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn diagnose_fix(state: State<AppState>, id: String) -> Res<String> {
+    services(&state)?.diagnose_fix(&id)
 }
 
 // ------------------------------------------------------------------ central de apps
@@ -855,6 +917,14 @@ fn main() -> ExitCode {
             sync_plan,
             global_themes,
             apply_global_theme,
+            cleanup_overview,
+            cleanup_need_root,
+            cleanup_run,
+            big_files,
+            trash_files,
+            unused_apps,
+            diagnose,
+            diagnose_fix,
             hw_sample,
             hw_kill,
             desktop_overview,

@@ -72,6 +72,8 @@ export const MOCK = {
     if (k === "dk") return st.desktop[id];
     if (k === "st") { const it = st.startup.find(x => x.id === id); return it ? (it.enabled ? "on" : "off") : null; }
     if (k === "sv") return st.services.find(x => x.unit === id)?.[f];
+    if (k === "tr") return this.mt.big.some(b => b.path === id) ? "aqui" : "lixeira";
+    if (k === "ln") return this.mt.links ? "/opt/x" : null;
   },
   sysPut(key, v) {
     const st = this.sysState(), [k, id, f] = key.split("|");
@@ -83,6 +85,8 @@ export const MOCK = {
       else st.startup.push({ id, name: id.replace(/\.desktop$/, ""), comment: "", exec: "", enabled: v === "on", origin: "user", applies: true });
     }
     if (k === "sv") { const u = st.services.find(x => x.unit === id); u[f] = v; }
+    if (k === "tr" && v === "aqui") this.mt.big.push({ path: id, size: 1e9, days: 1, hidden: false });
+    if (k === "ln") this.mt.links = v ? 1 : 0;
   },
   sysRec(title, changes, system, extra = {}) {
     const id = (this.hist[0]?.id || 0) + 1;
@@ -213,6 +217,51 @@ export const MOCK = {
           alerts: [{ level: "warn", text: "Disco / com 92% usado" }],
         };
       }
+      case "diagnose": {
+        const m = this.mt ||= { links: 2, cache: { mozilla: 1.8e9, pip: 0.4e9, yarn: 0.2e9 }, trash: 3.1e9, thumbs: 0.25e9, big: [
+          { path: "/home/icaro/Vídeos/gravação da tela.mkv", size: 4.2e9, days: 210, hidden: false },
+          { path: "/home/icaro/Downloads/ubuntu-24.04.iso", size: 6.1e9, days: 400, hidden: false },
+          { path: "/home/icaro/.local/share/Steam/steamapps/x.pak", size: 2.4e9, days: 12, hidden: true }] };
+        return [
+          { id: "disk", title: "Espaço em disco", level: "warn", detail: "41 GB livres (8%).", fix: null, go: ["system:cleanup", "Ver o que limpar"] },
+          m.links ? { id: "symlinks", title: "Atalhos de programas", level: "warn", detail: `${m.links} quebrado(s), apontando para o que não existe mais: nvim-old, lazygit.`, fix: ["symlinks", "Tirar os quebrados"], go: null }
+            : { id: "symlinks", title: "Atalhos de programas", level: "ok", detail: "Nenhum atalho quebrado em ~/.local/bin.", fix: null, go: null },
+          { id: "failed", title: "Serviços", level: "ok", detail: "Nenhum serviço com falha.", fix: null, go: null },
+          { id: "clock", title: "Relógio", level: "ok", detail: "Sincronizado pela internet.", fix: null, go: null },
+        ];
+      }
+      case "diagnose_fix": {
+        const n = this.mt.links; this.mt.links = 0;
+        this.sysRec(`${n} atalho(s) quebrado(s) tirado(s)`, [`Atalho quebrado · nvim-old: tirado`], [{ key: "ln|nvim-old", before: "/opt/x", after: null }]);
+        return `${n} atalho(s) quebrado(s) tirado(s)`;
+      }
+      case "cleanup_overview": {
+        const m = this.mt;
+        return [
+          { id: "thumbnails", title: "Miniaturas de imagens", what: "As prévias das suas fotos.", risk: "Nenhum.", undo: "Não precisa: são refeitas sozinhas.", size: m.thumbs, needs_root: false, parts: [] },
+          { id: "cache", title: "Cache dos programas", what: "Arquivos temporários dos programas. Escolha quais.", risk: "Baixo: feche o programa antes.", undo: "Não dá para desfazer, mas não faz falta.", size: Object.values(m.cache).reduce((a, b) => a + b, 0), needs_root: false, parts: Object.entries(m.cache).map(([name, size]) => ({ name, size })) },
+          { id: "trash", title: "Lixeira", what: "12 arquivos na lixeira.", risk: "Apaga de vez.", undo: "Não dá para desfazer.", size: m.trash, needs_root: false, parts: [] },
+          { id: "journal", title: "Registros antigos do sistema", what: "O diário do systemd: mantém 2 semanas.", risk: "Baixo.", undo: "Não dá para desfazer.", size: 0.9e9, needs_root: true, parts: [] },
+        ].filter(i => i.size !== 0);
+      }
+      case "cleanup_need_root": return a.ids.includes("journal");
+      case "cleanup_run": {
+        const m = this.mt; let freed = 0;
+        this.cleanRuns = [...(this.cleanRuns || []), { id: a.id, parts: a.parts }];
+        if (a.id === "cache") for (const p of a.parts) { freed += m.cache[p] || 0; delete m.cache[p]; }
+        if (a.id === "trash") { freed = m.trash; m.trash = 0; }
+        if (a.id === "thumbnails") { freed = m.thumbs; m.thumbs = 0; }
+        return `${(freed / 1e9).toFixed(1)} GB liberados`;
+      }
+      case "big_files": return { files: this.mt.big.filter(f => f.size >= a.minMb * 1e6).sort((x, y) => y.size - x.size), complete: true };
+      case "trash_files": {
+        const gone = this.mt.big.filter(f => a.paths.includes(f.path));
+        this.mt.big = this.mt.big.filter(f => !a.paths.includes(f.path));
+        this.mt.trash += gone.reduce((x, f) => x + f.size, 0);
+        this.sysRec(`${gone.length} arquivo(s) para a lixeira`, gone.map(f => `Lixeira · ${f.path.split("/").pop()}: movido`), gone.map(f => ({ key: `tr|${f.path}`, before: "aqui", after: "lixeira" })));
+        return `${gone.length} na lixeira`;
+      }
+      case "unused_apps": return [{ id: "com.spotify.Client", name: "Spotify", days: 143, size: 0.3e9 }, { id: "org.gimp.GIMP", name: "GIMP", days: null, size: 0.4e9 }];
       case "hw_kill": {
         const p = this.hwProcs?.find(x => x.pid === a.pid);
         if (!p) throw "esse processo já terminou";
@@ -362,7 +411,7 @@ export const MOCK = {
         this.hist.unshift({ id, at: Math.floor(Date.now() / 1000), kind: "file", title: "Arquivo restaurado: " + a.path.split("/").pop(), source: "app", changes: [`${a.path} voltou ao conteúdo de antes da entrada ${a.id}`], modules: [], files: [{ path: a.path, before: "x", after: "y" }], restores: a.id });
         return this.hist[0].title;
       }
-      case "info": return { version: "0.1.0", env_label: "linux · fedora · x86_64 · sudo disponível", os: "linux", can_root: true, is_root: false, sudo_saved: !!this.sudoSaved, pkg_needs_root: true, first_run: this.first && !new URLSearchParams(location.search).has("hub"), registry_version: 1, registry_source: "embedded", settings_file: "/home/icaro/.config/hiraku/settings.toml", state_dir: "/home/icaro/.local/state/hiraku", running: false };
+      case "info": return { version: "0.1.0", env_label: "linux · fedora · x86_64 · sudo disponível", os: "linux", can_root: true, is_root: false, sudo_saved: !!this.sudoSaved, pkg_needs_root: true, first_run: this.first && !new URLSearchParams(location.search).has("hub"), registry_version: 1, registry_source: "embedded", settings_file: "/home/icaro/.config/hiraku/settings.toml", state_dir: "/home/icaro/.local/state/hiraku", home: "/home/icaro", running: false };
       case "snapshot": {
         if (new URLSearchParams(location.search).has("hub") && !s.modules.length) { s.modules = ["kitty", "font-jetbrains-mono", "shell", "nvim", "tmux"]; s.options = { kitty: { palette: "nord" } }; this.first = false; this.report = this.fakeReport(); }
         const cat = this.cat();
