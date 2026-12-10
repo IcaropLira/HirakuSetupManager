@@ -335,6 +335,24 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Busca global e paleta de comandos (Ctrl+K)
+
+`ui/js/components/palette.js` monta um índice na hora de abrir com:
+- ações e páginas;
+- cada módulo (habilitar/desabilitar, personalizar);
+- os estilos;
+- **todas as opções** do catálogo, por rótulo, chave, seção e descrição;
+- **cada valor** das opções de escolha, com o atual marcado;
+- as últimas mudanças, para desfazer.
+
+A busca ignora acento e maiúscula. Cada termo tem que aparecer no texto, e os resultados
+ficam em ordem de pontuação: começo do título > começo de palavra > meio, com peso por
+grupo. Ao escolher um resultado:
+- **opção** abre Personalizar na seção certa e destaca a linha (`data-opt="módulo.chave"`);
+- **valor** é aplicado como no Personalizar (com "Aplicar ao vivo");
+- **estilo** é aplicado;
+- **ação** é executada.
+
 ## Simulação do sync (`--dry-run`)
 
 `sync::plan_sync` responde "o que o sync faria" sem baixar, instalar, gravar nem mexer no

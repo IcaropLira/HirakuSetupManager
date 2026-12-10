@@ -67,11 +67,11 @@ export function optionRow(spec, settings) {
       if (spec.has_preview || spec.key === "palette") {
         const search = vals.length > 12 ? `<input class="txt th-search" placeholder="Filtrar ${vals.length} opções…" data-filter-grid="${id}">` : "";
         const code = spec.key !== "palette";
-        return `<div class="st-row col">${lbl}${search}<div class="th-grid ${code ? "code" : ""}" data-pal="${id}">${vals.map(x => `<button class="th-card ${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}" data-name="${esc((valueLabel(spec, x) + " " + x).toLowerCase())}"><div class="th-prev" data-pv="${esc(x)}"></div><span>${esc(valueLabel(spec, x))}</span></button>`).join("")}</div></div>`;
+        return `<div data-opt="${id}" class="st-row col">${lbl}${search}<div class="th-grid ${code ? "code" : ""}" data-pal="${id}">${vals.map(x => `<button class="th-card ${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}" data-name="${esc((valueLabel(spec, x) + " " + x).toLowerCase())}"><div class="th-prev" data-pv="${esc(x)}"></div><span>${esc(valueLabel(spec, x))}</span></button>`).join("")}</div></div>`;
       }
       // Valores com texto longo (details) viram uma linha do tempo, do mais novo ao mais antigo.
       if (spec.details && Object.keys(spec.details).length) {
-        return `<div class="st-row col">${lbl}<ol class="tl">${vals.map((x, i) => {
+        return `<div data-opt="${id}" class="st-row col">${lbl}<ol class="tl">${vals.map((x, i) => {
           const [when, ...rest] = valueLabel(spec, x).split(" · ");
           const title = rest.join(" · ") || when;
           return `<li class="${x === v ? "on" : ""}"><button data-set="${id}" data-val="${esc(x)}"><span class="tl-dot"></span><span class="tl-when">${esc(rest.length ? when : "")}${i === 0 ? ' <em>mais nova</em>' : ""}${x === v ? ' <em class="cur">escolhida</em>' : ""}</span><b>${esc(title)}</b><small>${esc(spec.details[x] || "")}</small><code>${esc(x.slice(0, 7))}</code></button></li>`;
@@ -79,30 +79,30 @@ export function optionRow(spec, settings) {
       }
       const long = vals.some(x => valueLabel(spec, x).length > 22);
       if (vals.length > 6) {
-        return `<div class="st-row">${lbl}<select class="txt" data-select="${id}">${vals.map(x => `<option value="${esc(x)}" ${x === v ? "selected" : ""}>${esc(valueLabel(spec, x))}</option>`).join("")}</select></div>`;
+        return `<div data-opt="${id}" class="st-row">${lbl}<select class="txt" data-select="${id}">${vals.map(x => `<option value="${esc(x)}" ${x === v ? "selected" : ""}>${esc(valueLabel(spec, x))}</option>`).join("")}</select></div>`;
       }
       if (long) {
-        return `<div class="st-row col">${lbl}<div class="radio-list">${vals.map(x => `<button class="radio ${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}"><i></i>${esc(valueLabel(spec, x))}</button>`).join("")}</div></div>`;
+        return `<div data-opt="${id}" class="st-row col">${lbl}<div class="radio-list">${vals.map(x => `<button class="radio ${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}"><i></i>${esc(valueLabel(spec, x))}</button>`).join("")}</div></div>`;
       }
-      return `<div class="st-row">${lbl}<div class="seg">${vals.map(x => `<button class="${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}">${esc(valueLabel(spec, x))}</button>`).join("")}</div></div>`;
+      return `<div data-opt="${id}" class="st-row">${lbl}<div class="seg">${vals.map(x => `<button class="${x === v ? "on" : ""}" data-set="${id}" data-val="${esc(x)}">${esc(valueLabel(spec, x))}</button>`).join("")}</div></div>`;
     }
     case "number": {
       const { min, max, divisor } = spec.kind.data;
       const unit = divisor === 100 ? "%" : "";
-      return `<div class="st-row">${lbl}<div class="rng"><input type="range" min="${min}" max="${max}" value="${esc(v)}" data-num="${id}" data-unit="${unit}"><output>${esc(v)}${unit}</output></div></div>`;
+      return `<div data-opt="${id}" class="st-row">${lbl}<div class="rng"><input type="range" min="${min}" max="${max}" value="${esc(v)}" data-num="${id}" data-unit="${unit}"><output>${esc(v)}${unit}</output></div></div>`;
     }
     case "bool":
-      return `<div class="st-row">${lbl}<label class="sw"><input type="checkbox" data-bool="${id}" ${v === "true" ? "checked" : ""}><i></i></label></div>`;
+      return `<div data-opt="${id}" class="st-row">${lbl}<label class="sw"><input type="checkbox" data-bool="${id}" ${v === "true" ? "checked" : ""}><i></i></label></div>`;
     case "color":
-      return `<div class="st-row">${lbl}<div class="colorpick ${v ? "" : "unset"}"><input type="color" value="${esc(v || "#888888")}" data-color="${id}" title="${v ? esc(v) : "A cor do tema (clique para escolher outra)"}"><input class="txt" value="${esc(v)}" data-colortext="${id}" maxlength="7" spellcheck="false" placeholder="${spec.default === "" ? "do tema" : ""}"></div></div>`;
+      return `<div data-opt="${id}" class="st-row">${lbl}<div class="colorpick ${v ? "" : "unset"}"><input type="color" value="${esc(v || "#888888")}" data-color="${id}" title="${v ? esc(v) : "A cor do tema (clique para escolher outra)"}"><input class="txt" value="${esc(v)}" data-colortext="${id}" maxlength="7" spellcheck="false" placeholder="${spec.default === "" ? "do tema" : ""}"></div></div>`;
     case "lines": {
       const presets = spec.module === "tmux" ? `<div class="bar presets">${TMUX_PRESETS.map(([t], i) => `<button class="chip" data-lines-preset="${id}" data-i="${i}">+ ${esc(t)}</button>`).join("")}</div>` : "";
-      return `<div class="st-row col">${lbl}${presets}<textarea class="code-edit" rows="${Math.min(spec.key.startsWith("template_") ? 24 : 14, Math.max(4, v.split("\n").length + 1))}" data-lines="${id}" spellcheck="false" placeholder="${spec.key.startsWith("template_") ? "(sem template: o arquivo novo começa vazio)" : spec.module === "tmux" ? "bind -n M-z resize-pane -Z" : spec.module === "nvim" ? "vim.opt.spelllang = 'pt_br'" : "set spelllang=pt_br"}">${esc(v)}</textarea><small class="mut">Grava ao sair do campo.</small></div>`;
+      return `<div data-opt="${id}" class="st-row col">${lbl}${presets}<textarea class="code-edit" rows="${Math.min(spec.key.startsWith("template_") ? 24 : 14, Math.max(4, v.split("\n").length + 1))}" data-lines="${id}" spellcheck="false" placeholder="${spec.key.startsWith("template_") ? "(sem template: o arquivo novo começa vazio)" : spec.module === "tmux" ? "bind -n M-z resize-pane -Z" : spec.module === "nvim" ? "vim.opt.spelllang = 'pt_br'" : "set spelllang=pt_br"}">${esc(v)}</textarea><small class="mut">Grava ao sair do campo.</small></div>`;
     }
     case "keymaps":
-      return `<div class="st-row col">${lbl}${keymapsEditor(id, v)}</div>`;
+      return `<div data-opt="${id}" class="st-row col">${lbl}${keymapsEditor(id, v)}</div>`;
     default:
-      return `<div class="st-row">${lbl}<input class="txt" data-text="${id}" value="${esc(v)}" spellcheck="false"></div>`;
+      return `<div data-opt="${id}" class="st-row">${lbl}<input class="txt" data-text="${id}" value="${esc(v)}" spellcheck="false"></div>`;
   }
 }
 

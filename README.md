@@ -153,6 +153,10 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   desatualizado, faltando), se o último sync deu erro, se os comandos existem num terminal
   novo, se o `vim` é o completo (o vim-minimal ignora a configuração) e se o Neovim é 0.10+.
   **Reparar** grava tudo de novo como esperado, com backup (`hiraku sync --repair` no terminal).
+- **Buscar** (Ctrl+K, ou o campo no topo): acha qualquer coisa pelo nome, com ou sem acento —
+  uma opção de qualquer programa (leva até ela em Personalizar e destaca), um tema ou paleta
+  (Enter já aplica), um estilo, um módulo para ligar/desligar, uma ação (sincronizar,
+  simular, verificar integridade, desfazer…) ou uma mudança recente para desfazer.
 - **Ver o que vai mudar** (Ctrl+Shift+S): simula o sync sem fazer nada. Mostra o que seria
   instalado ou atualizado, cada arquivo que mudaria (com o diff, e se mesclaria com uma
   edição sua ou viraria conflito) e os hooks. Daí é só "Aplicar agora". Dá para deixar

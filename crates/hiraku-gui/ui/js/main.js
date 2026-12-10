@@ -1,4 +1,5 @@
 // Ponto de entrada.
+import { paletteOpen } from "./components/palette.js";
 import { applyUI, go, previews, reload, render } from "./core/app.js";
 import { checkAppUpdate } from "./core/appupdate.js";
 import { applogo } from "./core/consts.js";
@@ -19,6 +20,7 @@ export async function boot() {
   $("#btn-sync").onclick = () => runSync(null);
   $("#btn-theme").onclick = toggleDark;
   $("#btn-settings").onclick = () => settingsOpen();
+  $("#btn-search").onclick = () => paletteOpen();
   $("#chkup").onclick = e => { e.preventDefault(); checkAppUpdate(true); };
   await reload();
   if (!S.INFO) return;
