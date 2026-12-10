@@ -14,7 +14,7 @@ export function viewUpdates() {
   }).join("") : `<small class="mut">Nenhum sync ainda.</small>`;
   return `<div class="hx-wrap"><div class="hx-main">
     <section class="hx-hero sm"><div class="hx-logo">${applogo()}</div><div class="hx-hmain"><h2>Atualizações</h2><p class="mut">Programas, configs do registry e o próprio app.</p>
-    <div class="hx-cta"><button class="hx-btn" data-act="sync" ${S.SYNC ? "disabled" : ""}>${S.SYNC ? "Sincronizando…" : "Verificar e aplicar agora"}</button><button class="hx-btn ghost" data-act="appupdate">Atualizar o app</button></div></div></section>
+    <div class="hx-cta"><button class="hx-btn" data-act="sync" ${S.SYNC ? "disabled" : ""}>${S.SYNC ? "Sincronizando…" : "Verificar e aplicar agora"}</button><button class="hx-btn ghost" data-act="review">Ver o que vai mudar</button><button class="hx-btn ghost" data-act="appupdate">Atualizar o app</button></div></div></section>
     <div class="hx-sec">Atualização automática</div>
     <div class="glass" style="padding:6px 22px"><div class="st-row"><div class="st-lbl"><b>Rodar o sync sozinho</b><small>Em segundo plano (systemd/launchd/Agendador). Nunca pede senha nem sobrescreve arquivo seu: vira conflito.</small></div><div class="seg">${seg}</div></div></div>
     <div class="hx-sec">Último sync <span class="n">${rep ? ago(rep.finished_at) : "nunca"}</span></div>

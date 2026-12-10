@@ -1,0 +1,13 @@
+/* Simulação do sync ("o que vai mudar"). */
+.rv .hl-sum{margin-bottom:12px}
+.rv-mod{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--pn)}
+.rv-mod header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
+.rv-mod header small{font-size:12px}
+.rv-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:3px 0;font-size:13px}
+.rv-row code{font:12px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(560px,62vw)}
+.rv-row .tag{font-size:11px}
+.rv-file{padding:2px 0}
+.rv-diff summary{cursor:pointer;color:var(--acc);font-size:12px;margin:2px 0 4px}
+.rv-diff pre.diff{max-height:260px;margin:0 0 6px}
+.rv-quiet{font-size:12.5px;margin:6px 2px 0}
+.cz-review{width:100%;margin:-4px 0 10px}

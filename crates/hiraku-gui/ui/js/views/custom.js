@@ -91,6 +91,7 @@ export function viewCustom() {
   return `<div class="hx-wrap one"><div class="cz">
     <aside class="cz-rail glass" aria-label="Programas">
       <div class="cz-live"><label class="sw"><input type="checkbox" id="live" ${UI.live ? "checked" : ""}><i></i></label><span>Aplicar ao vivo</span></div>
+      ${!UI.live && enabled(m.id) ? `<button class="hx-btn sm cz-review" data-review="${m.id}">Revisar e aplicar</button>` : ""}
       ${rail}</aside>
     <section class="cz-page">
       <header class="cz-head glass">${tile(m, "lg")}<div class="cz-title"><h2>${esc(m.name)}</h2><p class="mut">${esc(m.description)}</p><div class="cz-tags">${liveTag}${off}</div></div>

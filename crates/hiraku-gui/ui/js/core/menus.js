@@ -8,11 +8,12 @@ import { action } from "./events.js";
 import { S, saveUI, UI } from "./state.js";
 import { runSync } from "./sync.js";
 import { healthOpen } from "../dialogs/health.js";
+import { reviewOpen } from "../dialogs/review.js";
 import { settingsOpen } from "../views/settings.js";
 import { wzOpen } from "../views/wizard.js";
 
 export const MENUS = {
-  file: [["Sincronizar tudo", "Ctrl+S", () => runSync(null)], ["Verificar integridade", "Ctrl+I", () => healthOpen()], ["Buscar registry novo", "", () => action("registry")], "-", ["Abrir pasta de configurações", "", () => action("opendir")], "-", ["Sair", "Ctrl+Q", () => T && T.process ? T.process.exit(0) : window.close()]],
+  file: [["Sincronizar tudo", "Ctrl+S", () => runSync(null)], ["Ver o que vai mudar (simular)", "Ctrl+Shift+S", () => reviewOpen(null)], ["Verificar integridade", "Ctrl+I", () => healthOpen()], ["Buscar registry novo", "", () => action("registry")], "-", ["Abrir pasta de configurações", "", () => action("opendir")], "-", ["Sair", "Ctrl+Q", () => T && T.process ? T.process.exit(0) : window.close()]],
   edit: [["Configurações…", "Ctrl+,", () => settingsOpen()]],
   view: [["Início", "Ctrl+1", () => go("home")], ["Módulos", "Ctrl+2", () => go("modules")], ["Personalizar", "Ctrl+3", () => go("custom")], ["Conflitos", "Ctrl+4", () => go("conflicts")], ["Atualizações", "Ctrl+5", () => go("updates")], ["Histórico", "Ctrl+6", () => go("history")], "-", ["Alternar claro/escuro", "Ctrl+Shift+L", toggleDark]],
   go: [["Refazer instalação…", "", () => wzOpen(false)], ["Arquivo settings.toml", "", () => action("opendir")]],
@@ -40,5 +41,6 @@ document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   const map = { s: () => runSync(null), i: () => healthOpen(), ",": () => settingsOpen(), 1: () => go("home"), 2: () => go("modules"), 3: () => go("custom"), 4: () => go("conflicts"), 5: () => go("updates"), 6: () => go("history") };
   if (e.shiftKey && k === "l") { e.preventDefault(); return toggleDark(); }
+  if (e.shiftKey && k === "s" && !S.WZ) { e.preventDefault(); return reviewOpen(null); }
   if (map[k] && !S.WZ) { e.preventDefault(); map[k](); }
 });

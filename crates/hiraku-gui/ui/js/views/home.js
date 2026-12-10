@@ -16,6 +16,7 @@ export function viewHome() {
     <h2>Seu setup</h2>
     <p class="mut">${en} módulo(s) mantidos em dia · modo ${modeTxt} · registry v${S.INFO.registry_version} (${esc(S.INFO.registry_source)})</p>
     <div class="hx-cta"><button class="hx-btn" data-act="sync" ${S.SYNC ? "disabled" : ""}>${S.SYNC ? "Sincronizando…" : "Sincronizar agora"}</button>
+    <button class="hx-btn ghost" data-act="review">Ver o que vai mudar</button>
     <button class="hx-btn ghost" data-act="health">Verificar integridade</button>
     <button class="hx-btn ghost" data-v="custom">Personalizar</button><button class="hx-btn ghost" data-act="wizard">Refazer instalação…</button></div></div></section>`;
   const orbs = `<div class="hx-orbs">

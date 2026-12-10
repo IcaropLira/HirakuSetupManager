@@ -598,6 +598,169 @@ fn sync_module(
     report
 }
 
+// ------------------------------------------------------------------ simulação (--dry-run)
+
+/// Um arquivo na simulação: o que aconteceria e o diff (hoje → depois).
+#[derive(Debug, Clone, Serialize)]
+pub struct PlannedFileView {
+    pub path: String,
+    /// "created", "updated", "merged", "adopted_with_backup", "linked", "conflict", "unchanged"
+    pub outcome: String,
+    /// Diff unificado (texto até 256 KiB); `None` para binário, link ou sem mudança.
+    pub diff: Option<String>,
+    /// O arquivo atual iria para o backup antes.
+    pub backup: bool,
+}
+
+/// Um módulo na simulação.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModulePlan {
+    pub id: String,
+    pub name: String,
+    /// "muda", "nada", "pulado", "nao_suporta", "erro"
+    pub status: String,
+    pub detail: Option<String>,
+    pub installs: Vec<installer::PlannedStep>,
+    pub files: Vec<PlannedFileView>,
+    /// Hooks que rodariam (com "(com sudo)" quando usam root).
+    pub hooks: Vec<String>,
+    /// Opções guardadas que não valem mais nesta versão (ficariam no padrão).
+    pub dropped: Vec<String>,
+}
+
+/// O que um sync faria, sem fazer nada.
+#[derive(Debug, Clone, Serialize)]
+pub struct SyncPlan {
+    pub modules: Vec<ModulePlan>,
+    /// Linhas `alias vim=nvim` que o sync comentaria.
+    pub alias: Vec<String>,
+    /// Quantas coisas mudariam (arquivos, instalações, hooks).
+    pub changes: usize,
+}
+
+fn outcome_name(o: configs::Outcome) -> &'static str {
+    use configs::Outcome::*;
+    match o {
+        Created => "created",
+        Unchanged => "unchanged",
+        Updated => "updated",
+        Merged => "merged",
+        AdoptedWithBackup => "adopted_with_backup",
+        Linked => "linked",
+        Conflict => "conflict",
+    }
+}
+
+fn text_diff(before: Option<&[u8]>, after: Option<&[u8]>) -> Option<String> {
+    let (b, a) = (before.unwrap_or_default(), after?);
+    if a.len() > 256 * 1024 || b.len() > 256 * 1024 {
+        return None;
+    }
+    let (Ok(b), Ok(a)) = (std::str::from_utf8(b), std::str::from_utf8(a)) else { return None };
+    Some(diffy::create_patch(b, a).to_string())
+}
+
+/// Simula o sync: a mesma ordem, os mesmos conflitos entre módulos e a mesma decisão
+/// arquivo por arquivo do `run_sync`, sem baixar, instalar, gravar nem mexer no estado.
+pub fn plan_sync(ctx: &SyncContext) -> Result<SyncPlan> {
+    let lock = Lockfile::load(&ctx.state_dir.join("lock.toml"))?;
+    let cstate = ConfigState::load(&state_path(ctx.state_dir))?;
+    let (order, unknown) = order_modules(ctx.manifests, &ctx.settings.modules)?;
+    let mut modules = Vec::new();
+    let mut changes = 0;
+    for id in &unknown {
+        modules.push(ModulePlan {
+            id: id.clone(),
+            name: id.clone(),
+            status: "erro".to_string(),
+            detail: Some("módulo não existe no registry".to_string()),
+            installs: Vec::new(),
+            files: Vec::new(),
+            hooks: Vec::new(),
+            dropped: Vec::new(),
+        });
+    }
+    for id in &order {
+        let Some((manifest, module_dir)) = ctx.manifests.iter().find(|(m, _)| &m.id == id) else { continue };
+        let mut plan = ModulePlan {
+            id: id.clone(),
+            name: manifest.name.clone(),
+            status: "nada".to_string(),
+            detail: None,
+            installs: Vec::new(),
+            files: Vec::new(),
+            hooks: Vec::new(),
+            dropped: Vec::new(),
+        };
+        if let Some(other) = manifest.conflicts.iter().find(|c| ctx.settings.modules.contains(c)) {
+            plan.status = "pulado".to_string();
+            plan.detail = Some(format!("não roda junto com '{other}' (desabilite um dos dois)"));
+            modules.push(plan);
+            continue;
+        }
+        if !manifest.supports(ctx.env.os) {
+            plan.status = "nao_suporta".to_string();
+            plan.detail = Some(format!("não suporta {}", ctx.env.os.as_str()));
+            modules.push(plan);
+            continue;
+        }
+        let pin = ctx.settings.pins.get(id.as_str()).map(String::as_str);
+        plan.installs = installer::plan_install(manifest, ctx.env, &lock, pin);
+        if !manifest.install.is_empty() && plan.installs.is_empty() {
+            plan.detail = Some("nenhum passo de instalação compatível com este ambiente".to_string());
+        }
+        let (choices, dropped) = valid_choices(manifest, ctx.settings.options.get(id.as_str()));
+        plan.dropped = dropped;
+        let takeover = !replaced_modules(ctx, manifest, &cstate).is_empty();
+        let force = ctx.repair || takeover;
+        let first_apply = if force { FirstApply::BackupOverwrite } else { ctx.first_apply };
+        let mut changed = false;
+        match configs::simulate_module_configs(manifest, module_dir, ctx.env, ctx.state_dir, &choices, first_apply, force, &cstate) {
+            Ok(files) => {
+                for f in files {
+                    if f.outcome == configs::Outcome::Unchanged {
+                        continue;
+                    }
+                    changed |= !f.quiet && f.outcome != configs::Outcome::Conflict;
+                    let diff = text_diff(f.before.as_deref(), f.after.as_deref());
+                    plan.files.push(PlannedFileView {
+                        path: f.dest.display().to_string(),
+                        outcome: outcome_name(f.outcome).to_string(),
+                        diff,
+                        backup: f.backup,
+                    });
+                }
+            }
+            Err(e) => {
+                plan.status = "erro".to_string();
+                plan.detail = Some(format!("configs: {e}"));
+            }
+        }
+        if takeover && plan.detail.is_none() {
+            plan.detail = Some("assume os arquivos deixados por um módulo que conflita (os atuais vão para o backup)".to_string());
+        }
+        plan.hooks = hooks::hooks_that_would_run(manifest, module_dir, ctx.env, &lock, changed)
+            .into_iter()
+            .map(|(name, root)| if root { format!("{name} (com sudo)") } else { name })
+            .collect();
+        let n = plan.installs.iter().filter(|s| s.action == "instalar" || s.action == "atualizar").count() + plan.files.len() + plan.hooks.len();
+        if n > 0 && plan.status == "nada" {
+            plan.status = "muda".to_string();
+        }
+        changes += n;
+        modules.push(plan);
+    }
+    let alias = match ctx.env.home.as_deref() {
+        Some(home) if order.iter().any(|m| m == "vim" || m == "nvim") => crate::shellalias::find(home)
+            .into_iter()
+            .map(|h| format!("{}:{}  {}", h.file.display(), h.line, h.text))
+            .collect(),
+        _ => Vec::new(),
+    };
+    changes += alias.len();
+    Ok(SyncPlan { modules, alias, changes })
+}
+
 pub fn run_sync(
     ctx: SyncContext,
     elevator: &mut dyn Elevator,
@@ -869,6 +1032,71 @@ mod tests {
         let diff = crate::history::file_diff(&fx.state_dir, updated.id, &updated.files[0].path).unwrap();
         assert!(diff.contains("-versão 1\n+versão 2"), "{diff}");
         assert_eq!(fs::canonicalize(&dest).unwrap().display().to_string(), updated.files[0].path);
+    }
+
+    fn ctx<'a>(fx: &'a Fx, env: &'a Environment) -> SyncContext<'a> {
+        SyncContext {
+            manifests: &fx.manifests,
+            settings: &fx.settings,
+            env,
+            state_dir: &fx.state_dir,
+            first_apply: FirstApply::default(),
+            registry_version: 3,
+            registry_source: "embedded".to_string(),
+            notes: Vec::new(),
+            unattended: false,
+            repair: false,
+        }
+    }
+
+    /// A simulação diz o mesmo que o sync faria e não grava nada.
+    #[test]
+    fn plan_matches_what_sync_does_without_touching_anything() {
+        let mut fx = Fx::new();
+        fx.module(&config_module("conf", "", "a.conf"), &[("a.conf", "linha 1\na\nb\nc\nlinha 2\n")]);
+        fx.module(&release_module("tool", "1.2.0", &"a".repeat(64)), &[]);
+        fx.settings.enable("conf");
+        fx.settings.enable("tool");
+        let env = fx.env(None, false);
+        let dest = fx.home.join(".config/conf/a.conf");
+
+        let plan = plan_sync(&ctx(&fx, &env)).unwrap();
+        let conf = plan.modules.iter().find(|m| m.id == "conf").unwrap();
+        assert_eq!(conf.status, "muda");
+        assert_eq!(conf.files[0].outcome, "created");
+        assert!(conf.files[0].diff.as_deref().unwrap().contains("+linha 1"));
+        let tool = plan.modules.iter().find(|m| m.id == "tool").unwrap();
+        assert_eq!(tool.installs[0].action, "instalar");
+        assert!(tool.installs[0].what.starts_with("1.2.0"), "{:?}", tool.installs);
+        assert!(!dest.exists(), "a simulação não pode gravar");
+        assert!(!state_path(&fx.state_dir).exists(), "nem mexer no estado");
+
+        // depois de aplicar, a simulação não vê nada para fazer nas configs
+        let only_conf = Settings { modules: vec!["conf".into()], ..Settings::default() };
+        let fx2 = Fx { settings: only_conf, ..fx };
+        fx2.run(&env, &mut NoElevation, &mut VecSink::default()).unwrap();
+        let plan = plan_sync(&ctx(&fx2, &env)).unwrap();
+        assert_eq!(plan.modules[0].status, "nada", "{:?}", plan.modules[0]);
+        assert_eq!(plan.changes, 0);
+
+        // versão nova do módulo + edição do usuário em outra linha: merge previsto
+        fs::write(fx2.manifests[0].1.join("files/a.conf"), "linha 1 nova\na\nb\nc\nlinha 2\n").unwrap();
+        fs::write(&dest, "linha 1\na\nb\nc\nlinha 2 minha\n").unwrap();
+        let plan = plan_sync(&ctx(&fx2, &env)).unwrap();
+        let f = &plan.modules[0].files[0];
+        assert_eq!(f.outcome, "merged");
+        let diff = f.diff.as_deref().unwrap();
+        assert!(diff.contains("+linha 1 nova") && !diff.contains("-linha 2 minha"), "{diff}");
+        assert_eq!(fs::read_to_string(&dest).unwrap(), "linha 1\na\nb\nc\nlinha 2 minha\n", "intocado");
+
+        // as duas mudaram a mesma linha: conflito previsto (mostra a versão nova)
+        fs::write(&dest, "linha 1 minha\na\nb\nc\nlinha 2\n").unwrap();
+        let plan = plan_sync(&ctx(&fx2, &env)).unwrap();
+        assert_eq!(plan.modules[0].files[0].outcome, "conflict");
+
+        // e o sync de verdade decide igual
+        let report = fx2.run(&env, &mut NoElevation, &mut VecSink::default()).unwrap();
+        assert_eq!(report.modules[0].configs[0].outcome, "Conflict");
     }
 
     #[test]

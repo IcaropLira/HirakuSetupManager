@@ -53,6 +53,8 @@ USO:
   hiraku settings                     mostra as preferências
   hiraku sync [--unattended] [--no-registry-update] [--first-apply backup|pending] [--repair]
                                       atualiza registry, instala/atualiza e configura tudo
+  hiraku sync --dry-run [--repair]    simula: mostra o que instalaria, cada arquivo que mudaria
+                                      (com o diff) e os hooks, sem fazer nada
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
@@ -140,6 +142,7 @@ struct Flags {
     repair: bool,
     check: bool,
     no_registry_update: bool,
+    dry_run: bool,
     every: Option<String>,
     url: Option<String>,
     pubkeys: Vec<String>,
@@ -168,6 +171,7 @@ fn parse_flags(args: &[String]) -> Result<Flags, String> {
             "--repair" => flags.repair = true,
             "--check" => flags.check = true,
             "--no-registry-update" => flags.no_registry_update = true,
+            "--dry-run" | "--simular" => flags.dry_run = true,
             "--every" => {
                 let every = iter.next().ok_or("--every exige um intervalo (ex.: 6h)")?;
                 flags.every = Some(every.clone());
@@ -858,7 +862,8 @@ fn cmd_sync(args: &[String]) -> Result<(), String> {
     };
 
     let mut notes = Vec::new();
-    if !flags.no_registry_update {
+    // Simulação não baixa nada: usa o registry que já está ativo.
+    if !flags.no_registry_update && !flags.dry_run {
         match refresh_registry(&settings, &state_dir) {
             Ok(Some(note)) => notes.push(note),
             Ok(None) => {}
@@ -879,6 +884,24 @@ fn cmd_sync(args: &[String]) -> Result<(), String> {
         None if unattended => FirstApply::KeepPending,
         None => FirstApply::BackupOverwrite,
     };
+
+    if flags.dry_run {
+        let plan = sync::plan_sync(&SyncContext {
+            manifests: &loaded,
+            settings: &settings,
+            env: &env,
+            state_dir: &state_dir,
+            first_apply,
+            registry_version: active.version,
+            registry_source: String::new(),
+            notes: Vec::new(),
+            unattended,
+            repair: flags.repair,
+        })
+        .map_err(|e| e.to_string())?;
+        print_plan(&plan);
+        return Ok(());
+    }
 
     let mut elevator: Box<dyn Elevator> = if unattended {
         Box::new(NonInteractiveSudo)
@@ -1155,4 +1178,56 @@ fn cmd_undo(args: &[String], undo: bool) -> Result<(), String> {
         None => println!("Nada a fazer: as preferências já estão assim."),
     }
     Ok(())
+}
+
+fn print_plan(plan: &sync::SyncPlan) {
+    let tag = |o: &str| match o {
+        "created" => "criar",
+        "updated" => "atualizar",
+        "merged" => "mesclar com a sua edição",
+        "adopted_with_backup" => "substituir (o seu vai para o backup)",
+        "linked" => "linkar",
+        "conflict" => "CONFLITO (você decide depois)",
+        _ => "?",
+    };
+    println!("SIMULAÇÃO: nada foi feito.\n");
+    for m in &plan.modules {
+        let installs: Vec<_> = m.installs.iter().filter(|s| s.action != "nada").collect();
+        if m.status == "nada" && m.dropped.is_empty() {
+            continue; // nada muda (programa externo ou fixado também não)
+        }
+        println!("{} ({}){}", m.name, m.id, m.detail.as_deref().map(|d| format!(" — {d}")).unwrap_or_default());
+        for s in &installs {
+            println!("  {:<10} {}", s.action, s.what);
+        }
+        for f in &m.files {
+            println!("  {:<10} {}{}", "arquivo", f.path, format!("  [{}]", tag(&f.outcome)));
+            if f.outcome == "created" {
+                if let Some(d) = &f.diff {
+                    println!("      (arquivo novo, {} linhas)", d.lines().filter(|l| l.starts_with('+') && !l.starts_with("+++")).count());
+                }
+            } else if let Some(d) = &f.diff {
+                for line in d.lines().skip(2).take(40) {
+                    println!("      {line}");
+                }
+                if d.lines().count() > 42 {
+                    println!("      … (diff cortado)");
+                }
+            }
+        }
+        for h in &m.hooks {
+            println!("  {:<10} {h}", "hook");
+        }
+        for k in &m.dropped {
+            println!("  aviso      opção '{k}' não vale mais nesta versão (fica no padrão)");
+        }
+    }
+    for a in &plan.alias {
+        println!("shell: comentaria  {a}");
+    }
+    if plan.changes == 0 {
+        println!("Nada a fazer: tudo já está como as preferências mandam.");
+    } else {
+        println!("\n{} mudança(s). Para aplicar: hiraku sync", plan.changes);
+    }
 }

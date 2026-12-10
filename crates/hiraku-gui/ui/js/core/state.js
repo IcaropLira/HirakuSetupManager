@@ -21,6 +21,6 @@ export const S = {
 };
 
 export const PREV = {};          // "kitty.palette" -> {valor: {background: "#..", ...}}
-export const UI = Object.assign({ theme: "auto", accent: "#c2577f", font: "serif", live: true, every: 86400, autoApp: true },
+export const UI = Object.assign({ theme: "auto", accent: "#c2577f", font: "serif", live: true, every: 86400, autoApp: true, review: false },
   JSON.parse(localStorage.getItem("hsm.ui") || "{}"));
 export const saveUI = () => localStorage.setItem("hsm.ui", JSON.stringify(UI));

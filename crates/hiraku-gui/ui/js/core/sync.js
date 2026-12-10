@@ -2,13 +2,16 @@
 import { reload, render } from "./app.js";
 import { call, on } from "./backend.js";
 import { $, esc } from "./dom.js";
-import { S } from "./state.js";
+import { S, UI } from "./state.js";
 import { fail, toast } from "./util.js";
 import { healthOpen } from "../dialogs/health.js";
+import { reviewOpen } from "../dialogs/review.js";
 import { sudoDialog } from "../dialogs/sudo.js";
 
 export async function runSync(only, opts = {}) {
   if (S.SYNC) { if (!opts.quiet) toast("Um sync já está em andamento."); return; }
+  // "Sempre mostrar o que vai mudar": a simulação vem antes (menos no aplicar ao vivo).
+  if (UI.review && !opts.reviewed && !opts.quiet) return reviewOpen(only, opts);
   let roots = [];
   try { roots = await call("needs_root", { only }); } catch (e) { return fail(e); }
   if (roots.length) {

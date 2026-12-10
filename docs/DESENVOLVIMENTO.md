@@ -335,6 +335,32 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Simulação do sync (`--dry-run`)
+
+`sync::plan_sync` responde "o que o sync faria" sem baixar, instalar, gravar nem mexer no
+estado. Usa as mesmas regras do `run_sync`: ordem dos módulos, conflitos entre eles,
+"assumir os arquivos" (Vim clássico ↔ Vim) e reparo. Para cada módulo, devolve:
+
+- **instalações** (`installer::plan_install`): instalar/atualizar (de → para), já existe no
+  PATH, fixado por pin, ou em dia;
+- **arquivos** (`configs::simulate_module_configs`): para cada arquivo, criar, atualizar,
+  mesclar com a sua edição, substituir com backup, linkar ou conflito, com o diff de hoje →
+  depois. A decisão é a mesma função (`decide`) que o sync de verdade usa, então os dois não
+  têm como divergir;
+- **hooks** que rodariam (e quais usam sudo), opções que não valem mais e o `alias vim=nvim`
+  que seria comentado.
+
+```sh
+hiraku sync --dry-run          # o mesmo, com --repair para simular o reparo
+```
+
+No app:
+- "Ver o que vai mudar" fica no Início, em Atualizações e no menu Arquivo (Ctrl+Shift+S).
+- Na aba Módulos, cada módulo ganha "O que muda?".
+- Em Personalizar, com "Aplicar ao vivo" desligado, aparece "Revisar e aplicar".
+- A janela da simulação tem "Aplicar agora", que roda o sync de verdade.
+- Configurações › Sistema › "Mostrar o que vai mudar antes de sincronizar" põe a simulação antes de todo sync.
+
 ## Histórico (linha do tempo) e desfazer
 
 Toda mudança vira uma entrada em `<estado>/history/timeline.jsonl` (`crates/hiraku-core/src/history.rs`),

@@ -570,6 +570,25 @@ impl Services {
             .map_err(|e| e.to_string())
     }
 
+    /// Simula o sync com estas preferências: o que instalaria, cada arquivo que
+    /// mudaria (com o diff) e os hooks, sem fazer nada.
+    pub fn simulate(&self, settings: &Settings, repair: bool) -> Result<sync::SyncPlan, String> {
+        let env = self.env_for(settings);
+        sync::plan_sync(&SyncContext {
+            manifests: &self.manifests,
+            settings,
+            env: &env,
+            state_dir: &self.state_dir,
+            first_apply: FirstApply::default(),
+            registry_version: self.registry_version,
+            registry_source: self.registry_source.clone(),
+            notes: Vec::new(),
+            unattended: false,
+            repair,
+        })
+        .map_err(|e| e.to_string())
+    }
+
     /// Roda o sync numa thread. O root já deve ter sido obtido antes (`sudo -v`);
     /// aqui só se usa `sudo -n`, que nunca bloqueia pedindo senha.
     pub fn spawn_sync(&self, settings: Settings) -> Receiver<WorkerMsg> {
