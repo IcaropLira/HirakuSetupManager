@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::io::IsTerminal;
 use std::io::Write;
 
+use hiraku_core::extensions;
 use hiraku_core::manifest::{Manifest, Method, OptionKind};
 use hiraku_core::bump::{self, NetResolver};
 use hiraku_core::configs::{self, FirstApply, Outcome, Resolution};
@@ -37,6 +38,9 @@ USO:
   hiraku status                       lista o que o hiraku instalou (lockfile)
   hiraku modules [--para vim|tmux|kitty|terminal|shell|git|arquivos|fonte|tema|dev] [busca]
                                       lista os módulos (● = habilitado) e para que servem
+  hiraku ext [list] | show <id> | allow <id> | revoke <id> | new <id> [nome]
+                                      extensões locais: só entram no sync depois de permitidas,
+                                      e a permissão cai se algum arquivo mudar
   hiraku configure <módulo> [--set chave=valor]... [--first-apply backup|pending]
                                       aplica as configs com merge de 3 vias
   hiraku conflicts                    lista configs com versão nova pendente
@@ -151,6 +155,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("install") => cmd_install(&args[1..]),
         Some("status") => cmd_status(),
         Some("modules") => cmd_modules(&args[1..]),
+        Some("ext") => cmd_ext(&args[1..]),
         Some("configure") => cmd_configure(&args[1..]),
         Some("conflicts") => cmd_conflicts(),
         Some("diff") => cmd_diff(&args[1..]),
@@ -700,13 +705,21 @@ fn cmd_enable(args: &[String], enable: bool) -> Result<(), String> {
     }
     let known = registry::load_dir(&registry_dir(&flags)?).map_err(|e| e.to_string())?;
     let (_, file, mut settings) = load_settings()?;
+    // Extensões locais também podem ser habilitadas; sem permissão, o sync as pula com um aviso.
+    let ids: Vec<&str> = known.iter().map(|m| m.id.as_str()).collect();
+    let config_dir = file.parent().map(PathBuf::from).unwrap_or_default();
+    let exts = extensions::scan(&extensions::extensions_dir(&config_dir), &ids, &extensions::Trust::default());
     for id in &flags.positional {
         if enable {
-            if !known.iter().any(|m| &m.id == id) {
-                return Err(format!("módulo '{id}' não existe no registry"));
+            let ext = exts.iter().find(|e| &e.folder == id && e.state != extensions::ExtState::Broken);
+            if !known.iter().any(|m| &m.id == id) && ext.is_none() {
+                return Err(format!("módulo '{id}' não existe no registry nem nas extensões locais"));
             }
             let added = settings.enable(id);
             println!("{id}: {}", if added { "habilitado" } else { "já estava habilitado" });
+            if ext.is_some() {
+                println!("{id}: é uma extensão local; só entra no sync depois de permitida (hiraku ext allow {id})");
+            }
         } else {
             let removed = settings.disable(id);
             println!("{id}: {}", if removed { "desabilitado (o que já foi instalado permanece)" } else { "não estava habilitado" });
@@ -784,6 +797,96 @@ fn cmd_set(args: &[String]) -> Result<(), String> {
     save_settings(&file, &settings)?;
     println!("{id}: {key} = {value}");
     Ok(())
+}
+
+/// Extensões locais: listar, ver permissões, permitir, revogar, criar.
+fn cmd_ext(args: &[String]) -> Result<(), String> {
+    let mut s = hiraku_tui::services::Services::open(None)?;
+    s.origin = "terminal".to_string();
+    let id = || args.get(1).cloned().ok_or("falta o id da extensão".to_string());
+    let show = |e: &hiraku_tui::ext::ExtInfo, full: bool| {
+        let st = match e.state {
+            extensions::ExtState::Allowed => "permitida",
+            extensions::ExtState::Pending => "precisa de permissão",
+            extensions::ExtState::Changed => "mudou desde a permissão",
+            extensions::ExtState::Broken => "com problema",
+        };
+        println!("{} {:<20} {} ({st})", if e.enabled { "●" } else { " " }, e.id, e.name);
+        if let Some(p) = &e.problem {
+            println!("  {:<20} {p}", "");
+        }
+        if full {
+            print_permissions(&e.permissions);
+            println!("  pasta: {}", e.dir);
+        }
+    };
+    match args.first().map(String::as_str) {
+        None | Some("list") => {
+            let list = s.extensions_list();
+            if list.is_empty() {
+                println!("Nenhuma extensão em {}. Crie uma com: hiraku ext new <id> [nome]", s.extensions_dir().display());
+            }
+            for e in &list {
+                show(e, false);
+            }
+            Ok(())
+        }
+        Some("show") | Some("check") => {
+            let id = id()?;
+            let list = s.extensions_list();
+            let e = list.iter().find(|e| e.id == id).ok_or(format!("extensão '{id}' não encontrada"))?;
+            show(e, true);
+            Ok(())
+        }
+        Some("allow") => {
+            let id = id()?;
+            if let Some(e) = s.extensions_list().into_iter().find(|e| e.id == id) {
+                println!("{} pode:", e.name);
+                print_permissions(&e.permissions);
+            }
+            println!("{}", s.extension_allow(&id)?);
+            Ok(())
+        }
+        Some("revoke") => {
+            println!("{}", s.extension_revoke(&id()?)?);
+            Ok(())
+        }
+        Some("new") => {
+            let id = id()?;
+            let name = args[2..].join(" ");
+            let dir = s.extension_new(&id, &name)?;
+            println!("Extensão criada em {dir}\nEdite o module.toml e depois: hiraku ext allow {id} && hiraku enable {id}");
+            Ok(())
+        }
+        Some(other) => Err(format!("hiraku ext: comando desconhecido '{other}' (list, show, allow, revoke, new)")),
+    }
+}
+
+fn print_permissions(p: &extensions::Permissions) {
+    if p.is_config_only() && p.files.is_empty() {
+        println!("  - nada além do próprio manifest");
+    }
+    for (pm, names) in &p.packages {
+        println!("  - instalar pacotes ({pm}): {}", names.join(", "));
+    }
+    if !p.downloads.is_empty() {
+        println!("  - baixar de: {}", p.downloads.join(", "));
+    }
+    if p.remote_scripts {
+        println!("  - rodar um script baixado (só no sync manual)");
+    }
+    for c in &p.commands {
+        println!("  - rodar: {c}");
+    }
+    if p.root_commands {
+        println!("  - algum comando usa sudo");
+    }
+    if !p.files.is_empty() {
+        println!("  - escrever em: {}", p.files.join(", "));
+    }
+    if p.outside_home {
+        println!("  - atenção: escreve fora da sua pasta pessoal");
+    }
 }
 
 /// Lista os módulos do registry, com filtro por designação (`--para vim`) e busca.
@@ -963,8 +1066,9 @@ fn refresh_registry(settings: &Settings, state_dir: &std::path::Path) -> Result<
 fn cmd_sync(args: &[String]) -> Result<(), String> {
     let flags = parse_flags(args)?;
     let unattended = flags.unattended;
-    let (mut env, _, settings) = load_settings()?;
+    let (mut env, settings_file, mut settings) = load_settings()?;
     let state_dir = paths::state_dir(&env).ok_or("não foi possível determinar o diretório de estado")?;
+    let config_dir = settings_file.parent().map(PathBuf::from).unwrap_or_default();
 
     // Agendado: assume --user, a menos que o settings.toml diga outra coisa.
     env = if flags.user {
@@ -994,6 +1098,9 @@ fn cmd_sync(args: &[String]) -> Result<(), String> {
         notes.push(note.clone());
     }
     let loaded = registry::load_dir_with_paths(&active.modules_dir()).map_err(|e| e.to_string())?;
+    // Extensões locais: só as permitidas entram; as outras saem com uma nota.
+    let (loaded, exts) = extensions::with_extensions(loaded, &config_dir, &state_dir);
+    notes.extend(extensions::hold_back(&mut settings.modules, &exts));
 
     // Agendado: arquivo seu já existente vira conflito pendente, nunca é sobrescrito.
     let first_apply = match flags.first_apply.as_deref() {
@@ -1018,6 +1125,9 @@ fn cmd_sync(args: &[String]) -> Result<(), String> {
             repair: flags.repair,
         })
         .map_err(|e| e.to_string())?;
+        for n in &notes {
+            println!("nota: {n}");
+        }
         print_plan(&plan);
         return Ok(());
     }

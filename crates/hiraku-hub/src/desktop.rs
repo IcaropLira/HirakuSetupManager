@@ -246,6 +246,7 @@ pub(crate) fn read_key(key: &str, home: &Path) -> Option<String> {
         ["power", "profile"] => capture(&s(&["powerprofilesctl", "get"]), 5)
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty()),
+        ["ext", id, state_dir] => crate::extensions::read_trust_key(id, state_dir),
         ["symlink", link] => crate::maintenance::read_symlink_key(link),
         ["symlink", a, b] => crate::maintenance::read_symlink_key(&format!("{a}|{b}")),
         _ => None,
@@ -296,6 +297,7 @@ fn write_key(key: &str, value: Option<&str>, home: &Path) -> Result<(), String> 
         }
         (["display", backend, output], v) => crate::devices::write_display_key(backend, output, v),
         (["power", "profile"], Some(v)) => run(&s(&["powerprofilesctl", "set", v])),
+        (["ext", id, state_dir], v) => crate::extensions::write_trust_key(id, state_dir, v),
         (["symlink", link], v) => crate::maintenance::write_symlink_key(link, v),
         (["symlink", a, b], v) => crate::maintenance::write_symlink_key(&format!("{a}|{b}"), v),
         _ => Err(format!("não sei voltar «{key}»")),

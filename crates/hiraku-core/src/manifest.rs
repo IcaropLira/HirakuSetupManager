@@ -850,6 +850,11 @@ fn check_download(at: &str, url: &str, sha256: &str) -> std::result::Result<(), 
     Ok(())
 }
 
+/// Um id de módulo válido (minúsculas, dígitos e '-', até 64).
+pub fn is_valid_module_id(id: &str) -> bool {
+    is_valid_id(id)
+}
+
 fn is_valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64

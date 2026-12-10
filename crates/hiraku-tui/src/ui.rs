@@ -823,6 +823,7 @@ mod tests {
             homepage: None,
             discover: Vec::new(),
             tags: Vec::new(),
+            local: false,
             presets: Vec::new(),
         }
     }

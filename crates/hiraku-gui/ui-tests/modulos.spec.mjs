@@ -13,7 +13,7 @@ test("ligar e desligar um módulo grava no settings", async ({ page }) => {
 test("filtro Para: só os do Vim, combina com a busca e limpa", async ({ page }) => {
   await openHub(page);
   await go(page, "modules");
-  const cards = page.locator(".pj-card");
+  const cards = page.locator(".md-grid .pj-card");
   const all = await cards.count();
   await page.locator(".md-tags [data-modtag='vim']").click();
   await expect(page.locator(".md-tags .chip.on")).toContainText("Vim e Neovim");
@@ -38,7 +38,7 @@ test("busca sem resultado oferece limpar", async ({ page }) => {
   await openHub(page);
   await go(page, "modules");
   await page.locator("#modq").fill("nadaassimexiste");
-  await expect(page.locator(".pj-grid")).toContainText("Nenhum módulo");
-  await page.locator(".pj-grid [data-modclear]").click();
+  await expect(page.locator(".md-grid")).toContainText("Nenhum módulo");
+  await page.locator(".md-grid [data-modclear]").click();
   await expect(page.locator("#modq")).toHaveValue("");
 });

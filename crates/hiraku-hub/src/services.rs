@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use hiraku_core::configs::{self, FirstApply, Resolution};
 use hiraku_core::configstate::{state_path, ConfigState};
 use hiraku_core::env::Privilege;
+use hiraku_core::extensions;
 use hiraku_core::paths;
 use hiraku_core::registry;
 use hiraku_core::regsource::{self, Source};
@@ -63,6 +64,8 @@ pub struct Services {
     pub registry_source: String,
     /// Pasta `modules/` local no lugar do registry ativo (desenvolvimento).
     pub registry_override: Option<PathBuf>,
+    /// Extensões locais (todas, permitidas ou não). As permitidas também estão em `manifests`.
+    pub extensions: Vec<extensions::Extension>,
     /// Quem está mudando as coisas, para a linha do tempo ("app", "tui").
     pub origin: String,
 }
@@ -84,6 +87,7 @@ impl Services {
             registry_source: String::new(),
             registry_override: registry_override
                 .or_else(|| std::env::var_os("HIRAKU_REGISTRY").map(PathBuf::from)),
+            extensions: Vec::new(),
             origin: "app".to_string(),
         };
         services.reload_registry()?;
@@ -111,7 +115,15 @@ impl Services {
                 .to_string();
             }
         }
+        let (all, exts) = extensions::with_extensions(std::mem::take(&mut self.manifests), &self.config_dir(), &self.state_dir);
+        self.manifests = all;
+        self.extensions = exts;
         Ok(())
+    }
+
+    /// Pasta de configuração do hiraku (a do settings.toml).
+    pub fn config_dir(&self) -> PathBuf {
+        self.settings_file.parent().map(PathBuf::from).unwrap_or_default()
     }
 
     /// Busca o registry remoto assinado (se houver URL configurada). `Ok(None)` =
@@ -301,7 +313,13 @@ impl Services {
             modules,
             conflicts: build_conflicts(&cstate),
             report,
-            catalog: build_catalog(&self.manifests, self.env.os),
+            catalog: {
+                let mut c = build_catalog(&self.manifests, self.env.os);
+                for m in c.iter_mut() {
+                    m.local = self.extensions.iter().any(|e| e.folder == m.id);
+                }
+                c
+            },
             settings,
             scheduled: self.is_scheduled(),
         })
@@ -681,7 +699,8 @@ impl Services {
         self.spawn_sync_with(settings, true)
     }
 
-    fn spawn_sync_with(&self, settings: Settings, repair: bool) -> Receiver<WorkerMsg> {
+    fn spawn_sync_with(&self, mut settings: Settings, repair: bool) -> Receiver<WorkerMsg> {
+        let notes = extensions::hold_back(&mut settings.modules, &self.extensions);
         let (tx, rx) = mpsc::channel();
         let services = self.clone();
         let env = self.env_for(&settings);
@@ -699,7 +718,7 @@ impl Services {
                     first_apply: FirstApply::default(),
                     registry_version: services.registry_version,
                     registry_source: services.registry_source.clone(),
-                    notes: Vec::new(),
+                    notes,
                     unattended: false,
                     repair,
                 },
@@ -829,6 +848,7 @@ mod tests {
             registry_version: 1,
             registry_source: "embedded".to_string(),
             registry_override: None,
+            extensions: Vec::new(),
             origin: "app".to_string(),
         };
         Fx { _tmp: tmp, services }
