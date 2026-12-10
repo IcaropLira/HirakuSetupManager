@@ -21,6 +21,7 @@ import { profilesClick } from "../views/profiles.js";
 import { appsClick } from "../views/apps.js";
 import { systemClick } from "../views/system.js";
 import { hardwareClick } from "../views/hardware.js";
+import { devicesClick } from "../views/devices.js";
 import { maintenanceClick } from "../views/maintenance.js";
 import { desktopChange, desktopClick } from "../components/desktop-look.js";
 import { settingsOpen } from "../views/settings.js";
@@ -29,7 +30,7 @@ import { wzOpen } from "../views/wizard.js";
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel],[data-glth],[data-glfont],[data-glfilter],[data-aptab],[data-apcat],[data-apreset],[data-apsrc],[data-apinst],[data-apupd],[data-aprm],[data-apinfo],[data-apoupd],[data-aporm],[data-apopin],[data-apclear],[data-apbatch],[data-apall],[data-aprepos],[data-apfpsetup],[data-aprefresh],[data-apflh],[data-aphit],[data-aphitinfo],[data-dkseg],[data-dkapply],[data-sytab],[data-syscope],[data-syreload],[data-stadd],[data-strm],[data-svact],[data-hwkill],[data-mtfix],[data-mtgo],[data-mtclean],[data-mtbig],[data-mttrash],[data-mtapp],[data-mtreload]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel],[data-glth],[data-glfont],[data-glfilter],[data-aptab],[data-apcat],[data-apreset],[data-apsrc],[data-apinst],[data-apupd],[data-aprm],[data-apinfo],[data-apoupd],[data-aporm],[data-apopin],[data-apclear],[data-apbatch],[data-apall],[data-aprepos],[data-apfpsetup],[data-aprefresh],[data-apflh],[data-aphit],[data-aphitinfo],[data-dkseg],[data-dkapply],[data-dklay],[data-sytab],[data-syscope],[data-syreload],[data-stadd],[data-strm],[data-svact],[data-hwkill],[data-mtfix],[data-mtgo],[data-mtclean],[data-mtbig],[data-mttrash],[data-mtapp],[data-mtreload],[data-dvapply],[data-dvoff],[data-dvpower],[data-dvmute],[data-dvrgb],[data-dvrgbp],[data-dvapp],[data-dvreload]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -53,10 +54,12 @@ export function bindView() {
     if (d.adv) return runAdvice(d.adv, d.mod);
     if (d.glth || d.glfont || d.glfilter) return globalClick(t);
     if (Object.keys(d).some(k => /^ap(?!ply)/.test(k))) return appsClick(t);
-    if (d.dkseg || d.dkapply) return desktopClick(t);
+    if (d.dkseg || d.dkapply || d.dklay) return desktopClick(t);
     if (d.hwkill) return hardwareClick(t);
     if (t.hasAttribute("data-mtreload")) { const m = await import("../views/maintenance.js"); m.forgetMaintenance(); return (await import("../views/system.js")).systemTab("maint"); }
     if (Object.keys(d).some(k => /^mt[A-Z]?[a-z]/.test(k))) return maintenanceClick(t);
+    if (t.hasAttribute("data-dvreload")) { const m = await import("../views/devices.js"); m.forgetDevices(); return (await import("../views/system.js")).systemTab("devices"); }
+    if (Object.keys(d).some(k => k.startsWith("dv"))) return devicesClick(t);
     if (Object.keys(d).some(k => /^(sy|st[a-z]|sv)/.test(k))) return systemClick(t);
     if (Object.keys(d).some(k => k.startsWith("pf"))) return profilesClick(t);
     if (d.cf) { S.CONFLICT_SEL = Number(d.cf); return render(); }
@@ -93,7 +96,7 @@ export function bindView() {
       return reload();
     }
     if (e.target.id === "glicons") return globalIcons(e.target.checked);
-    if (e.target.dataset.dk) return desktopChange(e.target);
+    if (e.target.dataset.dk || e.target.dataset.dklayadd) return desktopChange(e.target);
     if (e.target.id === "live") { UI.live = e.target.checked; saveUI(); toast(UI.live ? "Aplicar ao vivo: ligado" : "Aplicar ao vivo: desligado — revise e aplique quando quiser"); render(); }
   };
 }

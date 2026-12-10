@@ -250,6 +250,83 @@ async fn hw_kill(state: State<'_, AppState>, pid: u32) -> Res<String> {
     .map_err(|e| e.to_string())?
 }
 
+// ------------------------------------------------------------------ dispositivos
+
+#[tauri::command]
+async fn devices_overview(state: State<'_, AppState>) -> Res<hiraku_hub::devices::DevicesOverview> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.devices_overview())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Aplica e devolve o estado de antes (a tela pergunta se mantém; sem resposta, volta).
+#[tauri::command]
+async fn display_apply(state: State<'_, AppState>, output: String, spec: String) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.display_apply(&output, &spec))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn display_confirm(
+    state: State<AppState>,
+    output: String,
+    before: String,
+    after: String,
+) -> Res<()> {
+    services(&state)?.display_confirm(&output, &before, &after)
+}
+
+#[tauri::command]
+async fn display_revert(state: State<'_, AppState>, output: String, before: String) -> Res<()> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.display_revert(&output, &before))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn power_set(state: State<AppState>, profile: String) -> Res<String> {
+    services(&state)?.power_set(&profile)
+}
+
+#[tauri::command]
+fn audio_set(
+    state: State<AppState>,
+    what: String,
+    name: String,
+    action: String,
+    value: u32,
+) -> Res<()> {
+    services(&state)?.audio_set(&what, &name, &action, value)
+}
+
+#[tauri::command]
+async fn mouse_dpi(state: State<'_, AppState>, id: String, dpi: u32) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.mouse_dpi(&id, dpi))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn rgb_color(state: State<'_, AppState>, device: Option<u32>, color: String) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.rgb_color(device, &color))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn rgb_profile(state: State<'_, AppState>, name: String) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.rgb_profile(&name))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 // ------------------------------------------------------------------ manutenção
 
 use hiraku_hub::maintenance::{Check, CleanItem, UnusedApp};
@@ -917,6 +994,15 @@ fn main() -> ExitCode {
             sync_plan,
             global_themes,
             apply_global_theme,
+            devices_overview,
+            display_apply,
+            display_confirm,
+            display_revert,
+            power_set,
+            audio_set,
+            mouse_dpi,
+            rgb_color,
+            rgb_profile,
             cleanup_overview,
             cleanup_need_root,
             cleanup_run,

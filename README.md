@@ -184,10 +184,15 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   mais gasta agora, com alertas em frases e gráficos dos últimos 2 minutos; `hiraku hw`); a
   **manutenção** (diagnóstico de problemas comuns com conserto, limpeza escolhida item por
   item dizendo o que apaga, o risco e se volta, arquivos grandes para a lixeira com desfazer,
-  apps sem uso; `hiraku doctor`, `hiraku clean`, `hiraku bigfiles`); os apps que abrem no login (ligar, desligar, pôr um app, tirar) e os
-  serviços do seu usuário (iniciar, parar, ligar no login); os do sistema aparecem só para
-  ver. Cada ação explica o que muda e o risco, sem pedir senha, e fica no Histórico. No
-  terminal: `hiraku startup`, `hiraku service`.
+  apps sem uso; `hiraku doctor`, `hiraku clean`, `hiraku bigfiles`); os **dispositivos**
+  (telas — resolução, atualização, rotação e escala, voltando sozinho em 15 s se você não
+  confirmar —, perfil de energia, quando apagar a tela e suspender, saída e entrada de áudio,
+  mouse, touchpad e layouts do teclado, DPI de mouses de jogo pelo Piper e iluminação RGB
+  pelo OpenRGB, inclusive na cor do tema; `hiraku devices`, `hiraku display`,
+  `hiraku power`, `hiraku audio`, `hiraku rgb`); os apps que abrem no login (ligar,
+  desligar, pôr um app, tirar) e os serviços do seu usuário (iniciar, parar, ligar no
+  login); os do sistema aparecem só para ver. Cada ação explica o que muda, o risco e como
+  volta; o que pede senha avisa antes. No terminal: `hiraku startup`, `hiraku service`.
 - **Perfis** (Ctrl+7): o setup inteiro com nome — programas, opções, estilos e versões
   fixadas — para trocar de uma vez. Vêm prontos Programação competitiva, Desenvolvimento,
   Escrita e Minimalista; salve os seus, duplique, compare, pegue **só uma parte** ("só o

@@ -145,6 +145,85 @@ const GNOME: &[Gs] = &[
         help: "Desligar deixa tudo instantâneo (bom em máquina lenta ou para quem enjoa com movimento)." },
 ];
 
+const SESSION: &str = "org.gnome.desktop.session";
+const POWER: &str = "org.gnome.settings-daemon.plugins.power";
+const MOUSE: &str = "org.gnome.desktop.peripherals.mouse";
+const TOUCH: &str = "org.gnome.desktop.peripherals.touchpad";
+const KEYB: &str = "org.gnome.desktop.peripherals.keyboard";
+const INPUT: &str = "org.gnome.desktop.input-sources";
+
+const SPEED: &[(&str, &str)] = &[
+    ("-0.75", "Bem lento"),
+    ("-0.5", "Lento"),
+    ("-0.25", "Um pouco lento"),
+    ("0", "Normal"),
+    ("0.25", "Um pouco rápido"),
+    ("0.5", "Rápido"),
+    ("0.75", "Bem rápido"),
+];
+const SLEEP_AFTER: &[(&str, &str)] = &[
+    ("900", "15 min"),
+    ("1200", "20 min"),
+    ("1800", "30 min"),
+    ("3600", "1 hora"),
+    ("7200", "2 horas"),
+];
+
+/// Dispositivos no GNOME (Sistema › Dispositivos): energia, mouse, touchpad e teclado.
+const GNOME_DEVICES: &[Gs] = &[
+    Gs { id: "idle_delay", label: "Apagar a tela depois de", section: "Energia", schema: SESSION, key: "idle-delay", kind: "choice", string: false,
+        choices: &[("60", "1 min"), ("120", "2 min"), ("300", "5 min"), ("600", "10 min"), ("900", "15 min"), ("0", "Nunca")], help: "Sem mexer no computador." },
+    Gs { id: "sleep_ac", label: "Suspender na tomada", section: "Energia", schema: POWER, key: "sleep-inactive-ac-type", kind: "choice", string: true,
+        choices: &[("nothing", "Nunca"), ("suspend", "Sim"), ("hibernate", "Hibernar")], help: "" },
+    Gs { id: "sleep_ac_after", label: "… depois de", section: "Energia", schema: POWER, key: "sleep-inactive-ac-timeout", kind: "choice", string: false, choices: SLEEP_AFTER, help: "" },
+    Gs { id: "sleep_bat", label: "Suspender na bateria", section: "Energia", schema: POWER, key: "sleep-inactive-battery-type", kind: "choice", string: true,
+        choices: &[("nothing", "Nunca"), ("suspend", "Sim"), ("hibernate", "Hibernar")], help: "" },
+    Gs { id: "sleep_bat_after", label: "… depois de", section: "Energia", schema: POWER, key: "sleep-inactive-battery-timeout", kind: "choice", string: false, choices: SLEEP_AFTER, help: "" },
+    Gs { id: "power_button", label: "Botão de ligar", section: "Energia", schema: POWER, key: "power-button-action", kind: "choice", string: true,
+        choices: &[("interactive", "Perguntar"), ("suspend", "Suspender"), ("hibernate", "Hibernar"), ("nothing", "Nada")], help: "" },
+    Gs { id: "mouse_speed", label: "Velocidade", section: "Mouse", schema: MOUSE, key: "speed", kind: "choice", string: false, choices: SPEED, help: "" },
+    Gs { id: "mouse_accel", label: "Aceleração", section: "Mouse", schema: MOUSE, key: "accel-profile", kind: "choice", string: true,
+        choices: &[("default", "Padrão"), ("flat", "Desligada"), ("adaptive", "Ligada")], help: "Desligada: o ponteiro anda sempre o mesmo tanto para o mesmo movimento (o que jogos de tiro preferem)." },
+    Gs { id: "mouse_natural", label: "Rolagem natural", section: "Mouse", schema: MOUSE, key: "natural-scroll", kind: "bool", string: false, choices: &[], help: "A página segue o dedo, como no celular." },
+    Gs { id: "mouse_left", label: "Canhoto", section: "Mouse", schema: MOUSE, key: "left-handed", kind: "bool", string: false, choices: &[], help: "Troca os botões esquerdo e direito." },
+    Gs { id: "tp_tap", label: "Tocar para clicar", section: "Touchpad", schema: TOUCH, key: "tap-to-click", kind: "bool", string: false, choices: &[], help: "" },
+    Gs { id: "tp_natural", label: "Rolagem natural", section: "Touchpad", schema: TOUCH, key: "natural-scroll", kind: "bool", string: false, choices: &[], help: "" },
+    Gs { id: "tp_speed", label: "Velocidade", section: "Touchpad", schema: TOUCH, key: "speed", kind: "choice", string: false, choices: SPEED, help: "" },
+    Gs { id: "tp_typing", label: "Desligar enquanto digita", section: "Touchpad", schema: TOUCH, key: "disable-while-typing", kind: "bool", string: false, choices: &[], help: "Evita cliques sem querer com a palma da mão." },
+    Gs { id: "kb_layouts", label: "Layouts", section: "Teclado", schema: INPUT, key: "sources", kind: "layouts", string: false, choices: &[
+        ("br", "Português (Brasil, ABNT2)"), ("us", "Inglês (EUA)"), ("us+intl", "Inglês (EUA, internacional com acentos)"), ("us+alt-intl", "Inglês (EUA, alt. internacional)"),
+        ("pt", "Português (Portugal)"), ("es", "Espanhol"), ("latam", "Espanhol (América Latina)"), ("gb", "Inglês (Reino Unido)"), ("de", "Alemão"), ("fr", "Francês"), ("it", "Italiano"),
+        ("br+thinkpad", "Português (Brasil, ThinkPad)"), ("us+dvorak", "Inglês (Dvorak)"), ("us+colemak", "Inglês (Colemak)"),
+    ], help: "O primeiro é o padrão; Super+Espaço troca entre eles." },
+    Gs { id: "kb_delay", label: "Repetir tecla depois de", section: "Teclado", schema: KEYB, key: "delay", kind: "choice", string: false,
+        choices: &[("150", "150 ms (rápido)"), ("250", "250 ms"), ("500", "500 ms (padrão)"), ("660", "660 ms"), ("900", "900 ms (devagar)")], help: "Quanto tempo segurando até começar a repetir." },
+    Gs { id: "kb_interval", label: "Velocidade da repetição", section: "Teclado", schema: KEYB, key: "repeat-interval", kind: "choice", string: false,
+        choices: &[("15", "Bem rápida"), ("20", "Rápida"), ("30", "Normal"), ("45", "Lenta"), ("60", "Bem lenta")], help: "" },
+];
+
+/// "[('xkb', 'br'), ('xkb', 'us+intl'), ('ibus', 'anthy')]" -> só os do teclado (xkb).
+fn parse_layouts(raw: &str) -> Vec<String> {
+    raw.split("('xkb', '")
+        .skip(1)
+        .filter_map(|p| p.split('\'').next())
+        .map(str::to_string)
+        .collect()
+}
+
+/// Lista de layouts -> GVariant, mantendo os métodos de entrada que não são de teclado.
+fn layouts_raw(layouts: &[&str], before: &str) -> String {
+    let mut items: Vec<String> = layouts
+        .iter()
+        .map(|l| format!("('xkb', {})", core::gvariant_string(l)))
+        .collect();
+    for p in before.split("('").skip(1) {
+        if !p.starts_with("xkb'") {
+            items.push(format!("('{}", p.trim_end_matches([']', ',', ' '])));
+        }
+    }
+    format!("[{}]", items.join(", "))
+}
+
 fn gs_key(def: &Gs) -> String {
     format!("gs|{}|{}", def.schema, def.key)
 }
@@ -163,6 +242,10 @@ pub(crate) fn read_key(key: &str, home: &Path) -> Option<String> {
         ["svc", unit, "enabled"] => capture(&s(&["systemctl", "--user", "is-enabled", unit]), 10).map(|t| t.trim().to_string()),
         ["svc", unit, "active"] => capture(&s(&["systemctl", "--user", "is-active", unit]), 10).map(|t| t.trim().to_string()),
         ["trash", name, original] => crate::maintenance::read_trash_key(home, name, original),
+        ["display", backend, output] => crate::devices::read_display_key(backend, output),
+        ["power", "profile"] => capture(&s(&["powerprofilesctl", "get"]), 5)
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty()),
         ["symlink", link] => crate::maintenance::read_symlink_key(link),
         ["symlink", a, b] => crate::maintenance::read_symlink_key(&format!("{a}|{b}")),
         _ => None,
@@ -196,9 +279,23 @@ fn write_key(key: &str, value: Option<&str>, home: &Path) -> Result<(), String> 
                 },
             }
         }
-        (["svc", unit, "enabled"], Some(v)) => run(&s(&["systemctl", "--user", if v == "enabled" { "enable" } else { "disable" }, unit])),
-        (["svc", unit, "active"], Some(v)) => run(&s(&["systemctl", "--user", if v == "active" { "start" } else { "stop" }, unit])),
-        (["trash", name, original], v) => crate::maintenance::write_trash_key(home, name, original, v),
+        (["svc", unit, "enabled"], Some(v)) => run(&s(&[
+            "systemctl",
+            "--user",
+            if v == "enabled" { "enable" } else { "disable" },
+            unit,
+        ])),
+        (["svc", unit, "active"], Some(v)) => run(&s(&[
+            "systemctl",
+            "--user",
+            if v == "active" { "start" } else { "stop" },
+            unit,
+        ])),
+        (["trash", name, original], v) => {
+            crate::maintenance::write_trash_key(home, name, original, v)
+        }
+        (["display", backend, output], v) => crate::devices::write_display_key(backend, output, v),
+        (["power", "profile"], Some(v)) => run(&s(&["powerprofilesctl", "set", v])),
         (["symlink", link], v) => crate::maintenance::write_symlink_key(link, v),
         (["symlink", a, b], v) => crate::maintenance::write_symlink_key(&format!("{a}|{b}"), v),
         _ => Err(format!("não sei voltar «{key}»")),
@@ -290,11 +387,110 @@ impl Services {
 
     fn gs_available(&self) -> std::collections::BTreeMap<&'static str, Vec<String>> {
         let mut m = std::collections::BTreeMap::new();
-        for schema in [IFACE, BG] {
-            let keys = capture(&s(&["gsettings", "list-keys", schema]), 10).map(|t| t.lines().map(|l| l.trim().to_string()).collect()).unwrap_or_default();
+        let mut schemas: Vec<&'static str> = GNOME
+            .iter()
+            .chain(GNOME_DEVICES)
+            .map(|g| g.schema)
+            .collect();
+        schemas.dedup();
+        for schema in schemas {
+            let keys = capture(&s(&["gsettings", "list-keys", schema]), 10)
+                .map(|t| t.lines().map(|l| l.trim().to_string()).collect())
+                .unwrap_or_default();
             m.insert(schema, keys);
         }
         m
+    }
+
+    /// As configurações de uma tabela do GNOME (só as chaves que esta versão tem).
+    fn gnome_settings(
+        &self,
+        table: &[Gs],
+        avail: &std::collections::BTreeMap<&'static str, Vec<String>>,
+        home: &Path,
+        themes: &dyn Fn(&str, &str) -> Vec<String>,
+    ) -> Vec<DesktopSetting> {
+        let as_choices = |v: Vec<String>| {
+            v.into_iter()
+                .map(|x| Choice {
+                    label: x.clone(),
+                    value: x,
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut settings = Vec::new();
+        for d in table {
+            if !avail
+                .get(d.schema)
+                .is_some_and(|k| k.iter().any(|x| x == d.key))
+            {
+                continue; // chave que esta versão do GNOME não tem (ex.: accent-color)
+            }
+            let raw = read_key(&gs_key(d), home).unwrap_or_default();
+            let mut value = core::gvariant_plain(&raw);
+            let choices = match d.id {
+                "gtk_theme" => {
+                    let mut v: Vec<String> =
+                        core::GTK_BUILTIN.iter().map(|x| x.to_string()).collect();
+                    v.extend(
+                        themes("themes", "gtk")
+                            .into_iter()
+                            .filter(|t| !core::GTK_BUILTIN.contains(&t.as_str())),
+                    );
+                    as_choices(v)
+                }
+                "icon_theme" => as_choices(themes("icons", "icons")),
+                "cursor_theme" => as_choices(themes("icons", "cursors")),
+                "wallpaper" => {
+                    value = core::uri_path(&value)
+                        .map(|p| p.to_string_lossy().to_string())
+                        .unwrap_or(value);
+                    wallpapers(home)
+                }
+                _ => d
+                    .choices
+                    .iter()
+                    .map(|(v, l)| Choice {
+                        value: v.to_string(),
+                        label: l.to_string(),
+                    })
+                    .collect(),
+            };
+            if d.kind == "layouts" {
+                value = parse_layouts(&raw).join(",");
+            } else if d.kind == "choice" && !d.string {
+                // números: "0.0" do gsettings casa com a opção "0", "1.25" com "1.25"
+                if let Ok(f) = value.parse::<f64>() {
+                    if let Some(c) = choices
+                        .iter()
+                        .find(|c| c.value.parse::<f64>().is_ok_and(|v| (v - f).abs() < 1e-6))
+                    {
+                        value = c.value.clone();
+                    }
+                }
+            }
+            settings.push(DesktopSetting {
+                id: d.id.into(),
+                label: d.label.into(),
+                section: d.section.into(),
+                kind: d.kind.into(),
+                value,
+                choices,
+                help: d.help.into(),
+            });
+        }
+        settings
+    }
+
+    /// Energia, mouse, touchpad e teclado (GNOME), para Sistema › Dispositivos.
+    pub fn device_settings(&self) -> Vec<DesktopSetting> {
+        if core::detect(&current_desktop()) != Desktop::Gnome || !has("gsettings") {
+            return Vec::new();
+        }
+        let home = self.home().unwrap_or_default();
+        self.gnome_settings(GNOME_DEVICES, &self.gs_available(), &home, &|_, _| {
+            Vec::new()
+        })
     }
 
     /// As configurações da área de trabalho deste desktop, com o valor de agora.
@@ -316,31 +512,7 @@ impl Services {
         match desktop {
             Desktop::Gnome if has("gsettings") => {
                 let avail = self.gs_available();
-                for d in GNOME {
-                    if !avail.get(d.schema).is_some_and(|k| k.iter().any(|x| x == d.key)) {
-                        continue; // chave que esta versão do GNOME não tem (ex.: accent-color)
-                    }
-                    let raw = read_key(&gs_key(d), &home).unwrap_or_default();
-                    let mut value = core::gvariant_plain(&raw);
-                    let choices = match d.id {
-                        "gtk_theme" => {
-                            let mut v: Vec<String> = core::GTK_BUILTIN.iter().map(|x| x.to_string()).collect();
-                            v.extend(themes("themes", "gtk").into_iter().filter(|t| !core::GTK_BUILTIN.contains(&t.as_str())));
-                            as_choices(v)
-                        }
-                        "icon_theme" => as_choices(themes("icons", "icons")),
-                        "cursor_theme" => as_choices(themes("icons", "cursors")),
-                        "wallpaper" => {
-                            value = core::uri_path(&value).map(|p| p.to_string_lossy().to_string()).unwrap_or(value);
-                            wallpapers(&home)
-                        }
-                        _ => d.choices.iter().map(|(v, l)| Choice { value: v.to_string(), label: l.to_string() }).collect(),
-                    };
-                    if d.id == "text_scaling" {
-                        value = value.parse::<f64>().map(|f| if f.fract() == 0.0 { format!("{f:.1}") } else { format!("{f}") }).unwrap_or(value);
-                    }
-                    settings.push(DesktopSetting { id: d.id.into(), label: d.label.into(), section: d.section.into(), kind: d.kind.into(), value, choices, help: d.help.into() });
-                }
+                settings = self.gnome_settings(GNOME, &avail, &home, &themes);
             }
             Desktop::Gnome => note = Some("O gsettings não foi encontrado: sem ele não dá para mudar o GNOME daqui.".into()),
             Desktop::Kde if has("plasma-apply-colorscheme") => {
@@ -380,13 +552,39 @@ impl Services {
     /// Muda uma configuração da área de trabalho (vai para o Histórico).
     pub fn desktop_set(&self, id: &str, value: &str) -> Result<String, String> {
         let home = self.home()?;
-        let ov = self.desktop_overview();
-        let def = ov.settings.iter().find(|d| d.id == id).ok_or_else(|| format!("configuração «{id}» não existe neste desktop"))?;
+        let mut all = self.desktop_overview().settings;
+        all.extend(self.device_settings());
+        let def = all
+            .iter()
+            .find(|d| d.id == id)
+            .ok_or_else(|| format!("configuração «{id}» não existe neste desktop"))?;
         let value = value.trim();
         match def.kind.as_str() {
-            "choice" if !def.choices.iter().any(|c| c.value == value) => return Err(format!("«{value}» não é uma opção de {}", def.label)),
-            "bool" if !matches!(value, "true" | "false") => return Err("use true ou false".to_string()),
-            "font" if value.is_empty() || value.len() > 120 || value.chars().any(|c| c.is_control()) || !value.rsplit(' ').next().is_some_and(|n| n.parse::<f32>().is_ok()) => {
+            "layouts" => {
+                let l: Vec<&str> = value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|x| !x.is_empty())
+                    .collect();
+                if l.is_empty() || l.iter().any(|x| !def.choices.iter().any(|c| c.value == *x)) {
+                    return Err("escolha pelo menos um layout da lista".to_string());
+                }
+            }
+            "choice" if !def.choices.iter().any(|c| c.value == value) => {
+                return Err(format!("«{value}» não é uma opção de {}", def.label))
+            }
+            "bool" if !matches!(value, "true" | "false") => {
+                return Err("use true ou false".to_string())
+            }
+            "font"
+                if value.is_empty()
+                    || value.len() > 120
+                    || value.chars().any(|c| c.is_control())
+                    || !value
+                        .rsplit(' ')
+                        .next()
+                        .is_some_and(|n| n.parse::<f32>().is_ok()) =>
+            {
                 return Err("escreva a família e o tamanho, ex.: Cantarell 11".to_string())
             }
             "image" => {
@@ -400,9 +598,23 @@ impl Services {
         }
         // o que gravar, em cada chave
         let mut writes: Vec<(String, String)> = Vec::new();
-        if let Some(g) = GNOME.iter().find(|g| g.id == id) {
-            let raw = |v: &str| if g.string { core::gvariant_string(v) } else { v.to_string() };
-            if id == "wallpaper" {
+        if let Some(g) = GNOME.iter().chain(GNOME_DEVICES).find(|g| g.id == id) {
+            let raw = |v: &str| {
+                if g.string {
+                    core::gvariant_string(v)
+                } else {
+                    v.to_string()
+                }
+            };
+            if g.kind == "layouts" {
+                let before = read_key(&gs_key(g), &home).unwrap_or_default();
+                let l: Vec<&str> = value
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|x| !x.is_empty())
+                    .collect();
+                writes.push((gs_key(g), layouts_raw(&l, &before)));
+            } else if id == "wallpaper" {
                 let uri = core::file_uri(Path::new(value));
                 writes.push((gs_key(g), core::gvariant_string(&uri)));
                 if self.gs_available().get(BG).is_some_and(|k| k.iter().any(|x| x == "picture-uri-dark")) {
@@ -423,15 +635,41 @@ impl Services {
             let v = if id == "kde_animations" { if value == "true" { "1" } else { "0" }.to_string() } else { value.to_string() };
             writes.push((key.to_string(), v));
         }
-        let shown = |v: &str| def.choices.iter().find(|c| c.value == v).map(|c| c.label.clone()).unwrap_or_else(|| match (def.kind.as_str(), v) {
-            ("bool", "true") => "ligadas".into(),
-            ("bool", "false") => "desligadas".into(),
-            ("image", p) => Path::new(p).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| p.to_string()),
-            _ => v.to_string(),
-        });
-        let line = format!("Área de trabalho · {}: {} → {}", def.label, shown(&def.value), shown(value));
-        self.apply_and_record(&home, &format!("Área de trabalho: {}", def.label), vec![line.clone()], writes)?;
-        Ok(line.trim_start_matches("Área de trabalho · ").to_string())
+        let shown = |v: &str| {
+            def.choices
+                .iter()
+                .find(|c| c.value == v)
+                .map(|c| c.label.clone())
+                .unwrap_or_else(|| match (def.kind.as_str(), v) {
+                    ("bool", "true") => "ligadas".into(),
+                    ("bool", "false") => "desligadas".into(),
+                    ("image", p) => Path::new(p)
+                        .file_name()
+                        .map(|f| f.to_string_lossy().to_string())
+                        .unwrap_or_else(|| p.to_string()),
+                    ("layouts", l) => l
+                        .split(',')
+                        .map(|x| x.trim())
+                        .collect::<Vec<_>>()
+                        .join(" + "),
+                    _ => v.to_string(),
+                })
+        };
+        // energia, mouse, touchpad, teclado: o nome da seção; o resto é da área de trabalho
+        let area = if GNOME_DEVICES.iter().any(|g| g.id == id) {
+            def.section.as_str()
+        } else {
+            "Área de trabalho"
+        };
+        let label = def.label.trim_start_matches("… ");
+        let line = format!("{area} · {label}: {} → {}", shown(&def.value), shown(value));
+        self.apply_and_record(
+            &home,
+            &format!("{area}: {label}"),
+            vec![line.clone()],
+            writes,
+        )?;
+        Ok(line.trim_start_matches(&format!("{area} · ")).to_string())
     }
 
     /// Grava cada chave e registra no Histórico o antes e o depois.
