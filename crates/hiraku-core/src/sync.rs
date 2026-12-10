@@ -71,6 +71,9 @@ pub struct ModuleReport {
     pub configs: Vec<ConfigResult>,
     #[serde(default)]
     pub hooks: Vec<HookResult>,
+    /// O que fazer: para falha, conflito ou módulo pulado por falta de senha.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advice: Option<crate::advice::Advice>,
 }
 
 impl ModuleReport {
@@ -83,6 +86,41 @@ impl ModuleReport {
             error: None,
             configs: Vec::new(),
             hooks: Vec::new(),
+            advice: None,
+        }
+    }
+
+    /// Preenche `advice` a partir do erro (mais as últimas linhas do log do módulo,
+    /// onde o gerenciador de pacotes diz o motivo de verdade).
+    fn add_advice(&mut self, log_tail: &[String]) {
+        let conflicts = self.configs.iter().filter(|c| c.outcome == "Conflict").count();
+        let error = self.error.as_ref().map(|e| format!("{e}\n{}", log_tail.join("\n")));
+        self.advice = crate::advice::for_module(
+            self.status == InstallStatus::Failed,
+            error.as_deref(),
+            self.detail.as_deref(),
+            conflicts,
+            self.status == InstallStatus::Skipped,
+        );
+    }
+
+    /// Nome curto do resultado, para a interface: installed, updated, unchanged,
+    /// config_only, skipped, unsupported, failed, conflict.
+    pub fn status_name(&self) -> &'static str {
+        if self.is_failure() {
+            return "failed";
+        }
+        if self.configs.iter().any(|c| c.outcome == "Conflict") {
+            return "conflict";
+        }
+        match self.status {
+            InstallStatus::Installed => "installed",
+            InstallStatus::Updated => "updated",
+            InstallStatus::Unchanged => "unchanged",
+            InstallStatus::Skipped => "skipped",
+            InstallStatus::ConfigOnly => "config_only",
+            InstallStatus::Unsupported => "unsupported",
+            InstallStatus::Failed => "failed",
         }
     }
 
@@ -761,6 +799,24 @@ pub fn plan_sync(ctx: &SyncContext) -> Result<SyncPlan> {
     Ok(SyncPlan { modules, alias, changes })
 }
 
+/// Repassa os eventos e guarda as últimas 40 linhas de log (do módulo em andamento).
+struct TailSink<'a> {
+    inner: &'a mut dyn EventSink,
+    lines: Vec<String>,
+}
+
+impl EventSink for TailSink<'_> {
+    fn emit(&mut self, event: Event) {
+        if let Event::Log { line, .. } = &event {
+            self.lines.push(line.clone());
+            if self.lines.len() > 40 {
+                self.lines.remove(0);
+            }
+        }
+        self.inner.emit(event);
+    }
+}
+
 pub fn run_sync(
     ctx: SyncContext,
     elevator: &mut dyn Elevator,
@@ -787,21 +843,26 @@ pub fn run_sync(
     for id in &unknown {
         let mut report = ModuleReport::new(id, InstallStatus::Failed);
         report.error = Some("módulo não existe no registry".to_string());
+        report.add_advice(&[]);
         modules.push(report);
     }
+    // Guarda as últimas linhas de log do módulo em andamento: é onde o gerenciador de
+    // pacotes diz o motivo da falha, e a sugestão do relatório usa isso.
+    let mut tail = TailSink { inner: sink, lines: Vec::new() };
+    tail.emit(Event::Begin { modules: order.clone() });
 
     // Sobras do install.sh antigo em ~/.local/bin (nvim antigo, wrapper quebrado...).
     if let Some(home) = ctx.env.home.as_deref() {
         let nvim_managed = order.iter().any(|m| m == "nvim");
         for line in crate::legacy::cleanup(home, nvim_managed) {
-            sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
+            tail.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
         }
         // Com o Vim ou o Neovim no hiraku, `vim` tem que abrir o Vim e `nvim` o Neovim:
         // um `alias vim=nvim` (ou o contrário) em qualquer arquivo do shell é comentado
         // (com backup) a cada sync, venha de onde vier.
         if order.iter().any(|m| m == "vim" || m == "nvim") {
             for line in crate::shellalias::disable(home) {
-                sink.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
+                tail.emit(crate::event::Event::Log { module: "hiraku".to_string(), line });
             }
         }
     }
@@ -814,9 +875,11 @@ pub fn run_sync(
         if let Some(other) = manifest.conflicts.iter().find(|c| ctx.settings.modules.contains(c)) {
             let mut report = ModuleReport::new(id, InstallStatus::Skipped);
             report.detail = Some(format!("não roda junto com '{other}' (desabilite um dos dois)"));
+            tail.emit(Event::ModuleDone { module: id.clone(), status: report.status_name().to_string() });
             modules.push(report);
             continue;
         }
+        tail.lines.clear();
 
         let broken_dependency = manifest
             .requires
@@ -830,12 +893,15 @@ pub fn run_sync(
             &mut lock,
             &mut cstate,
             elevator,
-            sink,
+            &mut tail,
             broken_dependency.map(String::as_str),
         );
         if report.is_failure() || report.detail.as_deref().map_or(false, |d| d.starts_with("dependência")) {
             failed.insert(id.clone());
         }
+        let mut report = report;
+        report.add_advice(&tail.lines);
+        tail.emit(Event::ModuleDone { module: id.clone(), status: report.status_name().to_string() });
         modules.push(report);
 
         lock.save(&lock_path)?;
@@ -1159,11 +1225,26 @@ mod tests {
         fx.settings.enable("fine");
         let env = fx.env(None, false);
 
-        let report = fx.run(&env, &mut NoElevation, &mut VecSink::default()).unwrap();
+        let mut sink = VecSink::default();
+        let report = fx.run(&env, &mut NoElevation, &mut sink).unwrap();
         assert_eq!(by_id(&report, "bad").status, InstallStatus::Failed);
         assert!(by_id(&report, "bad").error.is_some());
         assert_eq!(by_id(&report, "child").status, InstallStatus::Skipped);
         assert!(by_id(&report, "child").detail.as_deref().unwrap().contains("bad"));
+        // cada problema vem com o que fazer; o que deu certo, sem sugestão
+        assert!(by_id(&report, "bad").advice.is_some());
+        assert!(by_id(&report, "child").advice.as_ref().unwrap().text.contains("bad"));
+        assert!(by_id(&report, "fine").advice.is_none());
+        // o app acompanha módulo a módulo: a ordem no começo e o resultado de cada um
+        assert!(matches!(&sink.0[0], Event::Begin { modules } if modules == &["bad", "child", "fine"]));
+        let done: Vec<(String, String)> = sink.0.iter().filter_map(|e| match e {
+            Event::ModuleDone { module, status } => Some((module.clone(), status.clone())),
+            _ => None,
+        }).collect();
+        assert_eq!(done, [("bad".into(), "failed".into()), ("child".into(), "skipped".into()), ("fine".into(), "config_only".into())]);
+        // e a sugestão sobrevive ao relatório gravado em TOML
+        let saved = SyncReport::load(&report_path(&fx.state_dir)).unwrap().unwrap();
+        assert_eq!(saved, report);
         // a instalação do filho é pulada, mas as configurações dele entram
         assert!(fx.home.join(".config/child/c.conf").exists());
         assert_eq!(by_id(&report, "fine").configs[0].outcome, "Created");

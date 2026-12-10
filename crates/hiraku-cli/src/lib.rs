@@ -356,6 +356,8 @@ fn print_event(event: &Event) {
         Event::Skipped { module, reason } => println!("⏭ {module}: {reason}"),
         Event::Conflict { module, path } => println!("⚠ {module}: conflito em {path} (versão nova ficou pendente)"),
         Event::Finished { module } => println!("✔ {module}"),
+        Event::Begin { modules } => println!("sync de {} módulo(s): {}", modules.len(), modules.join(", ")),
+        Event::ModuleDone { .. } => {}
     }
 }
 
@@ -829,6 +831,9 @@ fn print_report(report: &SyncReport) {
         }
         for h in &m.hooks {
             println!("{:<14} hook {}: {}", "", h.name, h.outcome);
+        }
+        if let Some(a) = &m.advice {
+            println!("{:<14} → {}", "", a.text);
         }
     }
     let conflicts = report.conflicts();

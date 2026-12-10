@@ -994,6 +994,7 @@ mod tests {
                         outcome: "Merged".to_string(),
                     }],
                     hooks: vec![],
+                    advice: None,
                 }],
             }),
             ..Snapshot::default()

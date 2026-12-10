@@ -256,6 +256,14 @@ struct SyncLine {
     kind: &'static str,
     done: Option<u64>,
     total: Option<u64>,
+    /// `begin`: os módulos na ordem; `module_done`: o resultado do módulo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    modules: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+    /// `started`: o que está fazendo ("instalando tmux via dnf").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    what: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -267,25 +275,52 @@ struct SyncDone {
 }
 
 fn line_of(event: &CoreEvent) -> SyncLine {
-    let (module, kind, done, total) = match event {
-        CoreEvent::Started { module, .. } => (module, "started", None, None),
-        CoreEvent::Progress {
-            module,
-            done,
-            total,
-        } => (module, "progress", Some(*done), *total),
-        CoreEvent::Log { module, .. } => (module, "log", None, None),
-        CoreEvent::Skipped { module, .. } => (module, "skipped", None, None),
-        CoreEvent::Conflict { module, .. } => (module, "conflict", None, None),
-        CoreEvent::Finished { module } => (module, "finished", None, None),
-    };
-    SyncLine {
+    let mut line = SyncLine {
         line: event.describe(),
-        module: module.clone(),
-        kind,
-        done,
-        total,
+        module: String::new(),
+        kind: "log",
+        done: None,
+        total: None,
+        modules: None,
+        status: None,
+        what: None,
+    };
+    match event {
+        CoreEvent::Begin { modules } => {
+            line.kind = "begin";
+            line.modules = Some(modules.clone());
+        }
+        CoreEvent::Started { module, what } => {
+            line.module = module.clone();
+            line.kind = "started";
+            line.what = Some(what.clone());
+        }
+        CoreEvent::Progress { module, done, total } => {
+            line.module = module.clone();
+            line.kind = "progress";
+            line.done = Some(*done);
+            line.total = *total;
+        }
+        CoreEvent::Log { module, .. } => line.module = module.clone(),
+        CoreEvent::Skipped { module, .. } => {
+            line.module = module.clone();
+            line.kind = "skipped";
+        }
+        CoreEvent::Conflict { module, .. } => {
+            line.module = module.clone();
+            line.kind = "conflict";
+        }
+        CoreEvent::Finished { module } => {
+            line.module = module.clone();
+            line.kind = "finished";
+        }
+        CoreEvent::ModuleDone { module, status } => {
+            line.module = module.clone();
+            line.kind = "module_done";
+            line.status = Some(status.clone());
+        }
     }
+    line
 }
 
 /// Começa um sync numa thread e devolve na hora. Progresso em `sync://line`,

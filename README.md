@@ -157,6 +157,10 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   uma opção de qualquer programa (leva até ela em Personalizar e destaca), um tema ou paleta
   (Enter já aplica), um estilo, um módulo para ligar/desligar, uma ação (sincronizar,
   simular, verificar integridade, desfazer…) ou uma mudança recente para desfazer.
+- **Sync com acompanhamento**: barra por módulo, o que está fazendo agora e o tempo; no fim,
+  um resumo (instalados, atualizados, em dia, falhas, conflitos) e, para cada problema, o que
+  provavelmente aconteceu e um botão para resolver (tentar de novo, usar a senha do sudo,
+  trocar para "só no meu usuário", resolver conflitos, fixar a versão, ver o log…).
 - **Ver o que vai mudar** (Ctrl+Shift+S): simula o sync sem fazer nada. Mostra o que seria
   instalado ou atualizado, cada arquivo que mudaria (com o diff, e se mesclaria com uma
   edição sua ou viraria conflito) e os hooks. Daí é só "Aplicar agora". Dá para deixar

@@ -335,6 +335,44 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Feedback do sync: progresso por módulo e o que fazer quando falha
+
+O sync emite dois eventos novos:
+- `Event::Begin` traz os módulos na ordem em que vão rodar;
+- `Event::ModuleDone` traz o resultado de cada módulo: installed, updated, unchanged,
+  config_only, skipped, unsupported, failed ou conflict.
+
+O app mostra no dock:
+- a barra por módulo (com o download do módulo atual somado);
+- "4 de 7 · 12 s";
+- o que está fazendo agora ("nvim: baixando 12 de 45 MB");
+- um chip por módulo, com o log recolhido.
+
+No fim, o dock vira um **resumo**: a contagem por resultado e, para cada problema, o que fazer.
+Se tudo deu certo, o resumo some sozinho; se algo falhou, fica até ser fechado.
+
+A sugestão vem do backend: `crates/hiraku-core/src/advice.rs` lê o erro mais as últimas 40
+linhas de log do módulo, onde o dnf/apt diz o motivo de verdade. Ela fica gravada no
+relatório, em `ModuleReport::advice`, com o texto e as ações:
+
+| Caso | Ações |
+|---|---|
+| sem internet, 404, limite de acessos ou servidor fora do ar | `retry` / `registry` |
+| sha256 diferente | `retry`, `pin` |
+| precisa da senha do sudo | `sudo`, `mode_user` |
+| gerenciador de pacotes travado por outro programa | `retry` |
+| pacote que não existe na distro | `mode_user`, `retry` |
+| falta o git | `enable_prereqs` |
+| sem permissão | `health` |
+| disco cheio | `retry` |
+| hook que falhou | `log`, `health` |
+| conflitos | `conflicts` |
+| dependência que falhou | (sem ação: resolver a dependência primeiro) |
+| módulo que saiu do registry | `disable` |
+
+O app transforma as ações em botões, no resumo e em Atualizações. O CLI e a TUI mostram o
+texto ("→ …") no relatório.
+
 ## Busca global e paleta de comandos (Ctrl+K)
 
 `ui/js/components/palette.js` monta um índice na hora de abrir com:

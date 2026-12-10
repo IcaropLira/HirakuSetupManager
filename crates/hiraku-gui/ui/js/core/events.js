@@ -1,4 +1,5 @@
 // Eventos da página (delegação de cliques) e ações.
+import { runAdvice } from "../components/advice.js";
 import { DISC, discoverMods } from "../components/discover.js";
 import { sectionsOf } from "../components/options.js";
 import { applyPreset, fixAlias, STYLE } from "../components/presets.js";
@@ -21,7 +22,7 @@ import { wzOpen } from "../views/wizard.js";
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -42,6 +43,7 @@ export function bindView() {
     if (d.pin) return pinDialog(d.pin);
     if (d.apply) return runSync(d.apply);
     if (d.review) return reviewOpen(d.review);
+    if (d.adv) return runAdvice(d.adv, d.mod);
     if (d.cf) { S.CONFLICT_SEL = Number(d.cf); return render(); }
     if (d.resolve) {
       const c = S.SNAP.conflicts[S.CONFLICT_SEL];

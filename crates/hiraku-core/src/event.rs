@@ -2,6 +2,8 @@
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
+    /// Começo do sync: os módulos, na ordem em que vão rodar.
+    Begin { modules: Vec<String> },
     Started { module: String, what: String },
     Progress { module: String, done: u64, total: Option<u64> },
     Log { module: String, line: String },
@@ -9,6 +11,9 @@ pub enum Event {
     /// Config mantida como está; a versão nova ficou pendente de resolução.
     Conflict { module: String, path: String },
     Finished { module: String },
+    /// Um módulo terminou: installed, updated, unchanged, config_only, skipped,
+    /// unsupported, failed ou conflict.
+    ModuleDone { module: String, status: String },
 }
 
 impl Event {
@@ -24,6 +29,8 @@ impl Event {
             Event::Skipped { module, reason } => format!("{module}: pulado ({reason})"),
             Event::Conflict { module, path } => format!("{module}: CONFLITO em {path}"),
             Event::Finished { module } => format!("{module}: concluído"),
+            Event::Begin { modules } => format!("sync de {} módulo(s): {}", modules.len(), modules.join(", ")),
+            Event::ModuleDone { module, status } => format!("{module}: {status}"),
         }
     }
 }

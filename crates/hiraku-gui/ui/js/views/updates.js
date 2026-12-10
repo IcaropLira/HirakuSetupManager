@@ -1,4 +1,5 @@
 // Página Atualizações.
+import { adviceHTML } from "../components/advice.js";
 import { applogo, STATUS, UPDATES } from "../core/consts.js";
 import { esc } from "../core/dom.js";
 import { S, UI } from "../core/state.js";
@@ -10,7 +11,7 @@ export function viewUpdates() {
   const repRows = rep ? rep.modules.map(m => {
     const [ic, cls, txt] = STATUS[m.status] || ["•", "", m.status];
     const details = [m.error, ...m.configs.filter(c => c.outcome !== "Unchanged").map(c => `${c.outcome}: ${c.dest}`), ...m.hooks.map(h => `hook ${h.name}: ${h.outcome}`)].filter(Boolean);
-    return `<div class="hx-li"><span class="hx-dot ${cls}">${ic}</span><div><b>${esc(m.id)} <span class="mut" style="font-weight:400">· ${esc(m.detail || txt)}</span></b>${details.map(d => `<small title="${esc(d)}">${esc(d)}</small>`).join("")}</div></div>`;
+    return `<div class="hx-li"><span class="hx-dot ${cls}">${ic}</span><div><b>${esc(m.id)} <span class="mut" style="font-weight:400">· ${esc(m.detail || txt)}</span></b>${details.map(d => `<small title="${esc(d)}">${esc(d)}</small>`).join("")}${adviceHTML(m, "sm")}</div></div>`;
   }).join("") : `<small class="mut">Nenhum sync ainda.</small>`;
   return `<div class="hx-wrap"><div class="hx-main">
     <section class="hx-hero sm"><div class="hx-logo">${applogo()}</div><div class="hx-hmain"><h2>Atualizações</h2><p class="mut">Programas, configs do registry e o próprio app.</p>
