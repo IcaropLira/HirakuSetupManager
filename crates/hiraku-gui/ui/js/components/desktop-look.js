@@ -22,8 +22,15 @@ export async function loadDesktop(force = false) {
 const ACCENT = { blue: "#3584e4", teal: "#2190a4", green: "#3a944a", yellow: "#c88800", orange: "#ed5b00", red: "#e62d42", pink: "#d56199", purple: "#9141ac", slate: "#6f8396" };
 const base = p => p.split("/").pop();
 
-function control(d) {
+/** O controle de uma configuração (também usado em Sistema › Dispositivos). */
+export function control(d) {
   const cur = d.choices.find(c => c.value === d.value);
+  if (d.kind === "layouts") {
+    const on = d.value ? d.value.split(",") : [];
+    const name = v => d.choices.find(c => c.value === v)?.label || v;
+    return `<div class="dk-lay">${on.map((v, i) => `<span class="tag ${i ? "" : "acc"}">${esc(name(v))}${i ? `<button class="dk-lx" data-dklay="${esc(d.id)}" data-op="first" data-lv="${esc(v)}" title="Usar como padrão">${icon("arrow-up")}</button>` : ""}${on.length > 1 ? `<button class="dk-lx" data-dklay="${esc(d.id)}" data-op="rm" data-lv="${esc(v)}" aria-label="Tirar ${esc(name(v))}">${icon("x")}</button>` : ""}</span>`).join("")}
+      <select class="field dk-ladd" data-dklayadd="${esc(d.id)}" aria-label="Adicionar layout"><option value="">Adicionar…</option>${d.choices.filter(c => !on.includes(c.value)).map(c => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}</select></div>`;
+  }
   if (d.kind === "bool") return `<label class="sw"><input type="checkbox" data-dk="${esc(d.id)}" ${d.value === "true" ? "checked" : ""} aria-label="${esc(d.label)}"><i></i></label>`;
   if (d.id === "accent_color") {
     return `<div class="dk-accent" role="radiogroup" aria-label="${esc(d.label)}">${d.choices.map(c => `<button class="${c.value === d.value ? "on" : ""}" role="radio" aria-checked="${c.value === d.value}" data-dkseg="${esc(d.id)}" data-val="${esc(c.value)}" title="${esc(c.label)}" style="--c:${ACCENT[c.value] || "#888"}"></button>`).join("")}</div>`;
@@ -63,6 +70,7 @@ async function set(id, value) {
   try {
     toast(await call("desktop_set", { id, value }));
   } catch (e) { fail(e); return; } // recusado: o que foi digitado fica para corrigir
+  (await import("../views/devices.js")).forgetDevices();
   await loadDesktop(true);
   await reload(); // Histórico e a tela
 }
@@ -71,6 +79,11 @@ async function set(id, value) {
 export async function desktopClick(t) {
   const d = t.dataset;
   if (d.dkseg) { await set(d.dkseg, d.val); return true; }
+  if (d.dklay) {
+    const all = await currentLayouts(d.dklay);
+    const next = d.op === "first" ? [d.lv, ...all.filter(x => x !== d.lv)] : all.filter(x => x !== d.lv);
+    await set(d.dklay, next.join(",")); return true;
+  }
   if (d.dkapply) {
     const v = ($(`#dkv-${d.dkapply}`)?.value || "").trim();
     if (!v) { toast("Escreva o valor primeiro"); return true; }
@@ -79,7 +92,17 @@ export async function desktopClick(t) {
   return false;
 }
 /** Mudanças (selects e interruptores). */
+async function currentLayouts(id) {
+  const all = [...(OV?.settings || []), ...((await import("../views/devices.js")).deviceSettings())];
+  return (all.find(s => s.id === id)?.value || "").split(",").filter(Boolean);
+}
+
 export async function desktopChange(el) {
+  if (el.dataset.dklayadd) {
+    if (!el.value) return;
+    await set(el.dataset.dklayadd, [...(await currentLayouts(el.dataset.dklayadd)), el.value].join(","));
+    return;
+  }
   const id = el.dataset.dk;
   const value = el.type === "checkbox" ? String(el.checked) : el.value;
   if (!value) return;

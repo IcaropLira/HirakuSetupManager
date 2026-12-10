@@ -70,6 +70,12 @@ USO:
   hiraku hw                           CPU, memória, discos, temperaturas, GPU, bateria, rede
                                       e os processos que mais gastam (com alertas)
   hiraku hw kill <pid>                encerra um processo seu
+  hiraku devices                      telas, energia, áudio, mouse de jogo e RGB
+  hiraku display <tela> <LxA@Hz> [--rotate normal|left|right|inverted] [--scale S] [--pos X,Y]
+  hiraku display <tela> --off         muda uma tela (pergunta se mantém; volta sozinha em 15 s)
+  hiraku power <perfil>               performance, balanced ou power-saver
+  hiraku audio output|input <nome> default|mute|unmute|<volume%>
+  hiraku rgb <#RRGGBB> [--device N]   cor fixa na iluminação (OpenRGB); rgb profile <nome>
   hiraku doctor [fix <id>]            problemas comuns (disco, atalhos quebrados, serviços com
                                       falha, relógio, pacotes pela metade) e o que fazer
   hiraku clean [list]                 o que dá para limpar, com o tamanho, o risco e se volta
@@ -167,6 +173,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("desktop") => cmd_desktop(&args[1..]),
         Some("hw") | Some("hardware") => cmd_hw(&args[1..]),
         Some("doctor") | Some("diagnostico") => cmd_doctor(&args[1..]),
+        Some("devices") | Some("dispositivos") => cmd_devices(),
+        Some("display") | Some("tela") => cmd_display(&args[1..]),
+        Some("power") | Some("energia") => cmd_power(&args[1..]),
+        Some("audio") => cmd_audio(&args[1..]),
+        Some("rgb") => cmd_rgb(&args[1..]),
         Some("clean") | Some("limpar") => cmd_clean(&args[1..]),
         Some("bigfiles") => cmd_bigfiles(&args[1..]),
         Some("startup") | Some("inicializacao") => cmd_startup(&args[1..]),
@@ -1624,6 +1635,255 @@ fn cmd_apps(args: &[String]) -> Result<(), String> {
         }
         Some(other) => Err(format!("hiraku apps {other}: use list, search, install, remove, update, pin, unpin, info ou flatpak")),
     }
+}
+
+fn cmd_devices() -> Result<(), String> {
+    let services = hiraku_tui::services::Services::open(None)?;
+    let d = services.displays();
+    println!(
+        "Telas ({}{})",
+        if d.backend.is_empty() {
+            "só leitura"
+        } else {
+            &d.backend
+        },
+        if d.can_change { "" } else { ", só leitura" }
+    );
+    for x in &d.displays {
+        let state = if x.enabled {
+            format!(
+                "{}x{} a {:.0} Hz{}{}",
+                x.width,
+                x.height,
+                x.refresh,
+                if x.rotation != "normal" {
+                    format!(", {}", x.rotation)
+                } else {
+                    String::new()
+                },
+                x.scale.map(|s| format!(", escala {s}")).unwrap_or_default()
+            )
+        } else {
+            "desligada".into()
+        };
+        println!(
+            "  {:<12} {state}{}",
+            x.name,
+            if x.primary { " (principal)" } else { "" }
+        );
+        let modes: Vec<String> = x
+            .modes
+            .iter()
+            .take(6)
+            .map(|m| {
+                format!(
+                    "{}x{}{}",
+                    m.width,
+                    m.height,
+                    if m.rates.len() > 1 {
+                        format!(
+                            " ({})",
+                            m.rates
+                                .iter()
+                                .map(|r| format!("{r:.0}"))
+                                .collect::<Vec<_>>()
+                                .join("/")
+                        )
+                    } else {
+                        String::new()
+                    }
+                )
+            })
+            .collect();
+        if !modes.is_empty() {
+            println!("  {:<12} modos: {}", "", modes.join(", "));
+        }
+    }
+    if let Some(n) = &d.note {
+        println!("  {n}");
+    }
+    match services.power_profiles() {
+        Some(p) => println!(
+            "\nEnergia: {} (perfis: {}){}",
+            p.current.unwrap_or_default(),
+            p.profiles.join(", "),
+            p.degraded
+                .map(|d| format!(" — limitado: {d}"))
+                .unwrap_or_default()
+        ),
+        None => println!("\nEnergia: sem o power-profiles-daemon"),
+    }
+    let a = services.audio();
+    println!("\nÁudio");
+    for (t, list) in [("saída", &a.outputs), ("entrada", &a.inputs)] {
+        for x in list {
+            println!(
+                "  {} {:<8} {:<34} {:>3}%{}  {}",
+                if x.default { "●" } else { " " },
+                t,
+                x.description,
+                x.volume,
+                if x.mute { " mudo" } else { "" },
+                x.name
+            );
+        }
+    }
+    if let Some(n) = &a.note {
+        println!("  {n}");
+    }
+    match services.mice() {
+        Some(m) if !m.is_empty() => {
+            println!("\nMouse");
+            for x in m {
+                println!(
+                    "  {:<22} {} DPI  ({})",
+                    x.name,
+                    x.dpi.map(|d| d.to_string()).unwrap_or("?".into()),
+                    x.id
+                );
+            }
+        }
+        _ => {}
+    }
+    let r = services.rgb();
+    if r.installed {
+        println!("\nRGB");
+        for x in &r.devices {
+            println!(
+                "  {:>2}. {:<32} {}  modo: {}",
+                x.id,
+                x.name,
+                x.kind,
+                x.mode.clone().unwrap_or_default()
+            );
+        }
+    }
+    if let Some(n) = &r.note {
+        println!("\nRGB: {n}");
+    }
+    Ok(())
+}
+
+fn cmd_display(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    let out = args.first().ok_or(
+        "uso: hiraku display <tela> <LxA@Hz> [--rotate r] [--scale s] [--pos X,Y] | --off",
+    )?;
+    let d = services.displays();
+    let cur = d
+        .displays
+        .iter()
+        .find(|x| &x.name == out)
+        .ok_or_else(|| format!("{out} não está conectada (veja hiraku devices)"))?;
+    let flag = |f: &str| {
+        args.iter()
+            .position(|a| a == f)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
+    let spec = if args.iter().any(|a| a == "--off") {
+        "off".to_string()
+    } else {
+        let mode = args
+            .get(1)
+            .filter(|m| !m.starts_with("--"))
+            .cloned()
+            .unwrap_or_else(|| format!("{}x{}@{:.2}", cur.width, cur.height, cur.refresh));
+        let mode = if mode.contains('@') {
+            mode
+        } else {
+            format!("{mode}@{:.2}", cur.refresh)
+        };
+        let rot = flag("--rotate").unwrap_or_else(|| cur.rotation.clone());
+        let pos = flag("--pos").unwrap_or_else(|| format!("{},{}", cur.x, cur.y));
+        let scale = flag("--scale")
+            .or_else(|| cur.scale.map(|s| s.to_string()))
+            .unwrap_or_default();
+        format!("{mode}|{rot}|{pos}|{scale}|on")
+    };
+    let before = services.display_apply(out, &spec)?;
+    println!("Mudou. Manter assim? [s/N] (volta sozinha em 15 s)");
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut l = String::new();
+        let _ = std::io::stdin().read_line(&mut l);
+        let _ = tx.send(l);
+    });
+    let keep = rx
+        .recv_timeout(std::time::Duration::from_secs(15))
+        .is_ok_and(|l| matches!(l.trim().to_lowercase().as_str(), "s" | "sim" | "y"));
+    if keep {
+        services.display_confirm(out, &before, &spec)?;
+        println!("Mantido. Mudou de ideia? hiraku undo");
+    } else {
+        services.display_revert(out, &before)?;
+        println!("Voltei como estava.");
+    }
+    Ok(())
+}
+
+fn cmd_power(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    let p = args
+        .first()
+        .ok_or("uso: hiraku power performance|balanced|power-saver")?;
+    println!("{}\nMudou de ideia? hiraku undo", services.power_set(p)?);
+    Ok(())
+}
+
+fn cmd_audio(args: &[String]) -> Result<(), String> {
+    let services = hiraku_tui::services::Services::open(None)?;
+    let (what, name, act) = match args {
+        [w, n, a, ..] => (w.as_str(), n.as_str(), a.as_str()),
+        _ => {
+            return Err(
+                "uso: hiraku audio output|input <nome> default|mute|unmute|<volume%>".into(),
+            )
+        }
+    };
+    let what = match what {
+        "saida" | "saída" => "output",
+        "entrada" => "input",
+        o => o,
+    };
+    match act {
+        "default" | "padrao" => services.audio_set(what, name, "default", 0)?,
+        "mute" | "mudo" => services.audio_set(what, name, "mute", 1)?,
+        "unmute" => services.audio_set(what, name, "mute", 0)?,
+        v => services.audio_set(
+            what,
+            name,
+            "volume",
+            v.trim_end_matches('%')
+                .parse()
+                .map_err(|_| "volume em %, ex.: 60")?,
+        )?,
+    }
+    println!("Pronto.");
+    Ok(())
+}
+
+fn cmd_rgb(args: &[String]) -> Result<(), String> {
+    let services = hiraku_tui::services::Services::open(None)?;
+    if args.first().map(String::as_str) == Some("profile") {
+        println!(
+            "{}",
+            services.rgb_profile(args.get(1).ok_or("uso: hiraku rgb profile <nome>")?)?
+        );
+        return Ok(());
+    }
+    let color = args
+        .first()
+        .ok_or("uso: hiraku rgb <#RRGGBB> [--device N]")?;
+    let dev = args
+        .iter()
+        .position(|a| a == "--device")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|d| d.parse().ok());
+    println!("{}", services.rgb_color(dev, color)?);
+    Ok(())
 }
 
 fn cmd_doctor(args: &[String]) -> Result<(), String> {

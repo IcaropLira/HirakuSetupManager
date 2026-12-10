@@ -103,3 +103,54 @@
 @media (max-width:720px){.mt-chk{grid-template-columns:auto 1fr}.mt-act{grid-column:2}}
 .mt-bighead label{display:inline-flex;align-items:center;gap:6px}
 .mt-bighead select.field{width:auto;min-width:0;padding-right:28px}
+
+/* Sistema › Dispositivos */
+#dv-body section+section{margin-top:22px}
+.dv-disps{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.dv-disp{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;background:var(--pn)}
+.dv-dh{display:flex;align-items:center;gap:12px}
+.dv-dh small{display:block;margin-top:2px}
+.dv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.dv-grid label,.dv-rgb label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.dv-grid .field,.dv-rgb .field{width:100%}
+.dv-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dv-foot>span{display:flex;gap:8px}
+.dv-foot small{display:flex;align-items:center;gap:6px}
+.dv-foot small svg.i{width:14px;height:14px}
+.dv-prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px}
+.dv-pf{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:var(--fg);cursor:pointer;font:inherit}
+.dv-pf small{color:var(--mut);font-size:12px;line-height:1.35}
+.dv-pf:hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 45%,var(--ln))}
+.dv-pf.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--pn));cursor:default}
+.dv-pf.on b::after{content:" · em uso";font-weight:400;color:var(--acc);font-size:12px}
+.dv-pf:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dv-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.dv-cols h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+.dv-cols h4 svg.i{width:15px;height:15px}
+.dv-au{display:grid;grid-template-columns:1fr auto minmax(90px,140px) 48px;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:12px;margin-bottom:8px;background:var(--pn)}
+.dv-au.on{border-color:color-mix(in srgb,var(--acc) 50%,var(--ln))}
+.dv-def{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer}
+.dv-def span{min-width:0}
+.dv-def b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-def input{accent-color:var(--acc)}
+.dv-au input[type=range]{width:100%;accent-color:var(--acc)}
+.dv-vol{font-variant-numeric:tabular-nums;font-size:12px;text-align:right}
+.ic-btn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:var(--fg);cursor:pointer}
+.ic-btn:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--ln))}
+.ic-btn svg.i{width:16px;height:16px}
+.dv-ext{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px dashed var(--ln);border-radius:12px}
+.dv-ext>div{flex:1;min-width:0}
+.dv-ext small{display:block;margin-top:2px}
+.dv-rgb{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.dv-rgb label:first-child{flex:1;min-width:200px}
+.dv-rgb input[type=color]{width:56px;height:34px;padding:2px;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}
+.dv-rgbb{display:flex;flex-wrap:wrap;gap:8px}
+.dv-sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--ln)}
+.dv-rgbp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.dk-lay{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
+.dk-lay .tag{display:inline-flex;align-items:center;gap:4px}
+.dk-lx{display:inline-grid;place-items:center;border:0;background:none;color:var(--mut);cursor:pointer;padding:0 2px}
+.dk-lx:hover{color:var(--fg)}
+.dk-lx svg.i{width:12px;height:12px}
+.dk-ladd{width:auto;min-width:140px}
+@media (max-width:560px){.dv-au{grid-template-columns:1fr auto;}.dv-au input[type=range]{grid-column:1/2}}
