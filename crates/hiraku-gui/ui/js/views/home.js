@@ -4,6 +4,7 @@ import { applogo, STATUS } from "../core/consts.js";
 import { esc } from "../core/dom.js";
 import { PREV, S } from "../core/state.js";
 import { ago, enabled, hasFailures, modInfo, optValue, row } from "../core/util.js";
+import { recentHTML } from "./history.js";
 
 export function viewHome() {
   const s = S.SNAP.settings, en = s.modules.length;
@@ -39,7 +40,7 @@ export function viewHome() {
     const [ic, cls, txt] = STATUS[m.status] || ["•", "", m.status];
     return `<div class="hx-li click" data-v="updates"><span class="hx-dot ${cls}">${ic}</span><div><b>${esc(m.id)}</b><small>${esc(m.error || m.detail || txt)}</small></div></div>`;
   }).join("") : `<small class="mut">Nenhum sync ainda.</small>`;
-  const rail = `<aside class="hx-rail">
+  const rail = `<aside class="hx-rail">${recentHTML()}
     <div class="hx-panel"><h6>Último sync <span class="n">${rep ? ago(rep.finished_at) : ""}</span></h6>${repList}</div>
     <div class="hx-panel"><h6>Este computador</h6><dl class="kv"><dt>sistema</dt><dd>${esc(S.INFO.env_label)}</dd><dt>modo</dt><dd>${modeTxt}</dd><dt>configs</dt><dd title="${esc(S.INFO.settings_file)}">${esc(S.INFO.settings_file)}</dd></dl>
     <div class="hx-cta" style="margin-top:10px"><button class="hx-btn ghost sm" data-act="opendir">Abrir pasta</button></div></div></aside>`;

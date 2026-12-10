@@ -16,6 +16,7 @@ use hiraku_core::regsource::{self, Source, UpdateOutcome, UreqFetcher};
 use hiraku_core::schedule::{self, ProcessRunner, ScheduleDirs};
 use hiraku_core::settings::{settings_path, Mode, Settings};
 use hiraku_core::sync::{self, SyncContext, SyncLock, SyncReport};
+use hiraku_core::history::{self, History, Restore};
 use hiraku_core::verify::MinisignVerifier;
 use hiraku_core::{Elevator, NonInteractiveSudo};
 use hiraku_core::{
@@ -55,6 +56,12 @@ USO:
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
+  hiraku history [--all]              linha do tempo: o que mudou (preferências e arquivos), mais nova
+                                      primeiro; `hiraku history <n>` mostra a entrada n inteira
+                                      (com o diff de cada arquivo)
+  hiraku undo [<n>]                   desfaz só a mudança n (sem n: a última de preferências)
+  hiraku restore <n>                  volta as preferências para como estavam logo depois de n
+                                      (depois: hiraku sync)
   hiraku sudo status|remember|forget|log
                                       lembrar o sudo: status mostra a regra e os pacotes que
                                       ela libera; remember mostra a regra e pede confirmação
@@ -110,6 +117,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("schedule") => cmd_schedule(&args[1..]),
         Some("tui") => cmd_tui(&args[1..]),
         Some("sudo") => cmd_sudo(&args[1..]),
+        Some("history") => cmd_history(&args[1..]),
+        Some("undo") => cmd_undo(&args[1..], true),
+        Some("restore") => cmd_undo(&args[1..], false),
         // Sem argumentos num terminal interativo abre a TUI; em script, mostra a ajuda.
         None if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() => cmd_tui(&[]),
         _ => {
@@ -596,8 +606,17 @@ fn load_settings() -> Result<(Environment, std::path::PathBuf, Settings), String
     Ok((env, file, settings))
 }
 
+/// Grava o settings e registra a mudança na linha do tempo (`hiraku history`).
 fn save_settings(file: &std::path::Path, settings: &Settings) -> Result<(), String> {
-    settings.save(file).map_err(|e| e.to_string())
+    save_settings_titled(file, settings, None)
+}
+
+fn save_settings_titled(file: &std::path::Path, settings: &Settings, title: Option<&str>) -> Result<(), String> {
+    let env = Environment::detect().map_err(|e| e.to_string())?;
+    let state_dir = paths::state_dir(&env).ok_or("não foi possível determinar o diretório de estado")?;
+    let known = registry_dir(&Flags::default()).and_then(|d| registry::load_dir(&d).map_err(|e| e.to_string())).unwrap_or_default();
+    let refs: Vec<&Manifest> = known.iter().collect();
+    history::save_settings(file, &state_dir, settings, &refs, title, "terminal").map(|_| ()).map_err(|e| e.to_string())
 }
 
 fn cmd_enable(args: &[String], enable: bool) -> Result<(), String> {
@@ -666,7 +685,7 @@ fn cmd_uninstall(args: &[String]) -> Result<(), String> {
     }
     lock.save(&lock_path).map_err(|e| e.to_string())?;
     cstate.save(&cpath).map_err(|e| e.to_string())?;
-    save_settings(&file, &settings)
+    save_settings_titled(&file, &settings, Some(&format!("Desinstalado: {}", ids.join(", "))))
 }
 
 fn cmd_set(args: &[String]) -> Result<(), String> {
@@ -727,7 +746,10 @@ fn cmd_style(args: &[String]) -> Result<(), String> {
         [id, preset] => {
             let refs: Vec<_> = known.iter().collect();
             let target = settings.apply_preset(&refs, id, preset)?;
-            save_settings(&file, &settings)?;
+            let m = known.iter().find(|m| &m.id == id);
+            let name = m.and_then(|m| m.presets.iter().find(|p| &p.id == preset)).map_or(preset.as_str(), |p| p.name.as_str());
+            let title = format!("Estilo «{name}» ({})", m.map_or(id.as_str(), |m| m.name.as_str()));
+            save_settings_titled(&file, &settings, Some(&title))?;
             println!("{id}: estilo '{preset}' aplicado. Rode `hiraku sync` e reabra o editor.");
             if &target != id {
                 println!("(habilitado: {target})");
@@ -973,7 +995,8 @@ fn cmd_schedule(args: &[String]) -> Result<(), String> {
 
 fn cmd_tui(args: &[String]) -> Result<(), String> {
     let flags = parse_flags(args)?;
-    let services = hiraku_tui::services::Services::open(flags.registry.clone())?;
+    let mut services = hiraku_tui::services::Services::open(flags.registry.clone())?;
+    services.origin = "tui".to_string();
     hiraku_tui::run(services)
 }
 
@@ -1046,4 +1069,90 @@ fn cmd_sudo(args: &[String]) -> Result<(), String> {
         }
         Some(other) => Err(format!("hiraku sudo {other}? use status, remember, forget ou log")),
     }
+}
+
+fn when(secs: u64) -> String {
+    hiraku_core::elevate::utc_iso(secs).replace('Z', " UTC")
+}
+
+fn cmd_history(args: &[String]) -> Result<(), String> {
+    let all = args.iter().any(|a| a == "--all");
+    let rest: Vec<String> = args.iter().filter(|a| *a != "--all").cloned().collect();
+    let flags = parse_flags(&rest)?;
+    let env = Environment::detect().map_err(|e| e.to_string())?;
+    let state_dir = paths::state_dir(&env).ok_or("não foi possível determinar o diretório de estado")?;
+    let h = History::new(&state_dir);
+    if let Some(n) = flags.positional.first() {
+        let id: u64 = n.parse().map_err(|_| format!("'{n}' não é o número de uma entrada"))?;
+        let e = h.get(id).ok_or_else(|| format!("a entrada {id} não existe"))?;
+        println!("#{} · {} · {} ({})", e.id, when(e.at), e.title, e.source);
+        for c in &e.changes {
+            println!("  {c}");
+        }
+        for f in &e.files {
+            println!("\n--- {}", f.path);
+            print!("{}", history::file_diff(&state_dir, id, &f.path).map_err(|e| e.to_string())?);
+        }
+        if e.undoable() {
+            println!("\nDesfazer: hiraku undo {id}    Voltar a este ponto: hiraku restore {id}");
+        }
+        return Ok(());
+    }
+    let mut entries = h.entries();
+    entries.reverse();
+    if entries.is_empty() {
+        println!("Nada no histórico ainda.");
+    }
+    let limit = if all { usize::MAX } else { 20 };
+    for e in entries.iter().take(limit) {
+        let undo = if e.undoable() { "  [undo]" } else { "" };
+        println!("#{:<4} {}  {}{undo}", e.id, when(e.at), e.title);
+        for c in e.changes.iter().take(3) {
+            println!("        {c}");
+        }
+        if e.changes.len() > 3 {
+            println!("        … e mais {} (hiraku history {})", e.changes.len() - 3, e.id);
+        }
+    }
+    if entries.len() > limit {
+        println!("({} entradas mais antigas: hiraku history --all)", entries.len() - limit);
+    }
+    Ok(())
+}
+
+fn cmd_undo(args: &[String], undo: bool) -> Result<(), String> {
+    let flags = parse_flags(args)?;
+    let env = Environment::detect().map_err(|e| e.to_string())?;
+    let state_dir = paths::state_dir(&env).ok_or("não foi possível determinar o diretório de estado")?;
+    let h = History::new(&state_dir);
+    let id = match flags.positional.first() {
+        Some(n) => n.parse::<u64>().map_err(|_| format!("'{n}' não é o número de uma entrada"))?,
+        None if undo => h
+            .entries()
+            .iter()
+            .rev()
+            .find(|e| e.undoable())
+            .map(|e| e.id)
+            .ok_or("nenhuma mudança de preferências para desfazer")?,
+        None => return Err("uso: hiraku restore <n> (veja os números em hiraku history)".to_string()),
+    };
+    let known = registry::load_dir(&registry_dir(&flags)?).map_err(|e| e.to_string())?;
+    let refs: Vec<&Manifest> = known.iter().collect();
+    let file = settings_path(&paths::config_dir(&env).ok_or("não foi possível determinar o diretório de configuração")?);
+    let how = if undo { Restore::Undo } else { Restore::Point };
+    let (entry, modules) =
+        history::restore_settings(&file, &state_dir, id, how, &refs, "terminal").map_err(|e| e.to_string())?;
+    match entry {
+        Some(e) => {
+            println!("{}", e.title);
+            for c in &e.changes {
+                println!("  {c}");
+            }
+            println!("\nPara os arquivos acompanharem: hiraku sync   (módulos: {})", modules.join(", "));
+            println!("Mudou de ideia? hiraku undo {}", e.id);
+        }
+        None if undo => println!("Nada a desfazer: o que essa mudança fez já foi mudado de novo depois."),
+        None => println!("Nada a fazer: as preferências já estão assim."),
+    }
+    Ok(())
 }

@@ -13,16 +13,18 @@ import { healthOpen } from "../dialogs/health.js";
 import { pinDialog } from "../dialogs/pin.js";
 import { uninstallDialog } from "../dialogs/uninstall.js";
 import { catOf } from "../views/custom.js";
+import { historyClick } from "../views/history.js";
 import { settingsOpen } from "../views/settings.js";
 import { wzOpen } from "../views/wizard.js";
 
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
+    if (d.hfilter || d.hopen || d.hdiff || d.hundo || d.hpoint || d.hfile) return historyClick(t);
     if (d.goto) { S.CZ_MOD = d.goto; S.CZ_Q = ""; return go("custom"); }
     if (d.czmod) { S.CZ_MOD = d.czmod; S.CZ_Q = ""; render(); $("#view").scrollTop = 0; return; }
     if (d.czsec !== undefined) { S.CZ_SEC[S.CZ_MOD] = d.czsec; render(); return; }

@@ -8,6 +8,7 @@ import { PREV, S, UI } from "./state.js";
 import { fail } from "./util.js";
 import { loadDiff, viewConflicts } from "../views/conflicts.js";
 import { viewCustom } from "../views/custom.js";
+import { viewHistory } from "../views/history.js";
 import { viewHome } from "../views/home.js";
 import { viewModules } from "../views/modules.js";
 import { viewUpdates } from "../views/updates.js";
@@ -23,7 +24,7 @@ export function applyUI() {
 // ------------------------------------------------------------------ carga
 export async function reload() {
   try {
-    [S.INFO, S.SNAP] = await Promise.all([call("info"), call("snapshot")]);
+    [S.INFO, S.SNAP, S.HIST] = await Promise.all([call("info"), call("snapshot"), call("history", { limit: 300 }).catch(() => [])]);
   } catch (e) { fail(e); return; }
   $("#envbadge").textContent = `${S.INFO.env_label}`;
   $("#appver").textContent = "v" + S.INFO.version;
@@ -45,7 +46,7 @@ export function go(v) { S.VIEW = v; render(); $("#view").scrollTop = 0; }
 export function render() {
   if (!S.SNAP) return;
   $$("nav button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === S.VIEW));
-  const fn = { home: viewHome, modules: viewModules, custom: viewCustom, conflicts: viewConflicts, updates: viewUpdates }[S.VIEW];
+  const fn = { home: viewHome, modules: viewModules, custom: viewCustom, conflicts: viewConflicts, updates: viewUpdates, history: viewHistory }[S.VIEW];
   $("#view").innerHTML = fn();
   bindView();
   if (S.VIEW === "custom") hydrateCustom($("#view"), S.SNAP.settings, liveChange);

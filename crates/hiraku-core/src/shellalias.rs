@@ -219,6 +219,7 @@ pub fn disable(home: &Path) -> Vec<String> {
                 out.push_str(line);
             }
         }
+        crate::history::observe_write(file);
         if let Err(e) = fs::write(file, out) {
             done.push(format!("não consegui gravar {}: {e}", file.display()));
         }
@@ -231,6 +232,7 @@ pub fn disable(home: &Path) -> Vec<String> {
         let text = fs::read_to_string(&rc).unwrap_or_default();
         if !text.contains(GUARD) {
             let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
+            crate::history::observe_write(&rc);
             match fs::write(&rc, format!("{text}{sep}{GUARD}\n")) {
                 Ok(()) => done.push(format!("{}: o apelido vem de um arquivo do sistema; adicionei no fim `unalias vim nvim`", rc.display())),
                 Err(e) => done.push(format!("não consegui gravar {}: {e}", rc.display())),

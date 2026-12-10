@@ -319,6 +319,8 @@ pub(crate) fn prepare_dir(dir: &Path) -> Result<()> {
 /// destino existente ou, se for novo, copia as da origem.
 fn write_atomic(dest: &Path, bytes: &[u8], perms_from: &Path) -> Result<()> {
     let real = fs::canonicalize(dest).unwrap_or_else(|_| dest.to_path_buf());
+    // Durante um sync, guarda o conteúdo de antes na linha do tempo.
+    crate::history::observe_write(&real);
     if let Some(parent) = real.parent() {
         prepare_dir(parent)?;
     }

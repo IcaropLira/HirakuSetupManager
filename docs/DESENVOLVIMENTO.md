@@ -335,6 +335,33 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Histórico (linha do tempo) e desfazer
+
+Toda mudança vira uma entrada em `<estado>/history/timeline.jsonl` (`crates/hiraku-core/src/history.rs`),
+com os conteúdos em `history/blobs/<sha256>` (sem repetição; ficam as 300 entradas mais novas e
+os blobs que elas usam):
+
+- **Preferências**: o app, a TUI e o CLI gravam o `settings.toml` por `history::save_settings`,
+  que guarda o antes e o depois e descreve a mudança em português ("Neovim · Tema: Nord →
+  Kanagawa", "Estilo «Competição» (Neovim)", "Habilitados: Neovim, tmux").
+- **Sync**: enquanto o sync roda, toda gravação de config (`configs::write_atomic`, e o
+  `alias vim=nvim` comentado) guarda o conteúdo de antes do arquivo; no fim vira uma entrada
+  com o antes e o depois de cada arquivo que mudou e os programas instalados/atualizados.
+  Sync que não muda nada não aparece. Arquivo acima de 1 MiB aparece sem o conteúdo.
+
+**Desfazer** volta só as chaves daquela mudança que ainda estão como ela deixou (o que foi
+mudado de novo depois fica). **Voltar a este ponto** deixa o `settings.toml` inteiro como
+ficou depois da entrada. Os dois viram entradas novas (dá para desfazer o desfazer) e dizem
+quais módulos precisam de sync; o app roda esse sync sozinho com "Aplicar ao vivo". Nas
+entradas de sync dá para ver o diff de cada arquivo e restaurar o conteúdo de antes.
+
+```sh
+hiraku history            # as 20 mais novas (--all: todas)
+hiraku history 12         # a entrada 12 inteira, com o diff de cada arquivo
+hiraku undo               # desfaz a última mudança de preferências (ou: hiraku undo 12)
+hiraku restore 12         # volta as preferências para logo depois da 12
+```
+
 ## Lembrar o sudo (regra do sudoers)
 
 Em Configurações → Sistema (ou `hiraku sudo remember`) o usuário pode deixar o hiraku instalar

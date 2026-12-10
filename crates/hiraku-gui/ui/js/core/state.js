@@ -17,6 +17,7 @@ export const S = {
   ST_TAB: "look",
   APP_UPDATE: null,  // {update, version, ready} ou {manual: release do GitHub, version}
   WZ: null,
+  HIST: [],  // linha do tempo (mais nova primeiro)
 };
 
 export const PREV = {};          // "kitty.palette" -> {valor: {background: "#..", ...}}

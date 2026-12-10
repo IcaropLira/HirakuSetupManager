@@ -24,11 +24,78 @@ export const MOCK = {
     return list;
   },
   report: null,
+  // ---- linha do tempo simulada (o backend de verdade é crates/hiraku-core/src/history.rs)
+  hist: [],
+  clone: x => JSON.parse(JSON.stringify(x)),
+  describe(b, a) {
+    const lines = [], mods = new Set(), cat = this.cat(), name = id => (cat.find(m => m.id === id) || { name: id }).name;
+    a.modules.filter(m => !b.modules.includes(m)).forEach(m => { lines.push(`${name(m)} habilitado`); mods.add(m); });
+    b.modules.filter(m => !a.modules.includes(m)).forEach(m => { lines.push(`${name(m)} desabilitado`); mods.add(m); });
+    for (const id of new Set([...Object.keys(b.options), ...Object.keys(a.options)])) {
+      const bo = b.options[id] || {}, ao = a.options[id] || {}, specs = (cat.find(m => m.id === id) || { options: [] }).options;
+      for (const k of new Set([...Object.keys(bo), ...Object.keys(ao)])) {
+        const sp = specs.find(o => o.key === k) || { default: "" }, eff = v => v ?? sp.default;
+        if (eff(bo[k]) === eff(ao[k])) { if (bo[k] !== ao[k]) mods.add(id); continue; }
+        const txt = v => { const r = eff(v), l = (sp.labels || {})[r] || (r === "true" ? "ligado" : r === "false" ? "desligado" : r); return v === undefined ? `${l} (padrão)` : l; };
+        lines.push(`${name(id)} · ${sp.label || k}: ${txt(bo[k])} → ${txt(ao[k])}`); mods.add(id);
+      }
+    }
+    if (b.mode !== a.mode) lines.push(`Modo de instalação: ${b.mode || "automático"} → ${a.mode || "automático"}`);
+    return [lines, [...mods]];
+  },
+  rec(kind, before, after, title, extra = {}) {
+    const [changes, modules] = this.describe(before, after);
+    const auto = changes.length === 1 ? changes[0] : modules.length === 1 ? `${modules[0]}: ${changes.length} mudanças` : `${changes.length} mudanças`;
+    const id = (this.hist[0]?.id || 0) + 1;
+    this.hist.unshift({ id, at: Math.floor(Date.now() / 1000), kind, title: title || auto, source: "app", changes, modules, before: this.clone(before), after: this.clone(after), files: [], ...extra });
+    return this.hist[0];
+  },
+  revert(cur, b, a) {
+    const out = this.clone(cur);
+    a.modules.filter(m => !b.modules.includes(m)).forEach(m => { out.modules = out.modules.filter(x => x !== m); });
+    b.modules.filter(m => !a.modules.includes(m)).forEach(m => { if (!out.modules.includes(m)) out.modules.push(m); });
+    for (const id of new Set([...Object.keys(b.options), ...Object.keys(a.options)])) {
+      const bo = b.options[id] || {}, ao = a.options[id] || {}, now = cur.options[id] || {};
+      for (const k of new Set([...Object.keys(bo), ...Object.keys(ao)])) {
+        if (bo[k] === ao[k] || now[k] !== ao[k]) continue; // mudado de novo depois: fica
+        out.options[id] = out.options[id] || {};
+        if (bo[k] === undefined) delete out.options[id][k]; else out.options[id][k] = bo[k];
+      }
+    }
+    if (b.mode !== a.mode) out.mode = b.mode;
+    return out;
+  },
   async call(cmd, a) {
     await new Promise(r => setTimeout(r, 30));
     if (!this.settings) this.settings = { schema: 1, modules: [], pins: {}, options: {} };
+    const before = this.clone(this.settings);
+    const r = await this.call_(cmd, a);
+    const TITLE = { apply_preset: () => { const m = this.cat().find(x => x.id === a.module), p = m && (m.presets || []).find(x => x.id === a.preset); return `Estilo «${p ? p.name : a.preset}» (${m ? m.name : a.module})`; }, uninstall: () => `Desinstalado: ${(a.ids.length ? a.ids : before.modules).join(", ")}` };
+    if (["set_option", "toggle_module", "apply_preset", "save_settings", "set_mode", "set_pin", "uninstall"].includes(cmd) && JSON.stringify(before) !== JSON.stringify(this.settings))
+      this.rec("settings", before, this.settings, TITLE[cmd]?.());
+    return r;
+  },
+  async call_(cmd, a) {
     const s = this.settings;
     switch (cmd) {
+      case "history": return this.hist.slice(0, a.limit || 300).map(e => ({ ...e, before: e.before ? "b" : null, after: e.after ? "a" : null }));
+      case "history_restore": {
+        const e = this.hist.find(x => x.id === a.id);
+        if (!e || !e.before) throw "esta entrada não mudou preferências";
+        const cur = this.clone(this.settings), target = a.undo ? this.revert(cur, e.before, e.after) : this.clone(e.after);
+        this.settings = target;
+        const [, modules] = this.describe(cur, target);
+        if (JSON.stringify(cur) === JSON.stringify(target)) return { message: a.undo ? "Nada a desfazer: o que essa mudança fez já foi mudado de novo depois." : "Nada a fazer: as preferências já estão assim.", modules: [] };
+        const r = this.rec("restore", cur, target, `${a.undo ? "Desfeito" : "Voltou para"}: ${e.title}`, { restores: e.id });
+        const verb = a.undo ? "Desfeito" : "Preferências restauradas";
+        return { message: r.changes.length === 1 ? `${verb}: ${r.changes[0]}` : `${verb} (${r.changes.length} mudanças)`, modules };
+      }
+      case "history_file_diff": return "--- antes\n+++ depois\n@@ -1,3 +1,3 @@\n # gerado pelo hiraku\n-background_opacity 1.0\n+background_opacity 0.85\n include palettes/nord.conf";
+      case "history_restore_file": {
+        const id = (this.hist[0]?.id || 0) + 1;
+        this.hist.unshift({ id, at: Math.floor(Date.now() / 1000), kind: "file", title: "Arquivo restaurado: " + a.path.split("/").pop(), source: "app", changes: [`${a.path} voltou ao conteúdo de antes da entrada ${a.id}`], modules: [], files: [{ path: a.path, before: "x", after: "y" }], restores: a.id });
+        return this.hist[0].title;
+      }
       case "info": return { version: "0.1.0", env_label: "linux · fedora · x86_64 · sudo disponível", os: "linux", can_root: true, is_root: false, sudo_saved: !!this.sudoSaved, pkg_needs_root: true, first_run: this.first && !new URLSearchParams(location.search).has("hub"), registry_version: 1, registry_source: "embedded", settings_file: "/home/icaro/.config/hiraku/settings.toml", state_dir: "/home/icaro/.local/state/hiraku", running: false };
       case "snapshot": {
         if (new URLSearchParams(location.search).has("hub") && !s.modules.length) { s.modules = ["kitty", "font-jetbrains-mono", "shell", "nvim", "tmux"]; s.options = { kitty: { palette: "nord" } }; this.first = false; this.report = this.fakeReport(); }
@@ -95,7 +162,15 @@ export const MOCK = {
         let i = 0;
         const tick = () => {
           if (i < mods.length) { this.listeners["sync://line"]?.({ line: `${mods[i]}: aplicando configs`, module: mods[i], kind: "log" }); i++; setTimeout(tick, 250); }
-          else { this.report = this.fakeReport(mods); this.listeners["sync://done"]?.({ report: this.report, notes: [], only: a.only }); }
+          else {
+            this.report = this.fakeReport(mods);
+            const files = mods.filter(m => ["kitty", "tmux", "nvim", "vim", "shell"].includes(m)).map(m => ({ path: { kitty: "/home/icaro/.config/kitty/kitty.conf", tmux: "/home/icaro/.tmux.conf", nvim: "/home/icaro/.config/nvim/hiraku.json", vim: "/home/icaro/.vim/hiraku.json", shell: "/home/icaro/.bashrc" }[m], module: m, before: "b", after: "a" }));
+            if (files.length) {
+              const id = (this.hist[0]?.id || 0) + 1;
+              this.hist.unshift({ id, at: Math.floor(Date.now() / 1000), kind: "sync", title: `Sync: ${files.length} ${files.length === 1 ? "arquivo de config" : "arquivos de config"}`, source: "sync", changes: files.map(f => `${f.path} atualizado`), modules: files.map(f => f.module), files });
+            }
+            this.listeners["sync://done"]?.({ report: this.report, notes: [], only: a.only });
+          }
         };
         setTimeout(tick, 200);
         return null;
