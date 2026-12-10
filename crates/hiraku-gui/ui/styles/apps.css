@@ -1,0 +1,55 @@
+/* Apps: catálogo, filtros, cards, barra de selecionados e janelas. */
+.ap-status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ap-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 10px}
+.ap-q{flex:1;min-width:220px;max-width:480px}
+.ap-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.ap-cats button{padding:5px 12px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.ap-cats button:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--ln))}
+.ap-cats button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ap-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;background:var(--pn)}
+.ap-card.sel{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.ap-top{display:flex;align-items:center;gap:10px}
+.ap-chk{display:grid;place-items:center;width:22px;height:22px;flex:none;cursor:pointer}
+.ap-chk input{width:17px;height:17px;accent-color:var(--acc);cursor:pointer}
+.ap-ic{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;font:700 14px var(--sans);letter-spacing:.02em;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc)}
+.ap-card.inst .ap-ic{background:color-mix(in srgb,#5fbf8a 16%,var(--bg));color:#3f9a68}
+.ap-nm{min-width:0}.ap-nm b{font-size:15px}
+.ap-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.ap-tags .tag{font-size:10.5px}
+.ap-card p{margin:0;font-size:13px;line-height:1.45}
+.ap-src{display:flex;flex-wrap:wrap;gap:0;align-self:flex-start;border:1px solid var(--ln);border-radius:9px;overflow:hidden}
+.ap-src button{padding:3px 10px;border:0;border-right:1px solid var(--ln);background:var(--bg);color:var(--mut);font:inherit;font-size:12px;cursor:pointer}
+.ap-src button:last-child{border-right:0}
+.ap-src button.on{background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc);font-weight:600}
+.ap-from{font-size:12px}
+.ap-inst{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mut)}
+.ap-inst b{color:#d9a441;font-weight:600}
+.ap-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto}
+.ap-more{margin-left:auto;background:none;border:0;padding:2px 0;font:inherit;font-size:12.5px;color:var(--mut);cursor:pointer}
+.ap-more:hover{color:var(--acc)}
+.ap-empty{padding:26px;border-radius:14px;text-align:center}.ap-empty p{margin:6px 0 12px}
+.ap-flh{margin:16px 0 4px}
+.ap-bar{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--ln));border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+.ap-bar>span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* janelas: altura pelo conteúdo */
+.st-panel.ap-dlg{width:min(720px,94vw);height:auto;max-height:88vh}
+.st-panel.ap-dlg .st-pad{overflow:auto}
+/* andamento */
+.ap-run{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.ap-run li{display:grid;grid-template-columns:20px auto 1fr;align-items:baseline;gap:4px 8px;font-size:13.5px}
+.ap-run li small{justify-self:start}
+.ap-run .ap-msg{grid-column:2/-1;font-size:12px;overflow-wrap:anywhere}
+.ap-run .ap-st{font-style:normal;text-align:center;color:var(--mut)}
+.ap-run li.running .ap-st{color:var(--acc);animation:ap-pulse 1s ease-in-out infinite}
+.ap-run li.ok .ap-st{color:#5fbf8a}
+.ap-run li.error .ap-st,.ap-run li.error .ap-msg{color:#c0504d}
+@keyframes ap-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.ap-run li.running .ap-st{animation:none}}
+/* detalhes */
+.ap-det .st-sec{margin-top:14px}
+.ap-dsrc{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:6px 0}
+.ap-dsrc small{flex-basis:100%;line-height:1.4}
+.ap-drow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.ap-dacts{display:flex;gap:6px}
+.ap-perm{margin:4px 0 6px;padding-left:18px;font-size:13px;line-height:1.6;color:var(--ink)}
+@media (max-width:640px){.ap-bar{flex-wrap:wrap}.ap-bar>span{flex-basis:100%}}

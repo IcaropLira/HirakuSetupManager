@@ -55,7 +55,7 @@ fn main() {
         }
     }
 
-    let data = json!({ "catalog": catalog, "previews": previews });
+    let data = json!({ "catalog": catalog, "previews": previews, "apps": hiraku_core::apps::catalog() });
     let text = serde_json::to_string(&data).expect("json");
     match out {
         Some(path) => {

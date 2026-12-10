@@ -335,6 +335,34 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Central de apps
+
+A parte pura fica em `crates/hiraku-core/src/apps.rs`: o catálogo embutido
+(`apps-catalog.toml`), as linhas de comando de cada fonte (`Target::install/remove/update/pin`)
+e a leitura da saída de `flatpak`, `dpkg-query`, `rpm`, `pacman`, `zypper` e `brew`. Rodar fica
+em `crates/hiraku-hub/src/apps.rs` (`apps_overview`, `run_app_job`, `app_detail`...).
+
+- **Catálogo**: cada `[[app]]` tem id, nome, categoria (uma de `CATEGORIES`), descrição,
+  página oficial (https) e o nome do pacote em cada fonte: `flatpak` (id do Flathub), `apt`,
+  `dnf`, `pacman`, `zypper`, `brew`, `cask`, `winget`. Só repositórios oficiais: o VLC não tem
+  `dnf` (fica no RPM Fusion), o Firefox não tem `apt` (no Ubuntu é um atalho para o snap). Um
+  app sem fonte para o sistema some da lista. O teste `catalog_is_well_formed_and_trusted`
+  confere tudo isso e que cada categoria tenha um recomendado.
+- **Fontes**: Flathub primeiro quando há flatpak (isolado e sem senha), depois a distro. A
+  tela deixa escolher por app. Pela distro só instala o que está no catálogo (mais o próprio
+  pacote `flatpak`, para quem ainda não tem); pelo Flathub, qualquer id válido (vem da busca).
+- **Leitura**: só o que já está na máquina. As atualizações do Flatpak usam `--cached` e as da
+  distro o cache local (`apt list --upgradable`, `dnf --cacheonly`...): abrir a página não
+  baixa nada. Cada comando tem limite de tempo.
+- **Ações**: install, remove, update, pin e unpin, uma por vez. Com root (distro, ou Flatpak
+  do sistema) o app pede a senha antes (`apps_need_root` + o diálogo do sudo) e roda com
+  `sudo -n`; tudo com root vai para o registro de ações (`elevate::audit`). O andamento chega
+  em `apps://progress`. Fixar versão: `flatpak mask`, `brew pin` e `apt-mark hold`.
+- **Permissões**: `flatpak info --show-permissions` (instalado) ou
+  `flatpak remote-info --show-metadata` (antes de instalar), resumidas em frases por
+  `summarize_permissions`. Pacote da distro: avisa que roda sem sandbox.
+- **Duplicado**: o mesmo app instalado por mais de uma fonte; em Detalhes dá para remover um.
+
 ## Tudo junto: tema global, fontes e ícones
 
 `crates/hiraku-hub/src/look.rs`, no app em Personalizar › "Tudo junto".

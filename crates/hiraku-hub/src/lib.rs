@@ -8,6 +8,7 @@
 //!
 //! Quem desenha é a TUI (`hiraku-tui`) ou o app desktop (`hiraku-gui`).
 
+pub mod apps;
 pub mod catalog;
 pub mod health;
 pub mod look;

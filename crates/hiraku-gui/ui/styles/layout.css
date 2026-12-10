@@ -27,6 +27,8 @@ nav button.on{color:var(--ink);background:var(--pn);border-color:var(--ln);box-s
 nav button.nv-accent{color:var(--acc-ink);background:var(--acc);box-shadow:0 3px 10px -3px var(--acc)}
 nav button.nv-accent:hover{background:color-mix(in srgb,var(--acc) 85%,#fff);color:var(--acc-ink)}
 nav button.nv-accent.on{box-shadow:0 0 0 2px var(--pn),0 0 0 4px var(--acc)}
+/* 8 abas: mais justas em janela média, para a barra caber numa linha só */
+@media (max-width:1400px){nav button{padding:6px 9px}header.topbar{gap:12px}}
 .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;color:var(--acc-ink);background:var(--acc)}
 .tools{display:flex;gap:8px}
 .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

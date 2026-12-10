@@ -4,6 +4,7 @@
 //! Quem interage é o frontend; o core emite `Event`s e pede privilégio via `Elevator`.
 
 pub mod advice;
+pub mod apps;
 pub mod bump;
 pub mod configs;
 pub mod configstate;

@@ -1,0 +1,458 @@
+# Catálogo de aplicativos recomendados da Central de apps.
+#
+# Cada app diz de onde vem em cada sistema: flatpak (Flathub), apt/dnf/pacman/zypper
+# (repositório oficial da distro), brew/cask (Homebrew) e winget. Só fontes oficiais:
+# nada de script de terceiros. Um app sem a fonte de um sistema não aparece lá.
+# `recommended = true` marca os sugeridos de cada categoria.
+
+[[app]]
+id = "firefox"
+name = "Firefox"
+category = "Navegadores"
+description = "Navegador da Mozilla, focado em privacidade."
+homepage = "https://www.mozilla.org/firefox/"
+recommended = true
+flatpak = "org.mozilla.firefox"
+dnf = "firefox"
+pacman = "firefox"
+zypper = "MozillaFirefox"
+cask = "firefox"
+winget = "Mozilla.Firefox"
+
+[[app]]
+id = "chrome"
+name = "Google Chrome"
+category = "Navegadores"
+description = "Navegador do Google, com sincronização da conta Google."
+homepage = "https://www.google.com/chrome/"
+flatpak = "com.google.Chrome"
+cask = "google-chrome"
+winget = "Google.Chrome"
+
+[[app]]
+id = "brave"
+name = "Brave"
+category = "Navegadores"
+description = "Navegador baseado no Chromium com bloqueio de anúncios embutido."
+homepage = "https://brave.com/"
+flatpak = "com.brave.Browser"
+cask = "brave-browser"
+winget = "Brave.Brave"
+
+[[app]]
+id = "chromium"
+name = "Chromium"
+category = "Navegadores"
+description = "A base de código aberto do Chrome, sem os serviços do Google."
+homepage = "https://www.chromium.org/"
+flatpak = "org.chromium.Chromium"
+dnf = "chromium"
+pacman = "chromium"
+zypper = "chromium"
+
+[[app]]
+id = "vscode"
+name = "Visual Studio Code"
+category = "Desenvolvimento"
+description = "Editor de código da Microsoft, com extensões para tudo."
+homepage = "https://code.visualstudio.com/"
+recommended = true
+flatpak = "com.visualstudio.code"
+cask = "visual-studio-code"
+winget = "Microsoft.VisualStudioCode"
+
+[[app]]
+id = "vscodium"
+name = "VSCodium"
+category = "Desenvolvimento"
+description = "O VS Code sem a telemetria da Microsoft."
+homepage = "https://vscodium.com/"
+flatpak = "com.vscodium.codium"
+cask = "vscodium"
+winget = "VSCodium.VSCodium"
+
+[[app]]
+id = "zed"
+name = "Zed"
+category = "Desenvolvimento"
+description = "Editor de código rápido, escrito em Rust, com edição colaborativa."
+homepage = "https://zed.dev/"
+flatpak = "dev.zed.Zed"
+cask = "zed"
+
+[[app]]
+id = "postman"
+name = "Postman"
+category = "Desenvolvimento"
+description = "Testar e documentar APIs HTTP."
+homepage = "https://www.postman.com/"
+flatpak = "com.getpostman.Postman"
+cask = "postman"
+winget = "Postman.Postman"
+
+[[app]]
+id = "dbeaver"
+name = "DBeaver"
+category = "Desenvolvimento"
+description = "Cliente de banco de dados universal (PostgreSQL, MySQL, SQLite...)."
+homepage = "https://dbeaver.io/"
+flatpak = "io.dbeaver.DBeaverCommunity"
+cask = "dbeaver-community"
+winget = "dbeaver.dbeaver"
+
+[[app]]
+id = "github-desktop"
+name = "GitHub Desktop"
+category = "Desenvolvimento"
+description = "Git com interface gráfica, integrado ao GitHub."
+homepage = "https://desktop.github.com/"
+flatpak = "io.github.shiftey.Desktop"
+cask = "github"
+winget = "GitHub.GitHubDesktop"
+
+[[app]]
+id = "obsidian"
+name = "Obsidian"
+category = "Produtividade"
+description = "Notas em Markdown com links entre elas, tudo em arquivos seus."
+homepage = "https://obsidian.md/"
+recommended = true
+flatpak = "md.obsidian.Obsidian"
+cask = "obsidian"
+winget = "Obsidian.Obsidian"
+
+[[app]]
+id = "libreoffice"
+name = "LibreOffice"
+category = "Produtividade"
+description = "Suíte de escritório: textos, planilhas e apresentações."
+homepage = "https://www.libreoffice.org/"
+recommended = true
+flatpak = "org.libreoffice.LibreOffice"
+apt = "libreoffice"
+dnf = "libreoffice"
+pacman = "libreoffice-fresh"
+zypper = "libreoffice"
+cask = "libreoffice"
+winget = "TheDocumentFoundation.LibreOffice"
+
+[[app]]
+id = "thunderbird"
+name = "Thunderbird"
+category = "Produtividade"
+description = "E-mail, agenda e contatos da Mozilla."
+homepage = "https://www.thunderbird.net/"
+flatpak = "org.mozilla.Thunderbird"
+dnf = "thunderbird"
+pacman = "thunderbird"
+zypper = "MozillaThunderbird"
+cask = "thunderbird"
+winget = "Mozilla.Thunderbird"
+
+[[app]]
+id = "zotero"
+name = "Zotero"
+category = "Produtividade"
+description = "Organizar referências e citações para trabalhos acadêmicos."
+homepage = "https://www.zotero.org/"
+flatpak = "org.zotero.Zotero"
+cask = "zotero"
+winget = "Zotero.Zotero"
+
+[[app]]
+id = "joplin"
+name = "Joplin"
+category = "Produtividade"
+description = "Notas e tarefas em Markdown, com sincronização criptografada."
+homepage = "https://joplinapp.org/"
+flatpak = "net.cozic.joplin_desktop"
+cask = "joplin"
+winget = "Joplin.Joplin"
+
+[[app]]
+id = "gimp"
+name = "GIMP"
+category = "Design"
+description = "Editor de imagens (fotos, retoques, composição)."
+homepage = "https://www.gimp.org/"
+recommended = true
+flatpak = "org.gimp.GIMP"
+apt = "gimp"
+dnf = "gimp"
+pacman = "gimp"
+zypper = "gimp"
+cask = "gimp"
+winget = "GIMP.GIMP.3"
+
+[[app]]
+id = "inkscape"
+name = "Inkscape"
+category = "Design"
+description = "Desenho vetorial (SVG): logos, ilustrações, diagramas."
+homepage = "https://inkscape.org/"
+recommended = true
+flatpak = "org.inkscape.Inkscape"
+apt = "inkscape"
+dnf = "inkscape"
+pacman = "inkscape"
+zypper = "inkscape"
+cask = "inkscape"
+winget = "Inkscape.Inkscape"
+
+[[app]]
+id = "krita"
+name = "Krita"
+category = "Design"
+description = "Pintura digital e ilustração."
+homepage = "https://krita.org/"
+flatpak = "org.kde.krita"
+apt = "krita"
+dnf = "krita"
+pacman = "krita"
+zypper = "krita"
+cask = "krita"
+winget = "KDE.Krita"
+
+[[app]]
+id = "blender"
+name = "Blender"
+category = "Design"
+description = "Modelagem 3D, animação e renderização."
+homepage = "https://www.blender.org/"
+flatpak = "org.blender.Blender"
+apt = "blender"
+dnf = "blender"
+pacman = "blender"
+zypper = "blender"
+cask = "blender"
+winget = "BlenderFoundation.Blender"
+
+[[app]]
+id = "vlc"
+name = "VLC"
+category = "Multimídia"
+description = "Toca qualquer vídeo ou áudio."
+homepage = "https://www.videolan.org/vlc/"
+recommended = true
+flatpak = "org.videolan.VLC"
+apt = "vlc"
+pacman = "vlc"
+zypper = "vlc"
+cask = "vlc"
+winget = "VideoLAN.VLC"
+
+[[app]]
+id = "mpv"
+name = "mpv"
+category = "Multimídia"
+description = "Player de vídeo leve, controlado pelo teclado."
+homepage = "https://mpv.io/"
+flatpak = "io.mpv.Mpv"
+apt = "mpv"
+dnf = "mpv"
+pacman = "mpv"
+zypper = "mpv"
+brew = "mpv"
+
+[[app]]
+id = "spotify"
+name = "Spotify"
+category = "Multimídia"
+description = "Música e podcasts."
+homepage = "https://www.spotify.com/"
+flatpak = "com.spotify.Client"
+cask = "spotify"
+winget = "Spotify.Spotify"
+
+[[app]]
+id = "obs"
+name = "OBS Studio"
+category = "Multimídia"
+description = "Gravar a tela e fazer transmissões ao vivo."
+homepage = "https://obsproject.com/"
+recommended = true
+flatpak = "com.obsproject.Studio"
+apt = "obs-studio"
+dnf = "obs-studio"
+pacman = "obs-studio"
+cask = "obs"
+winget = "OBSProject.OBSStudio"
+
+[[app]]
+id = "audacity"
+name = "Audacity"
+category = "Multimídia"
+description = "Gravar e editar áudio."
+homepage = "https://www.audacityteam.org/"
+flatpak = "org.audacityteam.Audacity"
+apt = "audacity"
+dnf = "audacity"
+pacman = "audacity"
+zypper = "audacity"
+cask = "audacity"
+winget = "Audacity.Audacity"
+
+[[app]]
+id = "kdenlive"
+name = "Kdenlive"
+category = "Multimídia"
+description = "Editor de vídeo."
+homepage = "https://kdenlive.org/"
+flatpak = "org.kde.kdenlive"
+apt = "kdenlive"
+dnf = "kdenlive"
+pacman = "kdenlive"
+zypper = "kdenlive"
+cask = "kdenlive"
+winget = "KDE.Kdenlive"
+
+[[app]]
+id = "discord"
+name = "Discord"
+category = "Comunicação"
+description = "Voz, vídeo e chat em comunidades."
+homepage = "https://discord.com/"
+recommended = true
+flatpak = "com.discordapp.Discord"
+pacman = "discord"
+cask = "discord"
+winget = "Discord.Discord"
+
+[[app]]
+id = "telegram"
+name = "Telegram"
+category = "Comunicação"
+description = "Mensagens rápidas, grupos e canais."
+homepage = "https://telegram.org/"
+flatpak = "org.telegram.desktop"
+pacman = "telegram-desktop"
+cask = "telegram"
+winget = "Telegram.TelegramDesktop"
+
+[[app]]
+id = "slack"
+name = "Slack"
+category = "Comunicação"
+description = "Chat de equipes de trabalho."
+homepage = "https://slack.com/"
+flatpak = "com.slack.Slack"
+cask = "slack"
+winget = "SlackTechnologies.Slack"
+
+[[app]]
+id = "signal"
+name = "Signal"
+category = "Comunicação"
+description = "Mensagens com criptografia de ponta a ponta."
+homepage = "https://signal.org/"
+flatpak = "org.signal.Signal"
+cask = "signal"
+winget = "OpenWhisperSystems.Signal"
+
+[[app]]
+id = "zoom"
+name = "Zoom"
+category = "Comunicação"
+description = "Reuniões por vídeo."
+homepage = "https://zoom.us/"
+flatpak = "us.zoom.Zoom"
+cask = "zoom"
+winget = "Zoom.Zoom"
+
+[[app]]
+id = "steam"
+name = "Steam"
+category = "Jogos"
+description = "Loja e biblioteca de jogos da Valve (com Proton para jogos de Windows)."
+homepage = "https://store.steampowered.com/"
+recommended = true
+flatpak = "com.valvesoftware.Steam"
+cask = "steam"
+winget = "Valve.Steam"
+
+[[app]]
+id = "lutris"
+name = "Lutris"
+category = "Jogos"
+description = "Organiza jogos de várias lojas e emuladores num lugar só."
+homepage = "https://lutris.net/"
+flatpak = "net.lutris.Lutris"
+apt = "lutris"
+dnf = "lutris"
+pacman = "lutris"
+
+[[app]]
+id = "heroic"
+name = "Heroic"
+category = "Jogos"
+description = "Jogos da Epic, GOG e Amazon no Linux e no macOS."
+homepage = "https://heroicgameslauncher.com/"
+flatpak = "com.heroicgameslauncher.hgl"
+cask = "heroic"
+winget = "HeroicGamesLauncher.HeroicGamesLauncher"
+
+[[app]]
+id = "prismlauncher"
+name = "Prism Launcher"
+category = "Jogos"
+description = "Minecraft com várias instâncias e mods."
+homepage = "https://prismlauncher.org/"
+flatpak = "org.prismlauncher.PrismLauncher"
+cask = "prismlauncher"
+winget = "PrismLauncher.PrismLauncher"
+
+[[app]]
+id = "bitwarden"
+name = "Bitwarden"
+category = "Utilitários"
+description = "Gerenciador de senhas de código aberto, com sincronização."
+homepage = "https://bitwarden.com/"
+recommended = true
+flatpak = "com.bitwarden.desktop"
+cask = "bitwarden"
+winget = "Bitwarden.Bitwarden"
+
+[[app]]
+id = "keepassxc"
+name = "KeePassXC"
+category = "Utilitários"
+description = "Gerenciador de senhas offline, num arquivo seu."
+homepage = "https://keepassxc.org/"
+flatpak = "org.keepassxc.KeePassXC"
+apt = "keepassxc"
+dnf = "keepassxc"
+pacman = "keepassxc"
+zypper = "keepassxc"
+cask = "keepassxc"
+winget = "KeePassXCTeam.KeePassXC"
+
+[[app]]
+id = "qbittorrent"
+name = "qBittorrent"
+category = "Utilitários"
+description = "Cliente de torrent sem anúncios."
+homepage = "https://www.qbittorrent.org/"
+flatpak = "org.qbittorrent.qBittorrent"
+apt = "qbittorrent"
+dnf = "qbittorrent"
+pacman = "qbittorrent"
+zypper = "qbittorrent"
+cask = "qbittorrent"
+winget = "qBittorrent.qBittorrent"
+
+[[app]]
+id = "flatseal"
+name = "Flatseal"
+category = "Utilitários"
+description = "Ver e mudar as permissões dos apps Flatpak."
+homepage = "https://github.com/tchx84/Flatseal"
+recommended = true
+flatpak = "com.github.tchx84.Flatseal"
+
+[[app]]
+id = "bottles"
+name = "Bottles"
+category = "Utilitários"
+description = "Rodar programas de Windows no Linux (Wine), organizados em garrafas."
+homepage = "https://usebottles.com/"
+flatpak = "com.usebottles.bottles"

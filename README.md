@@ -169,6 +169,13 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   cores de uma vez (28, com filtro claros/escuros; o Iogurte vem em destaque), a Nerd Font do terminal (mostra se está
   instalada e instala no sync) e os ícones nos editores. No terminal: `hiraku theme`,
   `hiraku font`, `hiraku icons`.
+- **Apps** (Ctrl+8): uma central de aplicativos recomendados por categoria (navegadores,
+  produtividade, desenvolvimento, design, multimídia, comunicação, jogos, utilitários), só de
+  fontes oficiais: o **Flathub** (isolado, permissões à vista, sem senha) ou o repositório da
+  distro. Cada app mostra de onde vem; marque vários e instale de uma vez. Mostra versão,
+  tamanho, atualizações (com "Atualizar tudo"), duplicados (Flatpak e pacote da distro ao
+  mesmo tempo), as permissões antes de instalar, e fixa a versão. Busca no Flathub inteiro,
+  e sem Flatpak oferece instalá-lo. No terminal: `hiraku apps`.
 - **Perfis** (Ctrl+7): o setup inteiro com nome — programas, opções, estilos e versões
   fixadas — para trocar de uma vez. Vêm prontos Programação competitiva, Desenvolvimento,
   Escrita e Minimalista; salve os seus, duplique, compare, pegue **só uma parte** ("só o
