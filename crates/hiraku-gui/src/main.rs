@@ -170,6 +170,15 @@ fn sync_settings(s: &Services, only: Option<&str>) -> Res<Settings> {
     Ok(settings)
 }
 
+/// Simulação do sync (nada é feito): instalações, arquivos com diff e hooks.
+#[tauri::command]
+async fn sync_plan(state: State<'_, AppState>, only: Option<String>, repair: Option<bool>) -> Res<hiraku_core::sync::SyncPlan> {
+    let s = services(&state)?;
+    let settings = sync_settings(&s, only.as_deref())?;
+    let repair = repair.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || s.simulate(&settings, repair)).await.map_err(|e| e.to_string())?
+}
+
 /// Módulos (com dependências) que o sync vai instalar com root.
 #[tauri::command]
 fn needs_root(state: State<AppState>, only: Option<String>) -> Res<Vec<String>> {
@@ -535,6 +544,7 @@ fn main() -> ExitCode {
             sudo_status,
             root_log,
             history,
+            sync_plan,
             history_restore,
             history_file_diff,
             history_restore_file,

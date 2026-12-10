@@ -17,7 +17,7 @@ export function viewModules() {
       <div class="pj-top">${tile(m)}<div class="pj-main"><b>${esc(m.name)}</b><small>${m.requires.length ? "usa " + esc(m.requires.join(", ")) : esc(m.id)}</small></div></div>
       <div class="pj-desc">${esc(m.description)}</div>
       <div class="pj-path">${r.installed ? `<b>${esc(r.installed)}</b>` : "não instalado"}${r.pin ? ` · <span class="tag acc">fixado ${esc(r.pin)}</span>` : ""}${st ? ` · <span title="${esc(last.error || last.detail || "")}">${st[0]} ${st[2]}</span>` : ""}</div>
-      <div class="pj-act">${opts}<button class="hx-btn ghost sm" data-pin="${m.id}">${r.pin ? "Mudar versão fixada" : "Fixar versão"}</button>${on && r.installed ? `<button class="hx-btn ghost sm" data-apply="${m.id}">Aplicar agora</button>` : ""}${r.installed ? `<button class="hx-btn ghost sm danger" data-uninstall="${m.id}">Desinstalar</button>` : ""}</div></article>`;
+      <div class="pj-act">${opts}<button class="hx-btn ghost sm" data-pin="${m.id}">${r.pin ? "Mudar versão fixada" : "Fixar versão"}</button>${on ? `<button class="hx-btn ghost sm" data-review="${m.id}">O que muda?</button>` : ""}${on && r.installed ? `<button class="hx-btn ghost sm" data-apply="${m.id}">Aplicar agora</button>` : ""}${r.installed ? `<button class="hx-btn ghost sm danger" data-uninstall="${m.id}">Desinstalar</button>` : ""}</div></article>`;
   }).join("");
   const chip = (k, t) => `<button class="chip ${S.MOD_FILTER === k ? "on" : ""}" data-filter="${k}">${t}</button>`;
   return `<div class="hx-wrap one"><div class="hx-main">

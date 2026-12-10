@@ -38,6 +38,7 @@ export function settingsOpen(tab) {
       <div class="st-row col"><div class="st-lbl"><b>Modo</b><small>Onde e como os programas são instalados.</small></div><div class="opt-grid">${MODES.map(([k, t, d, ic]) => `<button class="opt ${m === k ? "on" : ""}" data-mode="${k ?? ""}"><span class="ic">${ic}</span><b>${t}</b><small>${d}</small>${k === "system" && !S.INFO.can_root ? '<span class="warn">sudo não detectado nesta máquina</span>' : ""}</button>`).join("")}</div></div>
       ${sudoRow()}
       <div class="st-sec">Este app</div>
+      <div class="st-row"><div class="st-lbl"><b>Mostrar o que vai mudar antes de sincronizar</b><small>Antes de cada sync, uma simulação mostra o que seria instalado e cada arquivo que mudaria (com o diff). Você confirma ou desiste. O "Aplicar ao vivo" do Personalizar não passa por aqui.</small></div><label class="sw"><input type="checkbox" id="reviewpref" ${UI.review ? "checked" : ""}><i></i></label></div>
       <div class="st-row"><div class="st-lbl"><b>Atualizar o app sozinho</b><small>Procura versão nova ao abrir e a cada 6 h, baixa em segundo plano e só pede para reiniciar.</small></div><label class="sw"><input type="checkbox" id="autoapp" ${UI.autoApp !== false ? "checked" : ""}><i></i></label></div>
       <div class="st-row"><div class="st-lbl"><b>Arquivo de configurações</b><small style="font-family:var(--mono)">${esc(S.INFO.settings_file)}</small></div><button class="hx-btn ghost sm" id="od">Abrir pasta</button></div>
       <div class="st-row"><div class="st-lbl"><b>Refazer a instalação</b><small>Abre o assistente com as escolhas atuais.</small></div><button class="hx-btn ghost sm" id="rw">Abrir assistente</button></div>
@@ -64,9 +65,10 @@ export function settingsOpen(tab) {
     $("#un-app").onclick = () => uninstallAppDialog();
     $("#od").onclick = () => call("open_config_dir").catch(fail);
     $("#autoapp").onchange = e => { UI.autoApp = e.target.checked; saveUI(); };
+    $("#reviewpref").onchange = e => { UI.review = e.target.checked; saveUI(); };
     $("#rw").onclick = () => { closeModal(); wzOpen(false); };
   } else if (S.ST_TAB === "keys") {
-    body.innerHTML = `<div class="st-sec">Atalhos</div>${[["Ctrl+S", "Sincronizar tudo"], ["Ctrl+1…6", "Início, Módulos, Personalizar, Conflitos, Atualizações, Histórico"], ["Ctrl+,", "Configurações"], ["Ctrl+Shift+L", "Alternar claro/escuro"], ["Esc", "Fechar janela"]].map(([k, t]) => `<div class="st-row"><span>${t}</span><kbd class="tag">${k}</kbd></div>`).join("")}`;
+    body.innerHTML = `<div class="st-sec">Atalhos</div>${[["Ctrl+S", "Sincronizar tudo"], ["Ctrl+Shift+S", "Ver o que vai mudar (simular, sem fazer nada)"], ["Ctrl+1…6", "Início, Módulos, Personalizar, Conflitos, Atualizações, Histórico"], ["Ctrl+,", "Configurações"], ["Ctrl+Shift+L", "Alternar claro/escuro"], ["Esc", "Fechar janela"]].map(([k, t]) => `<div class="st-row"><span>${t}</span><kbd class="tag">${k}</kbd></div>`).join("")}`;
   } else {
     body.innerHTML = `<div style="display:flex;gap:18px;align-items:center;padding:20px 0"><div style="width:96px;height:96px">${applogo()}</div><div><h2 style="margin:0;font:700 24px var(--serif)">Hiraku Setup Manager</h2><p class="mut" style="margin:4px 0">v${esc(S.INFO.version)} · Criado por Ícaro Pinto Lira</p><p class="mut" style="margin:0">Instala kitty, tmux, Vim/Neovim, o shell e utilitários — e depois mantém tudo em dia e configurável.</p></div></div>
       <div class="st-row"><span>Registry</span><span class="mut">v${S.INFO.registry_version} (${esc(S.INFO.registry_source)})</span></div><div class="st-row"><span>Estado</span><span class="mut" style="font-family:var(--mono);font-size:12px">${esc(S.INFO.state_dir)}</span></div>

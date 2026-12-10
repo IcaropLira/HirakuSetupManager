@@ -11,6 +11,7 @@ import { runSync } from "./sync.js";
 import { fail, modInfo, sortedSpecs, toast } from "./util.js";
 import { healthOpen } from "../dialogs/health.js";
 import { pinDialog } from "../dialogs/pin.js";
+import { reviewOpen } from "../dialogs/review.js";
 import { uninstallDialog } from "../dialogs/uninstall.js";
 import { catOf } from "../views/custom.js";
 import { historyClick } from "../views/history.js";
@@ -20,7 +21,7 @@ import { wzOpen } from "../views/wizard.js";
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -40,6 +41,7 @@ export function bindView() {
     if (d.filter) { S.MOD_FILTER = d.filter; return render(); }
     if (d.pin) return pinDialog(d.pin);
     if (d.apply) return runSync(d.apply);
+    if (d.review) return reviewOpen(d.review);
     if (d.cf) { S.CONFLICT_SEL = Number(d.cf); return render(); }
     if (d.resolve) {
       const c = S.SNAP.conflicts[S.CONFLICT_SEL];
@@ -73,7 +75,7 @@ export function bindView() {
       catch (err) { fail(err); }
       return reload();
     }
-    if (e.target.id === "live") { UI.live = e.target.checked; saveUI(); toast(UI.live ? "Aplicar ao vivo: ligado" : "Aplicar ao vivo: desligado — use Sincronizar"); }
+    if (e.target.id === "live") { UI.live = e.target.checked; saveUI(); toast(UI.live ? "Aplicar ao vivo: ligado" : "Aplicar ao vivo: desligado — revise e aplique quando quiser"); render(); }
   };
 }
 export async function action(a) {
@@ -87,6 +89,7 @@ export async function action(a) {
       return reload();
     case "appupdate": return checkAppUpdate(true);
     case "health": return healthOpen();
+    case "review": return reviewOpen(null);
     case "settings": return settingsOpen();
     case "about": return settingsOpen("about");
     case "keys": return settingsOpen("keys");

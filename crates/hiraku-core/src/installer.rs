@@ -151,6 +151,82 @@ pub fn install_module(
     Ok(outcome)
 }
 
+/// Um componente como o sync deixaria (simulação, sem baixar nem instalar nada).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct PlannedStep {
+    pub group: String,
+    /// "instalar", "atualizar", "nada", "externo", "fixado".
+    pub action: String,
+    /// Em português: "tmux 3.5a (binário, sha256 conferido)", "pacote vim via dnf (com sudo)".
+    pub what: String,
+    pub needs_root: bool,
+}
+
+/// O que `install_module` faria, sem fazer: mesma escolha de passos, mesmas regras
+/// de "já instalado", "já existe no PATH" e pin.
+pub fn plan_install(manifest: &Manifest, env: &Environment, lock: &Lockfile, pin: Option<&str>) -> Vec<PlannedStep> {
+    let id = manifest.id.as_str();
+    let mut out = Vec::new();
+    for step in manifest.select_installs(env) {
+        let group = step.group_name().to_string();
+        let before = lock.modules.get(&component_key(id, &group));
+        let mk = |action: &str, what: String, needs_root: bool| PlannedStep { group: group.clone(), action: action.to_string(), what, needs_root };
+        if !step.provides.is_empty()
+            && before.is_none()
+            && step.provides.iter().all(|c| command_exists(c))
+            && step.min_version.as_deref().map_or(true, |min| command_at_least(&step.provides[0], min))
+        {
+            out.push(mk("externo", format!("{} já existe no PATH (fica como está, não é do hiraku)", step.provides.join(", ")), false));
+            continue;
+        }
+        let home = env.home.as_deref();
+        match &step.method {
+            Method::Release { version, sha256, dest, .. } => {
+                if group == MAIN_GROUP {
+                    if let Some(p) = pin.filter(|p| !pin_matches(p, version)) {
+                        out.push(mk("fixado", format!("fixado em {p}; o registry oferece {version}"), false));
+                        continue;
+                    }
+                }
+                let installed = before.filter(|b| b.method == "release");
+                let same = installed.map_or(false, |b| {
+                    b.version.as_deref() == Some(version.as_str())
+                        && b.sha256.as_deref().map_or(false, |s| s.eq_ignore_ascii_case(sha256))
+                        && expand_tilde(dest, home).map_or(false, |d| d.exists())
+                });
+                match (installed, same) {
+                    (_, true) => out.push(mk("nada", format!("{version} já instalado"), false)),
+                    (Some(b), false) => out.push(mk("atualizar", format!("{} → {version} (download com sha256 conferido)", b.version.as_deref().unwrap_or("?")), false)),
+                    (None, false) => out.push(mk("instalar", format!("{version} (download com sha256 conferido, em {dest})"), false)),
+                }
+            }
+            Method::Git { url, rev, dest } => {
+                let short = &rev[..rev.len().min(7)];
+                let name = url.trim_end_matches(".git").rsplit('/').next().unwrap_or(url);
+                let same = before.map_or(false, |b| {
+                    b.method == "git" && b.version.as_deref() == Some(rev.as_str()) && expand_tilde(dest, home).map_or(false, |d| d.join(".git").exists())
+                });
+                match before {
+                    _ if same => out.push(mk("nada", format!("{name} já em {short}"), false)),
+                    Some(_) => out.push(mk("atualizar", format!("{name} → {short} (git)"), false)),
+                    None => out.push(mk("instalar", format!("{name} @ {short} (git)"), false)),
+                }
+            }
+            Method::Pkg { names, .. } => {
+                let Some(pm) = env.pkg_manager else { continue };
+                let Some(package) = names.get(pm.as_str()) else { continue };
+                let root = step.needs_root(env) && env.privilege != Privilege::Root;
+                match before.filter(|b| b.method.starts_with("pkg:")) {
+                    Some(_) => out.push(mk("nada", format!("{package} (o {} mantém em dia)", pm.as_str()), false)),
+                    None => out.push(mk("instalar", format!("pacote {package} via {}{}", pm.as_str(), if root { " (com sudo)" } else { "" }), root)),
+                }
+            }
+            Method::Script { .. } => out.push(mk("instalar", "script (ainda não suportado)".to_string(), false)),
+        }
+    }
+    out
+}
+
 /// Devolve o registro para o lockfile e se nada precisou ser feito.
 fn run_step(
     id: &str,

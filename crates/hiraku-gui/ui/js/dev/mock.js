@@ -90,6 +90,23 @@ export const MOCK = {
         const verb = a.undo ? "Desfeito" : "Preferências restauradas";
         return { message: r.changes.length === 1 ? `${verb}: ${r.changes[0]}` : `${verb} (${r.changes.length} mudanças)`, modules };
       }
+      case "sync_plan": {
+        const FILE = { kitty: "/home/icaro/.config/kitty/kitty.conf", tmux: "/home/icaro/.tmux.conf", nvim: "/home/icaro/.config/nvim/hiraku.json", vim: "/home/icaro/.vim/hiraku.json", shell: "/home/icaro/.bashrc" };
+        const VER = { kitty: "0.39.1", tmux: "3.5a", nvim: "0.11.2", starship: "1.23.0", bat: "0.25.0" };
+        const mods = a.only ? [a.only] : s.modules, synced = this.synced || {};
+        let changes = 0;
+        const modules = mods.map(id => {
+          const m = this.cat().find(x => x.id === id) || { name: id }, opts = JSON.stringify(s.options[id] || {});
+          const first = !(id in synced), dirty = !first && synced[id] !== opts;
+          const installs = first && VER[id] ? [{ group: "main", action: "instalar", what: `${VER[id]} (download com sha256 conferido)`, needs_root: false }] : [];
+          const files = FILE[id] && (first || dirty || a.repair) ? [{ path: FILE[id], outcome: first ? "created" : "updated", backup: false,
+            diff: first ? "--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+# gerado pelo hiraku\n+include palettes/nord.conf" : `--- original\n+++ modified\n@@ -1,2 +1,2 @@\n # gerado pelo hiraku\n-${synced[id]}\n+${opts}` }] : [];
+          const hooks = files.length && id === "kitty" ? ["reload-config"] : [];
+          const n = installs.length + files.length + hooks.length; changes += n;
+          return { id, name: m.name, status: n ? "muda" : "nada", detail: null, installs, files, hooks, dropped: [] };
+        });
+        return { modules, alias: new URLSearchParams(location.search).has("alias") ? ["/home/icaro/.bashrc:142  alias vim='nvim'"] : [], changes };
+      }
       case "history_file_diff": return "--- antes\n+++ depois\n@@ -1,3 +1,3 @@\n # gerado pelo hiraku\n-background_opacity 1.0\n+background_opacity 0.85\n include palettes/nord.conf";
       case "history_restore_file": {
         const id = (this.hist[0]?.id || 0) + 1;
@@ -157,6 +174,7 @@ export const MOCK = {
       case "open_config_dir": return null;
       case "open_url": this.opened = a.url; return null;
       case "start_sync": {
+        this.syncs = (this.syncs || 0) + 1;
         if (a.repair) this.repaired = true;
         const mods = a.only ? [a.only] : s.modules;
         let i = 0;
@@ -164,6 +182,8 @@ export const MOCK = {
           if (i < mods.length) { this.listeners["sync://line"]?.({ line: `${mods[i]}: aplicando configs`, module: mods[i], kind: "log" }); i++; setTimeout(tick, 250); }
           else {
             this.report = this.fakeReport(mods);
+            this.synced = this.synced || {};
+            mods.forEach(m => { this.synced[m] = JSON.stringify(s.options[m] || {}); });
             const files = mods.filter(m => ["kitty", "tmux", "nvim", "vim", "shell"].includes(m)).map(m => ({ path: { kitty: "/home/icaro/.config/kitty/kitty.conf", tmux: "/home/icaro/.tmux.conf", nvim: "/home/icaro/.config/nvim/hiraku.json", vim: "/home/icaro/.vim/hiraku.json", shell: "/home/icaro/.bashrc" }[m], module: m, before: "b", after: "a" }));
             if (files.length) {
               const id = (this.hist[0]?.id || 0) + 1;

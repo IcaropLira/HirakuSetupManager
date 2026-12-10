@@ -370,6 +370,86 @@ fn backup_file(ctx: &Ctx, dest: &Path) -> Result<PathBuf> {
     Ok(target)
 }
 
+/// O que fazer com um arquivo: a mesma decisão serve ao sync de verdade
+/// (`sync_file`) e à simulação (`simulate_module_configs`), que não grava nada.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Decision {
+    outcome: Outcome,
+    /// Conteúdo a gravar (`None` = não mexe no arquivo).
+    write: Option<Vec<u8>>,
+    /// O arquivo atual vai para o backup antes.
+    backup: bool,
+    /// O que fica registrado como base no estado (e se a versão nova fica pendente).
+    record: Option<(RecordBase, bool)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RecordBase {
+    Theirs,
+    Ours,
+    Base,
+}
+
+/// Decide (sem tocar em nada) o que o sync faz com `dest`: `ours` = o arquivo hoje,
+/// `base` = o que o hiraku gravou da última vez, `theirs` = a versão nova.
+fn decide(
+    entry: &ConfigEntry,
+    force: bool,
+    first_apply: FirstApply,
+    ours: Option<&[u8]>,
+    base: Option<&[u8]>,
+    theirs: &[u8],
+) -> Decision {
+    let d = |outcome, write: Option<&[u8]>, backup, record| Decision { outcome, write: write.map(<[u8]>::to_vec), backup, record };
+    // `seed`: cria uma vez e nunca mais mexe (estado do usuário).
+    if entry.mode == ConfigMode::Seed {
+        return match ours {
+            Some(_) => d(Outcome::Unchanged, None, false, None),
+            None => d(Outcome::Created, Some(theirs), false, Some((RecordBase::Theirs, false))),
+        };
+    }
+    // Arquivo ausente: cria.
+    let Some(ours) = ours else {
+        return d(Outcome::Created, Some(theirs), false, Some((RecordBase::Theirs, false)));
+    };
+    // Já está igual à versão nova.
+    if ours == theirs {
+        return d(Outcome::Unchanged, None, false, Some((RecordBase::Theirs, false)));
+    }
+    // Reparo: a versão esperada vale, sem merge (o arquivo atual vai para o backup).
+    if force {
+        return d(Outcome::Updated, Some(theirs), true, Some((RecordBase::Theirs, false)));
+    }
+    // Modo `copy`: sobrescreve sempre (com backup).
+    if entry.mode == ConfigMode::Copy {
+        return d(Outcome::Updated, Some(theirs), entry.backup, Some((RecordBase::Theirs, false)));
+    }
+    // Modo `merge`. Sem base conhecida não há como fazer 3 vias.
+    let Some(base) = base else {
+        return match first_apply {
+            FirstApply::BackupOverwrite => d(Outcome::AdoptedWithBackup, Some(theirs), entry.backup, Some((RecordBase::Theirs, false))),
+            FirstApply::KeepPending => d(Outcome::Conflict, None, false, Some((RecordBase::Ours, true))),
+        };
+    };
+    // Nada novo no upstream: mantém as edições do usuário.
+    if theirs == base {
+        return d(Outcome::Unchanged, None, false, Some((RecordBase::Base, false)));
+    }
+    // Usuário não mexeu: atualiza direto.
+    if ours == base {
+        return d(Outcome::Updated, Some(theirs), entry.backup, Some((RecordBase::Theirs, false)));
+    }
+    // Os dois mudaram: merge de 3 vias (só para texto UTF-8).
+    let merged = match (std::str::from_utf8(base), std::str::from_utf8(ours), std::str::from_utf8(theirs)) {
+        (Ok(b), Ok(o), Ok(t)) => diffy::merge(b, o, t).ok(),
+        _ => None,
+    };
+    match merged {
+        Some(text) => d(Outcome::Merged, Some(text.as_bytes()), entry.backup, Some((RecordBase::Theirs, false))),
+        None => d(Outcome::Conflict, None, false, Some((RecordBase::Base, true))),
+    }
+}
+
 fn sync_file(
     ctx: &Ctx,
     entry: &ConfigEntry,
@@ -379,16 +459,28 @@ fn sync_file(
     state: &mut ConfigState,
 ) -> Result<Outcome> {
     let key = dest.display().to_string();
-    let theirs_sha = store_blob(ctx.state_dir, &theirs)?;
     let ours = read_if_exists(dest)?;
     let base = match state.files.get(&key) {
         Some(file) => read_blob(ctx.state_dir, &file.base_sha256)?,
         None => None,
     };
+    let decision = decide(entry, ctx.force, ctx.first_apply, ours.as_deref(), base.as_deref(), &theirs);
 
-    let record = |state: &mut ConfigState, base_sha: String, pending: Option<String>| {
+    if decision.backup {
+        backup_file(ctx, dest)?;
+    }
+    if let Some(bytes) = &decision.write {
+        write_atomic(dest, bytes, src_file)?;
+    }
+    if let Some((which, pending)) = decision.record {
+        let base_sha = match which {
+            RecordBase::Theirs => store_blob(ctx.state_dir, &theirs)?,
+            RecordBase::Ours => store_blob(ctx.state_dir, ours.as_deref().unwrap_or_default())?,
+            RecordBase::Base => sha256_hex_of(base.as_deref().unwrap_or_default()),
+        };
+        let pending = if pending { Some(store_blob(ctx.state_dir, &theirs)?) } else { None };
         state.files.insert(
-            key.clone(),
+            key,
             FileState {
                 module: ctx.module.to_string(),
                 src: entry.src.clone(),
@@ -397,108 +489,8 @@ fn sync_file(
                 applied_at: now_secs(),
             },
         );
-    };
-
-    // `seed`: cria uma vez e nunca mais mexe (estado do usuário).
-    if entry.mode == ConfigMode::Seed {
-        if ours.is_some() {
-            return Ok(Outcome::Unchanged);
-        }
-        write_atomic(dest, &theirs, src_file)?;
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Created);
     }
-
-    // Arquivo ausente: cria.
-    let Some(ours) = ours else {
-        write_atomic(dest, &theirs, src_file)?;
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Created);
-    };
-
-    // Já está igual à versão nova.
-    if ours == theirs {
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Unchanged);
-    }
-
-    // Reparo: a versão esperada vale, sem merge (o arquivo atual vai para o backup).
-    if ctx.force {
-        backup_file(ctx, dest)?;
-        write_atomic(dest, &theirs, src_file)?;
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Updated);
-    }
-
-    // Modo `copy`: sobrescreve sempre (com backup).
-    if entry.mode == ConfigMode::Copy {
-        if entry.backup {
-            backup_file(ctx, dest)?;
-        }
-        write_atomic(dest, &theirs, src_file)?;
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Updated);
-    }
-
-    // Modo `merge`. Sem base conhecida não há como fazer 3 vias.
-    let Some(base) = base else {
-        return match ctx.first_apply {
-            FirstApply::BackupOverwrite => {
-                if entry.backup {
-                    backup_file(ctx, dest)?;
-                }
-                write_atomic(dest, &theirs, src_file)?;
-                record(state, theirs_sha, None);
-                Ok(Outcome::AdoptedWithBackup)
-            }
-            FirstApply::KeepPending => {
-                let ours_sha = store_blob(ctx.state_dir, &ours)?;
-                record(state, ours_sha, Some(theirs_sha));
-                Ok(Outcome::Conflict)
-            }
-        };
-    };
-    let base_sha = sha256_hex_of(&base);
-
-    // Nada novo no upstream: mantém as edições do usuário.
-    if theirs == base {
-        record(state, base_sha, None);
-        return Ok(Outcome::Unchanged);
-    }
-
-    // Usuário não mexeu: atualiza direto.
-    if ours == base {
-        if entry.backup {
-            backup_file(ctx, dest)?;
-        }
-        write_atomic(dest, &theirs, src_file)?;
-        record(state, theirs_sha, None);
-        return Ok(Outcome::Updated);
-    }
-
-    // Os dois mudaram: merge de 3 vias (só para texto UTF-8).
-    let merged = match (
-        std::str::from_utf8(&base),
-        std::str::from_utf8(&ours),
-        std::str::from_utf8(&theirs),
-    ) {
-        (Ok(b), Ok(o), Ok(t)) => diffy::merge(b, o, t).ok(),
-        _ => None,
-    };
-    match merged {
-        Some(text) => {
-            if entry.backup {
-                backup_file(ctx, dest)?;
-            }
-            write_atomic(dest, text.as_bytes(), src_file)?;
-            record(state, theirs_sha, None);
-            Ok(Outcome::Merged)
-        }
-        None => {
-            record(state, base_sha, Some(theirs_sha));
-            Ok(Outcome::Conflict)
-        }
-    }
+    Ok(decision.outcome)
 }
 
 fn link_entry(
@@ -814,6 +806,106 @@ fn apply_configs_inner(
         }
     }
     Ok(reports)
+}
+
+/// Um arquivo como o sync deixaria, sem gravar nada (simulação).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedFile {
+    pub dest: PathBuf,
+    pub outcome: Outcome,
+    /// Conteúdo hoje (`None` = não existe).
+    pub before: Option<Vec<u8>>,
+    /// Como ficaria (para conflito: a versão nova que ficaria esperando decisão).
+    pub after: Option<Vec<u8>>,
+    /// O atual iria para o backup antes.
+    pub backup: bool,
+    /// Mudança que não dispara hooks (`triggers_hooks = false`).
+    pub quiet: bool,
+}
+
+/// O que o sync faria com os `[[config]]` do módulo, sem gravar nada nem mexer no
+/// estado: a mesma decisão (`decide`) do sync de verdade, arquivo por arquivo.
+#[allow(clippy::too_many_arguments)]
+pub fn simulate_module_configs(
+    manifest: &Manifest,
+    module_dir: &Path,
+    env: &Environment,
+    state_dir: &Path,
+    choices: &BTreeMap<String, String>,
+    first_apply: FirstApply,
+    force: bool,
+    state: &ConfigState,
+) -> Result<Vec<PlannedFile>> {
+    let vars = resolve_options(manifest, choices)?;
+    let mut out = Vec::new();
+    for entry in &manifest.config {
+        let Some(dest_template) = entry.dest.resolve(env.os) else { continue };
+        let dest_root = expand_path(dest_template, env.home.as_deref())?;
+        let src_rel = if entry.src.contains("{{") { render_template(&entry.src, &vars)? } else { entry.src.clone() };
+        if !is_safe_relative(&src_rel) {
+            return Err(Error::Unsupported(format!("origem de config insegura depois do template: '{src_rel}'")));
+        }
+        let src_root = module_dir.join(&src_rel);
+        let meta = fs::metadata(&src_root)
+            .map_err(|_| Error::Unsupported(format!("origem de config não existe: {}", src_root.display())))?;
+        let quiet = !entry.triggers_hooks;
+
+        if entry.mode == ConfigMode::Symlink {
+            let target = fs::canonicalize(&src_root).map_err(io_err(&src_root))?;
+            let ok = fs::read_link(&dest_root).map_or(false, |l| l == target);
+            let outcome = if ok { Outcome::Unchanged } else { Outcome::Linked };
+            let backup = !ok && fs::symlink_metadata(&dest_root).map_or(false, |m| !m.file_type().is_symlink());
+            out.push(PlannedFile { dest: dest_root, outcome, before: None, after: None, backup, quiet });
+            continue;
+        }
+        if entry.mode == ConfigMode::Block {
+            let spec = entry.block.as_ref().ok_or_else(|| Error::Unsupported("mode = \"block\" sem [config.block]".to_string()))?;
+            let mut text = String::from_utf8(fs::read(&src_root).map_err(io_err(&src_root))?)
+                .map_err(|_| Error::Unsupported(format!("o bloco precisa ser UTF-8: {}", src_root.display())))?;
+            if entry.template {
+                text = render_template(&text, &vars)?;
+            }
+            let existing = read_if_exists(&dest_root)?;
+            if existing.is_none() && spec.only_if_exists {
+                continue;
+            }
+            let original = existing.as_deref().map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
+            let updated = upsert_block(&original, &spec.begin, &spec.end, &text)?;
+            let outcome = match &existing {
+                None => Outcome::Created,
+                Some(_) if updated == original => Outcome::Unchanged,
+                Some(_) => Outcome::Updated,
+            };
+            let backup = outcome == Outcome::Updated && entry.backup;
+            out.push(PlannedFile { dest: dest_root, outcome, before: existing, after: Some(updated.into_bytes()), backup, quiet });
+            continue;
+        }
+        let files: Vec<(PathBuf, PathBuf)> = if meta.is_dir() {
+            collect_files(&src_root)?.into_iter().map(|(rel, abs)| (dest_root.join(rel), abs)).collect()
+        } else {
+            vec![(dest_root.clone(), src_root.clone())]
+        };
+        for (dest, src_file) in files {
+            let mut theirs = fs::read(&src_file).map_err(io_err(&src_file))?;
+            if entry.template {
+                let text = String::from_utf8(theirs)
+                    .map_err(|_| Error::Unsupported(format!("template precisa ser UTF-8: {}", src_file.display())))?;
+                theirs = render_template(&text, &vars)?.into_bytes();
+            }
+            let ours = read_if_exists(&dest)?;
+            let base = match state.files.get(&dest.display().to_string()) {
+                Some(f) => read_blob(state_dir, &f.base_sha256)?,
+                None => None,
+            };
+            let decision = decide(entry, force, first_apply, ours.as_deref(), base.as_deref(), &theirs);
+            let after = match decision.outcome {
+                Outcome::Conflict => Some(theirs),
+                _ => decision.write.or_else(|| ours.clone()),
+            };
+            out.push(PlannedFile { dest, outcome: decision.outcome, before: ours, after, backup: decision.backup, quiet });
+        }
+    }
+    Ok(out)
 }
 
 /// Como um arquivo de configuração está em relação ao que o hiraku geraria agora.

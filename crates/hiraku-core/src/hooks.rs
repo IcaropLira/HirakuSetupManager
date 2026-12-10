@@ -157,6 +157,30 @@ pub fn root_hook_pending(
     })
 }
 
+/// Hooks que o sync rodaria (simulação): (nome, usa sudo). `changed` = alguma config
+/// do módulo mudaria.
+pub fn hooks_that_would_run(
+    manifest: &Manifest,
+    module_dir: &Path,
+    env: &Environment,
+    lock: &Lockfile,
+    changed: bool,
+) -> Vec<(String, bool)> {
+    manifest
+        .hook
+        .iter()
+        .filter(|hook| hook.when.matches(env) && hook.needs.iter().all(|c| command_exists(c)))
+        .filter(|hook| match hook.on {
+            HookTrigger::Always => true,
+            HookTrigger::Change => changed,
+            HookTrigger::Once => fingerprint(hook, module_dir).map_or(false, |fp| {
+                lock.modules.get(&hook_key(&manifest.id, &hook.name)).map_or(true, |m| m.version.as_deref() != Some(fp.as_str()))
+            }),
+        })
+        .map(|hook| (hook.name.clone(), hook.root))
+        .collect()
+}
+
 /// Executa os hooks do módulo, em ordem. Hooks que não se aplicam (outra plataforma,
 /// ou sem mudança/já executados) não aparecem no resultado.
 pub fn run_hooks(ctx: &HookContext, lock: &mut Lockfile, sink: &mut dyn EventSink) -> Vec<HookReport> {
