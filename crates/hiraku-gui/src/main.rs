@@ -213,6 +213,81 @@ async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::Su
     tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
 }
 
+// ------------------------------------------------------------------ central de apps
+
+use hiraku_hub::apps::{AppDetail, AppJob, AppsOverview};
+
+#[tauri::command]
+async fn apps_overview(state: State<'_, AppState>) -> Res<AppsOverview> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.apps_overview()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn apps_search(state: State<'_, AppState>, query: String) -> Res<Vec<hiraku_core::apps::SearchHit>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.apps_search(&query)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn app_detail(state: State<'_, AppState>, kind: hiraku_core::apps::Kind, package: String, system: bool) -> Res<AppDetail> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.app_detail(kind, &package, system)).await.map_err(|e| e.to_string())?
+}
+
+/// Nomes dos apps desta lista que vão pedir a senha do sudo.
+#[tauri::command]
+fn apps_need_root(state: State<AppState>, jobs: Vec<AppJob>) -> Res<Vec<String>> {
+    Ok(services(&state)?.apps_need_root(&jobs))
+}
+
+#[derive(serde::Serialize, Clone)]
+struct AppProgress {
+    index: usize,
+    total: usize,
+    name: String,
+    /// "running", "ok" ou "error"
+    status: &'static str,
+    message: String,
+}
+
+/// Roda as ações uma por vez, avisando o andamento em `apps://progress`.
+#[tauri::command]
+async fn apps_run(app: tauri::AppHandle, state: State<'_, AppState>, jobs: Vec<AppJob>) -> Res<Vec<String>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let total = jobs.len();
+        let mut errors = Vec::new();
+        for (index, job) in jobs.iter().enumerate() {
+            let mut p = AppProgress { index, total, name: job.name.clone(), status: "running", message: String::new() };
+            let _ = app.emit("apps://progress", p.clone());
+            match s.run_app_job(job, false) {
+                Ok(m) => (p.status, p.message) = ("ok", m),
+                Err(e) => {
+                    errors.push(e.clone());
+                    (p.status, p.message) = ("error", e);
+                }
+            }
+            let _ = app.emit("apps://progress", p);
+        }
+        errors
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn apps_add_flathub(state: State<'_, AppState>) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.apps_add_flathub()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn apps_repair(state: State<'_, AppState>) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.apps_repair()).await.map_err(|e| e.to_string())?
+}
+
 // ------------------------------------------------------------------ aparência de tudo junto
 
 #[tauri::command]
@@ -690,6 +765,13 @@ fn main() -> ExitCode {
             sync_plan,
             global_themes,
             apply_global_theme,
+            apps_overview,
+            apps_search,
+            app_detail,
+            apps_need_root,
+            apps_run,
+            apps_add_flathub,
+            apps_repair,
             fonts,
             apply_font,
             set_icons,

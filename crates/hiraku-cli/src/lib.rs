@@ -58,6 +58,15 @@ USO:
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
+  hiraku apps [list] [--installed|--updates] [--category <c>]
+                                      central de apps: recomendados por categoria, com a
+                                      fonte (Flathub ou distro), versão e atualização
+  hiraku apps search <termo>          busca no Flathub
+  hiraku apps flatpak                 instala o flatpak pela distro e adiciona o Flathub
+  hiraku apps install <app>... [--from flatpak|native|cask]
+                                      instala (Flathub primeiro quando há flatpak)
+  hiraku apps remove|update <app>...  remove ou atualiza; sem app, update atualiza todos
+  hiraku apps info <app>              fontes, permissões e dependências
   hiraku theme [list]                 temas globais: kitty, Neovim, Vim e tmux combinando
   hiraku theme apply <tema>           aplica em tudo de uma vez (desfaz com hiraku undo)
   hiraku font [list]                  Nerd Fonts (instalada? em uso no kitty?)
@@ -136,6 +145,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("sudo") => cmd_sudo(&args[1..]),
         Some("history") => cmd_history(&args[1..]),
         Some("profile") | Some("perfil") => cmd_profile(&args[1..]),
+        Some("apps") | Some("app") => cmd_apps(&args[1..]),
         Some("theme") | Some("tema") => cmd_look(&args[1..], "theme"),
         Some("font") | Some("fonte") => cmd_look(&args[1..], "font"),
         Some("icons") | Some("icones") => cmd_look(&args[1..], "icons"),
@@ -1377,6 +1387,207 @@ fn cmd_profile(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some(other) => Err(format!("hiraku profile {other}? use list, save, use, show, diff, duplicate, delete, export ou import")),
+    }
+}
+
+fn cmd_apps(args: &[String]) -> Result<(), String> {
+    use hiraku_tui::apps::{AppJob, AppRow};
+    use hiraku_core::apps::Kind;
+    // flags próprias: --installed, --updates, --category X, --from X
+    let mut pos = Vec::new();
+    let (mut installed, mut updates, mut category, mut from) = (false, false, None::<String>, None::<String>);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--installed" => installed = true,
+            "--updates" => updates = true,
+            "--category" => category = Some(it.next().ok_or("--category precisa de um nome")?.to_lowercase()),
+            "--from" => from = Some(it.next().ok_or("--from precisa de flatpak, native ou cask")?.clone()),
+            _ => pos.push(a.clone()),
+        }
+    }
+    let services = hiraku_tui::services::Services::open(None)?;
+    let ov = services.apps_overview();
+    let find = |q: &str| -> Result<&AppRow, String> {
+        let q = q.to_lowercase();
+        ov.apps
+            .iter()
+            .find(|a| a.id == q || a.name.to_lowercase() == q || a.sources.iter().any(|s| s.package.to_lowercase() == q))
+            .ok_or_else(|| match hiraku_core::apps::catalog().iter().find(|a| a.id == q || a.name.to_lowercase() == q) {
+                Some(a) => format!("{} só tem fonte no Flathub, e esta máquina não tem o flatpak (instale-o pela distro)", a.name),
+                None => format!("app '{q}' não está no catálogo (veja hiraku apps list, ou hiraku apps search {q})"),
+            })
+    };
+    let human = |b: Option<u64>| match b {
+        Some(b) if b >= 1_000_000_000 => format!("{:.1} GB", b as f64 / 1e9),
+        Some(b) if b >= 1_000_000 => format!("{} MB", b / 1_000_000),
+        Some(b) => format!("{} kB", b / 1000),
+        None => String::new(),
+    };
+    let run = |jobs: Vec<AppJob>| -> Result<(), String> {
+        if jobs.is_empty() {
+            println!("Nada a fazer.");
+            return Ok(());
+        }
+        let mut failed = 0;
+        for j in &jobs {
+            println!("→ {} {} ({})", j.action, j.name, j.package);
+            match services.run_app_job(j, true) {
+                Ok(m) => println!("  ✓ {m}"),
+                Err(e) => {
+                    failed += 1;
+                    eprintln!("  ✗ {e}");
+                }
+            }
+        }
+        if failed > 0 {
+            Err(format!("{failed} de {} não deu certo", jobs.len()))
+        } else {
+            Ok(())
+        }
+    };
+    match pos.first().map(String::as_str) {
+        None | Some("list") => {
+            if !ov.flatpak {
+                println!("(sem flatpak nesta máquina: só os apps da distro aparecem{})", if ov.flatpak_setup.is_some() { "; para ter o Flathub: hiraku apps flatpak" } else { "" });
+            } else if !ov.flathub {
+                println!("(o Flathub ainda não está configurado: é adicionado no primeiro install)");
+            }
+            for c in &ov.categories {
+                if category.as_ref().is_some_and(|x| &c.to_lowercase() != x) {
+                    continue;
+                }
+                let rows: Vec<&AppRow> = ov
+                    .apps
+                    .iter()
+                    .filter(|a| &a.category == c)
+                    .filter(|a| !installed || !a.installed.is_empty())
+                    .filter(|a| !updates || a.installed.iter().any(|i| i.update.is_some()))
+                    .collect();
+                if rows.is_empty() {
+                    continue;
+                }
+                println!("\n{c}");
+                for a in rows {
+                    let state = match a.installed.first() {
+                        Some(i) => {
+                            let mut t = format!("{} {} via {}", i.version, human(i.size), i.label);
+                            if let Some(u) = &i.update {
+                                t += &format!(" → {}", if u.is_empty() { "atualização" } else { u });
+                            }
+                            if i.pinned {
+                                t += " (fixado)";
+                            }
+                            if a.duplicate {
+                                t += " · DUPLICADO";
+                            }
+                            t
+                        }
+                        None => format!("de: {}", a.sources.iter().map(|s| s.label.as_str()).collect::<Vec<_>>().join(", ")),
+                    };
+                    println!("  {} {:<16} {:<22} {state}", if a.installed.is_empty() { " " } else { "●" }, a.id, a.name);
+                }
+            }
+            if !ov.others.is_empty() && category.is_none() {
+                println!("\nOutros Flatpaks instalados");
+                for o in &ov.others {
+                    println!("  ● {:<38} {} {}", o.id, o.installed.version, human(o.installed.size));
+                }
+            }
+            if ov.updates > 0 {
+                println!("\n{} com atualização: hiraku apps update", ov.updates);
+            }
+            Ok(())
+        }
+        Some("flatpak") => match services.flatpak_setup_job() {
+            Some(j) => run(vec![j]),
+            None if ov.flatpak => {
+                println!("O flatpak já está instalado.{}", if ov.flathub { "" } else { " Adicionando o Flathub…" });
+                if !ov.flathub {
+                    println!("{}", services.apps_add_flathub()?);
+                }
+                Ok(())
+            }
+            None => Err("aqui não dá para instalar o flatpak pelo gerenciador do sistema".into()),
+        },
+        Some("search") => {
+            let q = pos[1..].join(" ");
+            for h in services.apps_search(&q)? {
+                println!("  {:<40} {:<24} {}", h.id, h.name, h.description);
+            }
+            println!("Para instalar: hiraku apps install <id>");
+            Ok(())
+        }
+        Some("install") => {
+            let wanted = from.as_deref().map(|f| Kind::from_name(f).ok_or("--from: flatpak, native ou cask")).transpose()?;
+            let mut jobs = Vec::new();
+            for q in &pos[1..] {
+                // id de Flatpak fora do catálogo (de hiraku apps search)
+                if q.split('.').count() >= 3 && find(q).is_err() {
+                    jobs.push(AppJob { action: "install".into(), kind: Kind::Flatpak, package: q.clone(), name: q.clone(), system: false });
+                    continue;
+                }
+                let a = find(q)?;
+                let src = a
+                    .sources
+                    .iter()
+                    .find(|s| wanted.map_or(true, |w| s.kind == w))
+                    .ok_or_else(|| format!("{}: não há essa fonte nesta máquina (tem: {})", a.name, a.sources.iter().map(|s| s.label.as_str()).collect::<Vec<_>>().join(", ")))?;
+                println!("{}: {} — {}", a.name, src.label, src.trust);
+                jobs.push(AppJob { action: "install".into(), kind: src.kind, package: src.package.clone(), name: a.name.clone(), system: false });
+            }
+            if jobs.is_empty() {
+                return Err("uso: hiraku apps install <app>... (veja hiraku apps list)".into());
+            }
+            run(jobs)
+        }
+        Some(action @ ("remove" | "update" | "pin" | "unpin")) => {
+            if action == "update" && pos.len() == 1 {
+                return run(services.apps_update_jobs(&ov));
+            }
+            let mut jobs = Vec::new();
+            for q in &pos[1..] {
+                let a = find(q)?;
+                if a.installed.is_empty() {
+                    return Err(format!("{} não está instalado", a.name));
+                }
+                for i in &a.installed {
+                    jobs.push(AppJob { action: action.into(), kind: i.kind, package: i.package.clone(), name: a.name.clone(), system: i.system });
+                }
+            }
+            if jobs.is_empty() {
+                return Err(format!("uso: hiraku apps {action} <app>..."));
+            }
+            run(jobs)
+        }
+        Some("info") => {
+            let a = find(pos.get(1).ok_or("uso: hiraku apps info <app>")?)?;
+            println!("{} — {}\n{}\nPágina oficial: {}", a.name, a.category, a.description, a.homepage);
+            for s in &a.sources {
+                println!("\nFonte: {} ({})\n  {}", s.label, s.package, s.trust);
+            }
+            for i in &a.installed {
+                println!("\nInstalado via {}: {} {}{}", i.label, i.version, human(i.size), if i.pinned { " (versão fixada)" } else { "" });
+            }
+            if let Some(src) = a.installed.first().map(|i| (i.kind, i.package.clone(), i.system)).or_else(|| a.sources.first().map(|s| (s.kind, s.package.clone(), false))) {
+                let d = services.app_detail(src.0, &src.1, src.2)?;
+                if d.permissions.is_empty() {
+                    println!("\nPermissões: {}", d.permissions_note);
+                } else {
+                    println!("\nPermissões ({}):", d.permissions_note);
+                    for p in &d.permissions {
+                        println!("  · {p}");
+                    }
+                }
+                if !d.dependencies.is_empty() {
+                    let more = d.dependencies.len().saturating_sub(12);
+                    let shown = d.dependencies.iter().take(12).cloned().collect::<Vec<_>>().join(", ");
+                    println!("Depende de: {shown}{}", if more > 0 { format!(" e mais {more}") } else { String::new() });
+                }
+            }
+            Ok(())
+        }
+        Some(other) => Err(format!("hiraku apps {other}: use list, search, install, remove, update, pin, unpin, info ou flatpak")),
     }
 }
 

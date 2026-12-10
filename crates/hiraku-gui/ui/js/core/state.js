@@ -18,6 +18,7 @@ export const S = {
   APP_UPDATE: null,  // {update, version, ready} ou {manual: release do GitHub, version}
   WZ: null,
   HIST: [],
+  APPS: null,    // central de apps (catálogo + o que está instalado)
   PROFILES: [],  // perfis (os do usuário e os prontos)  // linha do tempo (mais nova primeiro)
   DONE: null,  // resumo do último sync no dock ({report, was} ou {error})
   LASTLOG: [],  // linhas do último sync desta janela

@@ -10,6 +10,7 @@ import { loadDiff, viewConflicts } from "../views/conflicts.js";
 import { viewCustom } from "../views/custom.js";
 import { viewHistory } from "../views/history.js";
 import { viewProfiles } from "../views/profiles.js";
+import { bindApps, viewApps } from "../views/apps.js";
 import { viewHome } from "../views/home.js";
 import { viewModules } from "../views/modules.js";
 import { viewUpdates } from "../views/updates.js";
@@ -47,11 +48,12 @@ export function go(v) { S.VIEW = v; render(); $("#view").scrollTop = 0; }
 export function render() {
   if (!S.SNAP) return;
   $$("nav button[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === S.VIEW));
-  const fn = { home: viewHome, modules: viewModules, custom: viewCustom, conflicts: viewConflicts, updates: viewUpdates, history: viewHistory, profiles: viewProfiles }[S.VIEW];
+  const fn = { home: viewHome, modules: viewModules, custom: viewCustom, conflicts: viewConflicts, updates: viewUpdates, history: viewHistory, profiles: viewProfiles, apps: viewApps }[S.VIEW];
   $("#view").innerHTML = fn();
   bindView();
   if (S.VIEW === "custom") hydrateCustom($("#view"), S.SNAP.settings, liveChange);
   if (S.VIEW === "conflicts") loadDiff();
+  if (S.VIEW === "apps") bindApps();
 }
 
 export function ring(frac, label) {

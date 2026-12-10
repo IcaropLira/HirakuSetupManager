@@ -144,6 +144,53 @@ export const MOCK = {
         this.userProfs = [{ slug, name, description: "importado", icon: "★", modules: ["nvim"], options: {} }, ...(this.userProfs || [])];
         return { slug, warnings: /sumiu/.test(a.text) ? ["módulos que este registry não tem: sumiu"] : [] };
       }
+      case "apps_overview": {
+        // máquina de exemplo: Ubuntu (apt) com Flathub; GIMP pelo Flathub com
+        // atualização, VLC duplicado (apt e Flathub) e uma calculadora fora do catálogo
+        const st = this.appsState ||= {
+          "org.gimp.GIMP": { kind: "flatpak", version: "3.0.2", size: 412e6, update: "3.0.4" },
+          "org.videolan.VLC": { kind: "flatpak", version: "3.0.21", size: 180e6 },
+          "vlc": { kind: "native", version: "3.0.20-3", size: 9e6 },
+          "org.gnome.Calculator": { kind: "flatpak", version: "47.1", size: 6e6, name: "Calculadora", update: "48.0" },
+        };
+        const cat = window.MOCK_EXTRA?.apps || [{ id: "gimp", name: "GIMP", category: "Design", description: "Editor de imagens.", homepage: "https://www.gimp.org/", recommended: true, flatpak: "org.gimp.GIMP", apt: "gimp" }];
+        const label = k => k === "flatpak" ? "Flathub" : "Distro (apt)";
+        const trust = k => k === "flatpak" ? "Flatpak do Flathub: roda isolado (sandbox)." : "Repositório oficial da sua distro. Pede a senha do sudo.";
+        const inst = (k, pkg) => { const x = st[pkg]; return x && x.kind === k ? { kind: k, package: pkg, label: label(k), version: x.version, size: x.size, system: false, update: x.update ?? null, pinned: !!x.pinned, can_pin: true } : null; };
+        const apps = cat.map(a => {
+          const sources = [a.flatpak && ["flatpak", a.flatpak], a.apt && ["native", a.apt]].filter(Boolean).map(([kind, package_]) => ({ kind, package: package_, label: label(kind), trust: trust(kind), needs_root: kind === "native" }));
+          const installed = [a.flatpak && inst("flatpak", a.flatpak), a.apt && inst("native", a.apt)].filter(Boolean);
+          return { id: a.id, name: a.name, category: a.category, description: a.description, homepage: a.homepage, recommended: !!a.recommended, sources, installed, duplicate: installed.length > 1 };
+        }).filter(a => a.sources.length);
+        const known = new Set(cat.map(a => a.flatpak));
+        const others = Object.entries(st).filter(([id, x]) => x.kind === "flatpak" && !known.has(id)).map(([id, x]) => ({ id, name: x.name || id, installed: inst("flatpak", id) }));
+        const cats = ["Navegadores", "Produtividade", "Desenvolvimento", "Design", "Multimídia", "Comunicação", "Jogos", "Utilitários"].filter(c => apps.some(a => a.category === c));
+        const updates = apps.filter(a => a.installed.some(i => i.update != null && !i.pinned)).length + others.filter(o => o.installed.update != null && !o.installed.pinned).length;
+        return { flatpak_setup: null, apps, others, categories: cats, flatpak: true, flathub: true, pm: "apt", root: false, remotes: [{ name: "flathub", url: "https://dl.flathub.org/repo/", installation: "user" }], updates };
+      }
+      case "apps_search": return /krita|pintura/i.test(a.query) ? [{ id: "org.kde.krita", name: "Krita", description: "Pintura digital", version: "5.2", remotes: "flathub" }] : [{ id: "io.github.exemplo.Teste", name: "Teste", description: "Um app do Flathub", version: "1.0", remotes: "flathub" }];
+      case "app_detail": return a.kind === "flatpak"
+        ? { permissions: ["Pastas: Imagens", "Internet", "Janela na tela"], permissions_note: "do Flathub (o que ele vai pedir ao instalar)", dependencies: ["runtime org.gnome.Platform/x86_64/47"] }
+        : { permissions: [], permissions_note: "pacote da distro: roda com as mesmas permissões que você, sem sandbox", dependencies: ["libc6", "libgtk-3-0"] };
+      case "apps_need_root": return a.jobs.filter(j => j.kind === "native").map(j => j.name);
+      case "apps_run": {
+        const st = this.appsState, errors = [];
+        this.appsRuns = [...(this.appsRuns || []), ...a.jobs];
+        for (const [index, j] of a.jobs.entries()) {
+          const p = { index, total: a.jobs.length, name: j.name };
+          this.listeners["apps://progress"]?.({ ...p, status: "running", message: "" });
+          await new Promise(r => setTimeout(r, 60));
+          if (j.package.includes("falha")) { const e = `${j.name}: \`flatpak install\` falhou: sem internet`; errors.push(e); this.listeners["apps://progress"]?.({ ...p, status: "error", message: e }); continue; }
+          if (j.action === "install") st[j.package] = { kind: j.kind, version: "1.0", size: 50e6, name: j.name };
+          if (j.action === "remove") delete st[j.package];
+          if (j.action === "update" && st[j.package]) { st[j.package].version = st[j.package].update; st[j.package].update = undefined; }
+          if (j.action === "pin" || j.action === "unpin") st[j.package].pinned = j.action === "pin";
+          this.listeners["apps://progress"]?.({ ...p, status: "ok", message: `${j.name} ok` });
+        }
+        return errors;
+      }
+      case "apps_add_flathub": return "Flathub adicionado";
+      case "apps_repair": return "Flatpaks conferidos: tudo íntegro";
       case "global_themes": {
         const pv = (window.MOCK_EXTRA?.previews || {})["kitty.palette"] || { nord: { background: "#2e3440", foreground: "#d8dee9", color1: "#bf616a", color2: "#a3be8c", color3: "#ebcb8b", color4: "#81a1c1", color5: "#b48ead", color6: "#88c0d0" } };
         const pick = { nord: "kanagawa", dracula: "catppuccin-mocha", tokyo: "tokyonight-night", indigo: "sassa" };

@@ -88,7 +88,7 @@ function buildIndex() {
     ["Abrir a pasta de configurações", "settings.toml", "opendir", "", "pasta arquivo"],
     ["Sobre", "versão, registry, pasta de estado", "about", "", "versao"],
   ].forEach(([t, sub, name, kbd, extra]) => add("Ações", t, sub, () => act(name), extra, kbd));
-  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"], ["Perfis", "profiles", "Ctrl+7"]]
+  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"], ["Perfis", "profiles", "Ctrl+7"], ["Apps", "apps", "Ctrl+8"]]
     .forEach(([t, v, kbd]) => add("Ir para", t, "página", () => go(v), v, kbd));
 
   for (const m of catalog().filter(x => x.supported)) {
@@ -114,6 +114,7 @@ function buildIndex() {
       }
     }
   }
+  for (const a of S.APPS?.apps || []) add("Apps", `${a.installed.length ? "Ver" : "Instalar"} ${a.name}`, `${a.category} · ${a.description}`, async () => { (await import("../views/apps.js")).appsFind(a.name); go("apps"); }, `app ${a.id} ${a.category}`);
   for (const p of S.PROFILES || []) add("Perfis", `Usar o perfil ${p.name}`, p.description || (p.builtin ? "perfil pronto" : "seu perfil"), async () => { go("profiles"); (await import("../views/profiles.js")).profilesClick({ dataset: { pfuse: p.slug } }); }, `perfil ${p.slug}`);
   (S.HIST || []).filter(e => (e.kind === "settings" || e.kind === "restore") && e.before).slice(0, 8)
     .forEach(e => add("Desfazer", e.title, `mudança #${e.id}`, () => undo(e.id), "desfazer voltar historico"));
