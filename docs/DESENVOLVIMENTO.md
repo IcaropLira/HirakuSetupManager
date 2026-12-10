@@ -394,6 +394,39 @@ tempo, arquivos grandes, lixeira no padrão freedesktop com `.trashinfo`, links 
 - Terminal: `hiraku doctor [fix <id>]`, `hiraku clean [item [partes]]`,
   `hiraku bigfiles [MB] [--trash N…]`.
 
+## Dispositivos (Sistema › Dispositivos)
+
+Parte pura em `crates/hiraku-core/src/devices.rs` (saídas do `xrandr`, `kscreen-doctor -j`,
+`powerprofilesctl`, `pactl -f json`, `ratbagctl` e `openrgb --list-devices`; o formato de
+uma tela); rodar em `crates/hiraku-hub/src/devices.rs`. O Hiraku **não** fala protocolo de
+hardware: usa as ferramentas que já fazem isso (OpenRGB, Piper/libratbag), e aponta para
+elas na página Apps quando faltam.
+
+- **Telas**: o estado de uma tela vira um texto, `"1920x1080@60.00|normal|0,0|1.25|on"` ou
+  `"off"`. `display_apply` aplica e devolve o de antes **sem registrar**; a tela (ou o
+  `hiraku display`) pergunta "manter?" e, sem resposta em 15 s, chama `display_revert`.
+  Só `display_confirm` grava no Histórico (chave `display|backend|saída`). Recusa modo que
+  a tela não tem e desligar a única tela ligada. Quem muda: `xrandr` (X11) e
+  `kscreen-doctor` (KDE, X11 ou Wayland). No GNOME com Wayland só o próprio GNOME muda
+  (Mutter, por D-Bus com confirmação dele): aqui fica só para ver, lendo `/sys/class/drm`.
+- **Energia**: `powerprofilesctl` (chave `power|perfil`, com Desfazer) e as chaves do GNOME
+  de apagar a tela, suspender e botão de ligar.
+- **Mouse, touchpad e teclado**: a tabela `GNOME_DEVICES` em `desktop.rs`, pelo mesmo
+  caminho do gsettings da Área de trabalho (validação, releitura, Histórico). Layouts do
+  teclado são o tipo `layouts`: a lista `xkb` em ordem (o primeiro é o padrão); fontes que
+  não são `xkb` (ex.: `ibus`) ficam como estavam.
+- **Áudio**: `pactl` (PulseAudio ou PipeWire com pipewire-pulse): padrão, volume até 150%,
+  mudo. Muda na hora como o controle de volume e não vai para o Histórico.
+- **Mouse de jogo**: `ratbagctl` (vem com o Piper) para listar e mudar o DPI; botões e luzes
+  ficam no Piper.
+- **RGB**: `openrgb --noautoconnect` com modo estático na cor escolhida, em todos os
+  aparelhos ou em um; "Cor do tema" usa a cor principal do tema global. Perfis são os `.orp`
+  de `~/.config/OpenRGB`. Não vai para o Histórico (o OpenRGB não informa a cor de antes),
+  e a tela diz isso.
+- Terminal: `hiraku devices`, `hiraku display <tela> <LxA@Hz> [--rotate] [--scale] [--pos] | --off`,
+  `hiraku power <perfil>`, `hiraku audio output|input <nome> default|mute|unmute|<vol>`,
+  `hiraku rgb <#cor> [--device N]`, `hiraku rgb profile <nome>`.
+
 ## Área de trabalho, inicialização e serviços
 
 Parte pura em `crates/hiraku-core/src/desktop.rs` (qual desktop, formato GVariant do

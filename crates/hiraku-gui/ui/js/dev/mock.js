@@ -54,7 +54,20 @@ export const MOCK = {
   // área de trabalho, inicialização e serviços (backend simulado)
   sysState() {
     return this.sys ||= {
-      desktop: { color_scheme: "default", accent_color: "blue", gtk_theme: "Adwaita", wallpaper: "/usr/share/backgrounds/praia.jpg", font: "Cantarell 11", animations: "true" },
+      desktop: { color_scheme: "default", accent_color: "blue", gtk_theme: "Adwaita", wallpaper: "/usr/share/backgrounds/praia.jpg", font: "Cantarell 11", animations: "true",
+        idle_delay: "300", sleep_ac: "nothing", power_button: "suspend", mouse_speed: "0", mouse_natural: "false", tp_tap: "true", kb_layouts: "br,us" },
+      dv: {
+        displays: [
+          { name: "eDP-1", connected: true, enabled: true, primary: true, width: 1920, height: 1080, x: 0, y: 0, rotation: "normal", refresh: 60, scale: 1.25,
+            modes: [{ width: 1920, height: 1080, rates: [60, 48], preferred: true }, { width: 1600, height: 900, rates: [60], preferred: false }, { width: 1280, height: 720, rates: [60], preferred: false }] },
+          { name: "HDMI-1", connected: true, enabled: true, primary: false, width: 2560, height: 1440, x: 1920, y: 0, rotation: "normal", refresh: 144, scale: 1,
+            modes: [{ width: 2560, height: 1440, rates: [144, 120, 60], preferred: true }, { width: 1920, height: 1080, rates: [144, 60], preferred: false }] },
+        ],
+        power: "balanced",
+        out: [{ name: "alsa_output.pci.analog-stereo", description: "Alto-falantes", volume: 60, mute: false, default: true }, { name: "bluez_output.fone", description: "Fone Bluetooth", volume: 40, mute: false, default: false }],
+        in: [{ name: "alsa_input.pci.analog-stereo", description: "Microfone interno", volume: 80, mute: false, default: true }],
+        rgb: [{ id: 0, name: "ASUS Aura Motherboard", kind: "Placa-mãe", modes: ["Static", "Breathing"], mode: "Static" }, { id: 1, name: "Corsair Vengeance RGB", kind: "Memória", modes: ["Static"], mode: "Static" }],
+      },
       startup: [
         { id: "org.gnome.Evolution-alarm-notify.desktop", name: "Lembretes do Evolution", comment: "Avisos da agenda", exec: "/usr/libexec/evolution-alarm-notify", enabled: true, origin: "system", applies: true },
         { id: "discord.desktop", name: "Discord", comment: "", exec: "discord --start-minimized", enabled: true, origin: "user", applies: true },
@@ -70,6 +83,8 @@ export const MOCK = {
   sysGet(key) {
     const st = this.sysState(), [k, id, f] = key.split("|");
     if (k === "dk") return st.desktop[id];
+    if (k === "dp") { const x = st.dv.displays.find(d => d.name === id); return x.enabled ? `${x.width}x${x.height}@${x.refresh.toFixed(2)}|${x.rotation}|${x.x},${x.y}|${x.scale ?? ""}|on` : "off"; }
+    if (k === "pw") return st.dv.power;
     if (k === "st") { const it = st.startup.find(x => x.id === id); return it ? (it.enabled ? "on" : "off") : null; }
     if (k === "sv") return st.services.find(x => x.unit === id)?.[f];
     if (k === "tr") return this.mt.big.some(b => b.path === id) ? "aqui" : "lixeira";
@@ -78,6 +93,12 @@ export const MOCK = {
   sysPut(key, v) {
     const st = this.sysState(), [k, id, f] = key.split("|");
     if (k === "dk") st.desktop[id] = v;
+    if (k === "dp") {
+      const x = st.dv.displays.find(d => d.name === id);
+      if (v === "off") x.enabled = false;
+      else { const [m, rot, pos, sc] = v.split("|"), [wh, r] = m.split("@"), [w, h] = wh.split("x"), [px, py] = pos.split(","); Object.assign(x, { enabled: true, width: +w, height: +h, refresh: +r, rotation: rot, x: +px, y: +py, scale: sc ? +sc : null }); }
+    }
+    if (k === "pw") st.dv.power = v;
     if (k === "st") {
       const it = st.startup.find(x => x.id === id);
       if (v == null) st.startup = st.startup.filter(x => x.id !== id);
@@ -290,6 +311,49 @@ export const MOCK = {
         this.sysRec(`Área de trabalho: ${a.id}`, [line], [{ key: `dk|${a.id}`, before, after: a.value }]);
         return line.replace("Área de trabalho · ", "");
       }
+      case "devices_overview": {
+        const st = this.sysState(), d = st.desktop, v = st.dv, ch = (...xs) => xs.map(([value, label]) => ({ value, label }));
+        const row = (id, label, section, kind, choices, help = "") => ({ id, label, section, kind, value: d[id], choices, help });
+        return {
+          displays: { backend: "xrandr", can_change: true, note: null, displays: this.clone(v.displays) },
+          power: { profiles: ["power-saver", "balanced", "performance"], current: v.power, degraded: null },
+          settings: [
+            row("idle_delay", "Apagar a tela depois de", "Energia", "choice", ch(["0", "Nunca"], ["60", "1 minuto"], ["300", "5 minutos"], ["900", "15 minutos"])),
+            row("sleep_ac", "Suspender na tomada", "Energia", "choice", ch(["nothing", "Nunca"], ["suspend", "Suspender"])),
+            row("power_button", "Botão de ligar", "Energia", "choice", ch(["suspend", "Suspender"], ["interactive", "Perguntar"], ["hibernate", "Hibernar"], ["nothing", "Nada"])),
+            row("mouse_speed", "Velocidade", "Mouse", "choice", ch(["-0.5", "Devagar"], ["0", "Média"], ["0.5", "Rápida"])),
+            row("mouse_natural", "Rolagem natural", "Mouse", "bool", [], "A página segue o dedo, como no celular."),
+            row("tp_tap", "Tocar para clicar", "Touchpad", "bool", []),
+            row("kb_layouts", "Layouts", "Teclado", "layouts", ch(["br", "Português (Brasil)"], ["us", "Inglês (EUA)"], ["us+intl", "Inglês (EUA, internacional)"], ["pt", "Português (Portugal)"]), "O primeiro é o padrão. Super+Espaço troca."),
+          ],
+          audio: { available: true, outputs: this.clone(v.out), inputs: this.clone(v.in), note: null },
+          mice: null,
+          rgb: { installed: true, devices: this.clone(v.rgb), profiles: ["Trabalho", "Jogo"], note: null },
+          theme_color: "#7c5cff",
+        };
+      }
+      case "display_apply": {
+        const st = this.sysState(), x = st.dv.displays.find(d => d.name === a.output);
+        if (a.spec === "off" && st.dv.displays.filter(d => d.enabled).length <= 1) throw "não dá para desligar a única tela ligada";
+        const before = this.sysGet(`dp|${a.output}`); this.sysPut(`dp|${a.output}`, a.spec); this.dvLast = { x, before }; return before;
+      }
+      case "display_confirm": this.sysRec(`Tela ${a.output}`, [`Tela · ${a.output}: ${a.before} → ${a.after}`], [{ key: `dp|${a.output}`, before: a.before, after: a.after }]); return null;
+      case "display_revert": this.sysPut(`dp|${a.output}`, a.before); return null;
+      case "power_set": {
+        const before = this.sysState().dv.power; this.sysPut("pw|x", a.profile);
+        this.sysRec(`Energia: ${a.profile}`, [`Energia · perfil: ${before} → ${a.profile}`], [{ key: "pw|x", before, after: a.profile }]);
+        return `Perfil de energia: ${a.profile}`;
+      }
+      case "audio_set": {
+        const v = this.sysState().dv, list = a.what === "output" ? v.out : v.in, it = list.find(x => x.name === a.name);
+        if (!it) throw `não achei ${a.name}`;
+        if (a.action === "default") list.forEach(x => { x.default = x === it; });
+        if (a.action === "volume") it.volume = a.value;
+        if (a.action === "mute") it.mute = a.value > 0;
+        return null;
+      }
+      case "rgb_color": this.rgbLast = a; return `Iluminação em ${a.color}`;
+      case "rgb_profile": return `Perfil «${a.name}» carregado no OpenRGB`;
       case "startup_list": return this.sysState().startup.map(x => ({ ...x }));
       case "installed_apps": return [{ id: "org.mozilla.firefox.desktop", name: "Firefox", comment: "Navegador" }, { id: "discord.desktop", name: "Discord", comment: "Chat" }, { id: "org.gnome.Terminal.desktop", name: "Terminal", comment: "" }];
       case "startup_set": {

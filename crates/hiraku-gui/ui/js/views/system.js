@@ -8,6 +8,7 @@ import { S } from "../core/state.js";
 import { fail, toast } from "../core/util.js";
 import { guessLogo, icon, logoTile } from "../core/icons.js";
 import { hardwareHTML, startHardware } from "./hardware.js";
+import { bindDevices, devicesHTML } from "./devices.js";
 import { bindMaintenance, maintenanceHTML } from "./maintenance.js";
 
 const T = { tab: "overview", scope: "user", q: "", running: false };
@@ -77,10 +78,10 @@ export function viewSystem() {
   if (T.tab === "services" && !SVC[T.scope]) loadServices(T.scope).then(() => rerender());
   return `<div class="hx-wrap one"><div class="hx-main">
     <section class="hx-hero sm"><div class="hx-hmain"><h2>Sistema</h2>
-      <p class="mut">Como o computador está agora, o que abre quando você entra e o que roda em segundo plano. Nada aqui pede senha: só mexe na sua sessão. Cada mudança diz o que faz e fica no Histórico. A aparência da área de trabalho fica em Personalizar › Área de trabalho.</p></div></section>
-    <div class="ap-tools"><div class="seg sy-tabs"><button class="${T.tab === "overview" ? "on" : ""}" data-sytab="overview">${icon("gauge")} Visão geral</button><button class="${T.tab === "maint" ? "on" : ""}" data-sytab="maint">${icon("wrench")} Manutenção</button><button class="${T.tab === "startup" ? "on" : ""}" data-sytab="startup">${icon("rocket")} Inicialização${STARTUP ? ` (${STARTUP.filter(a => a.enabled && a.applies).length})` : ""}</button><button class="${T.tab === "services" ? "on" : ""}" data-sytab="services">${icon("server-cog")} Serviços</button></div>
-      ${T.tab === "overview" ? '<small class="mut hw-live">atualiza a cada 2 s</small>' : T.tab === "maint" ? `<button class="hx-btn ghost sm" data-mtreload title="Verificar de novo">${icon("rotate-cw")} Verificar de novo</button>` : `<button class="hx-btn ghost sm" data-syreload title="Ler de novo">${icon("rotate-cw")} Recarregar</button>`}</div>
-    <div class="cz-sec glass sy-body">${T.tab === "overview" ? `<div id="hw-body">${hardwareHTML()}</div>` : T.tab === "maint" ? `<div id="mt-body">${maintenanceHTML()}</div>` : T.tab === "startup" ? startupHTML() : servicesHTML()}</div></div></div>`;
+      <p class="mut">Como o computador está agora: hardware, manutenção, dispositivos, o que abre quando você entra e o que roda em segundo plano. Cada mudança diz o que faz e o que volta (pelo Histórico); o que pede senha avisa antes. A aparência da área de trabalho fica em Personalizar › Área de trabalho.</p></div></section>
+    <div class="ap-tools"><div class="seg sy-tabs"><button class="${T.tab === "overview" ? "on" : ""}" data-sytab="overview">${icon("gauge")} Visão geral</button><button class="${T.tab === "maint" ? "on" : ""}" data-sytab="maint">${icon("wrench")} Manutenção</button><button class="${T.tab === "devices" ? "on" : ""}" data-sytab="devices">${icon("monitor-cog")} Dispositivos</button><button class="${T.tab === "startup" ? "on" : ""}" data-sytab="startup">${icon("rocket")} Inicialização${STARTUP ? ` (${STARTUP.filter(a => a.enabled && a.applies).length})` : ""}</button><button class="${T.tab === "services" ? "on" : ""}" data-sytab="services">${icon("server-cog")} Serviços</button></div>
+      ${T.tab === "overview" ? '<small class="mut hw-live">atualiza a cada 2 s</small>' : T.tab === "devices" ? `<button class="hx-btn ghost sm" data-dvreload title="Ler de novo">${icon("rotate-cw")} Recarregar</button>` : T.tab === "maint" ? `<button class="hx-btn ghost sm" data-mtreload title="Verificar de novo">${icon("rotate-cw")} Verificar de novo</button>` : `<button class="hx-btn ghost sm" data-syreload title="Ler de novo">${icon("rotate-cw")} Recarregar</button>`}</div>
+    <div class="cz-sec glass sy-body">${T.tab === "overview" ? `<div id="hw-body">${hardwareHTML()}</div>` : T.tab === "devices" ? `<div id="dv-body">${devicesHTML()}</div>` : T.tab === "maint" ? `<div id="mt-body">${maintenanceHTML()}</div>` : T.tab === "startup" ? startupHTML() : servicesHTML()}</div></div></div>`;
 }
 
 /** Abre uma aba da página (de outro lugar do app). */
@@ -91,6 +92,7 @@ function rerender() { const v = $("#view"); if (S.VIEW !== "system" || !v) retur
 export function bindSystem() {
   if (T.tab === "overview") startHardware();
   if (T.tab === "maint") bindMaintenance();
+  if (T.tab === "devices") bindDevices();
   const q = $("#syq");
   if (q) q.oninput = () => { T.q = q.value.trim(); const l = $("#sy-list"); if (l) l.innerHTML = svcRows(); };
   const r = $("#syrun");

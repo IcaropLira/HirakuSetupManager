@@ -29,7 +29,7 @@ const APPS = {
   discord: "logos:discord-icon", telegram: "logos:telegram", slack: "logos:slack-icon", signal: "logos:signal", zoom: "logos:zoom-icon",
   steam: "logos:steam", lutris: ["simple-icons:lutris", "#ff9900"], heroic: ["simple-icons:heroicgameslauncher", "#4ba3d6"], prismlauncher: "lucide:box",
   bitwarden: ["simple-icons:bitwarden", "#175ddc"], keepassxc: ["simple-icons:keepassxc", "#6cac4d"], qbittorrent: ["simple-icons:qbittorrent", "#2f67ba"],
-  flatseal: "lucide:shield-check", bottles: "lucide:wine",
+  flatseal: "lucide:shield-check", bottles: "lucide:wine", piper: "lucide:mouse", openrgb: "lucide:lightbulb",
 };
 // Categoria -> ícone (app do Flathub fora do catálogo, ou sem logo)
 const CATEGORY = {
@@ -59,7 +59,8 @@ const UI = [
   "check", "arrow-up", "info", "play", "square", "rotate-cw", "ellipsis", "download", "trash-2", "pin", "pin-off", "external-link",
   "x", "plus", "shield-check", "triangle-alert", "circle-x", "circle-check", "skip-forward", "minus", "package", "eye",
   "folder-open", "wand-sparkles", "app-window", "power", "lock", "chevron-right", "clock", "upload", "copy", "scale", "type",
-  "keyboard", "wrench", "image", "badge-check", "hard-drive",
+  "keyboard", "mic-off", "wrench", "image", "badge-check", "hard-drive",
+  "mouse", "lightbulb", "volume-2", "volume-x", "mic", "sun", "plug", "touchpad", "monitor-cog",
   "cpu", "memory-stick", "battery", "battery-charging", "network", "thermometer", "fan", "usb", "gauge", "wifi", "activity",
 ];
 
