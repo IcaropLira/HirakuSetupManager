@@ -4,6 +4,7 @@ import { esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { catalog, enabled, modInfo, row } from "../core/util.js";
 import { icon, logo } from "../core/icons.js";
+import { extensionsHTML } from "./extensions.js";
 
 // Designações do filtro "Para" (vêm prontas do catálogo: as `tags` do manifest, mais o
 // que se deduz do próprio programa e das abas Descobrir em que ele aparece).
@@ -31,6 +32,7 @@ export function viewModules() {
     const tags = [
       r.installed ? `<span class="tag ok">${icon("check")} ${r.installed === "configs" ? "configs aplicadas" : esc(r.installed)}</span>` : `<span class="tag">não instalado</span>`,
       r.pin ? `<span class="tag acc">${icon("pin")} fixado ${esc(r.pin)}</span>` : "",
+      m.local ? `<span class="tag" title="Não é do registry oficial: veja Extensões locais, no fim da página">${icon("puzzle")} extensão local</span>` : "",
       st && last.status === "failed" ? `<span class="tag warn" title="${esc(last.error || "")}">${icon("triangle-alert")} falhou no último sync</span>` : "",
     ].join("");
     const main = [
@@ -64,5 +66,6 @@ export function viewModules() {
       <div class="bar md-tags" role="group" aria-label="Filtrar por para que serve"><span class="md-lbl">Para</span><button class="chip ${S.MOD_TAG ? "" : "on"}" data-modtag="">Tudo</button>${tagChips}</div>
       ${filtered ? `<div class="md-count mut">${shown} de ${mods.length} módulos${S.MOD_TAG ? ` · para ${esc(TAGS[S.MOD_TAG]?.[0] || S.MOD_TAG)}` : ""}${q ? ` · com “${esc(S.MOD_Q.trim())}”` : ""} <button class="lnk" data-modclear>Limpar filtros</button></div>` : ""}
     </div>
-    <div class="pj-grid">${cards || `<div class="hx-panel mut">Nenhum módulo com esses filtros. <button class="lnk" data-modclear>Limpar filtros</button></div>`}</div></div></div>`;
+    <div class="pj-grid md-grid">${cards || `<div class="hx-panel mut">Nenhum módulo com esses filtros. <button class="lnk" data-modclear>Limpar filtros</button></div>`}</div>
+    <section class="ex-sec" aria-label="Extensões locais">${extensionsHTML()}</section></div></div>`;
 }

@@ -85,6 +85,7 @@ export const MOCK = {
     if (k === "dk") return st.desktop[id];
     if (k === "dp") { const x = st.dv.displays.find(d => d.name === id); return x.enabled ? `${x.width}x${x.height}@${x.refresh.toFixed(2)}|${x.rotation}|${x.x},${x.y}|${x.scale ?? ""}|on` : "off"; }
     if (k === "pw") return st.dv.power;
+    if (k === "ex") return (st.ext || []).find(e => e.id === id)?.state === "allowed" ? "d" : null;
     if (k === "st") { const it = st.startup.find(x => x.id === id); return it ? (it.enabled ? "on" : "off") : null; }
     if (k === "sv") return st.services.find(x => x.unit === id)?.[f];
     if (k === "tr") return this.mt.big.some(b => b.path === id) ? "aqui" : "lixeira";
@@ -99,6 +100,7 @@ export const MOCK = {
       else { const [m, rot, pos, sc] = v.split("|"), [wh, r] = m.split("@"), [w, h] = wh.split("x"), [px, py] = pos.split(","); Object.assign(x, { enabled: true, width: +w, height: +h, refresh: +r, rotation: rot, x: +px, y: +py, scale: sc ? +sc : null }); }
     }
     if (k === "pw") st.dv.power = v;
+    if (k === "ex") { const e = (st.ext || []).find(x => x.id === id); if (e) e.state = v ? "allowed" : "pending"; }
     if (k === "st") {
       const it = st.startup.find(x => x.id === id);
       if (v == null) st.startup = st.startup.filter(x => x.id !== id);
@@ -311,6 +313,36 @@ export const MOCK = {
         this.sysRec(`Área de trabalho: ${a.id}`, [line], [{ key: `dk|${a.id}`, before, after: a.value }]);
         return line.replace("Área de trabalho · ", "");
       }
+      case "extensions_list": {
+        const st = this.sysState();
+        if (!st.ext) st.ext = [
+          { id: "meu-htop", name: "Meu htop", description: "htop com as cores do Ícaro", state: "pending", problem: null, dir: "~/.config/hiraku/extensions/meu-htop", enabled: false,
+            permissions: { packages: { apt: ["htop"], dnf: ["htop"] }, downloads: ["github.com"], remote_scripts: false, commands: ["hooks/cores.sh"], root_commands: false, files: ["~/.config/htop/htoprc", "~/.local/bin/htop"], outside_home: false } },
+          { id: "notas", name: "Notas rápidas", description: "Atalho nb para anotar no terminal", state: "allowed", problem: null, dir: "~/.config/hiraku/extensions/notas", enabled: true,
+            permissions: { packages: {}, downloads: [], remote_scripts: false, commands: [], root_commands: false, files: ["~/.config/notas/config"], outside_home: false } },
+          { id: "quebrada", name: "quebrada", description: "", state: "broken", problem: "falta o module.toml", dir: "~/.config/hiraku/extensions/quebrada", enabled: false,
+            permissions: { packages: {}, downloads: [], remote_scripts: false, commands: [], root_commands: false, files: [], outside_home: false } },
+        ];
+        return this.clone(st.ext);
+      }
+      case "extension_allow": case "extension_revoke": {
+        const st = this.sysState(), e = (st.ext || []).find(x => x.id === a.id);
+        if (!e) throw `extensão '${a.id}' não encontrada`;
+        if (e.state === "broken") throw `${a.id} tem um problema: ${e.problem}`;
+        const before = e.state === "allowed" ? "d" : null, allow = cmd === "extension_allow";
+        e.state = allow ? "allowed" : "pending";
+        this.sysRec(`Extensão «${e.name}» ${allow ? "permitida" : "sem permissão"}`, [`Extensões · ${e.id}: ${allow ? "permitida" : "sem permissão"}`], [{ key: `ex|${e.id}`, before, after: allow ? "d" : null }]);
+        return allow ? `${e.name}: permitida. Habilite em Módulos para entrar no sync.` : `${e.name}: permissão retirada`;
+      }
+      case "extension_new": {
+        const st = this.sysState();
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) throw `id inválido '${a.id}'`;
+        if (this.cat().some(m => m.id === a.id) || (st.ext || []).some(e => e.id === a.id)) throw `já existe '${a.id}'`;
+        (st.ext ||= []).push({ id: a.id, name: a.name || a.id, description: "O que esta extensão faz, em uma frase", state: "pending", problem: null, dir: `~/.config/hiraku/extensions/${a.id}`, enabled: false,
+          permissions: { packages: {}, downloads: [], remote_scripts: false, commands: [], root_commands: false, files: [`~/.config/${a.id}/exemplo.conf`], outside_home: false } });
+        return `/home/voce/.config/hiraku/extensions/${a.id}`;
+      }
+      case "extension_open": this.opened = a.id ?? ""; return null;
       case "devices_overview": {
         const st = this.sysState(), d = st.desktop, v = st.dv, ch = (...xs) => xs.map(([value, label]) => ({ value, label }));
         const row = (id, label, section, kind, choices, help = "") => ({ id, label, section, kind, value: d[id], choices, help });

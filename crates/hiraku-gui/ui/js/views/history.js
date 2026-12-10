@@ -126,7 +126,7 @@ export async function historyClick(t) {
     const sys = (S.HIST || []).find(x => x.id === Number(d.hundo))?.kind === "system";
     try {
       const r = await call("history_restore", { id: Number(d.hundo), undo: true });
-      if (sys) { (await import("../components/desktop-look.js")).forgetDesktop(); (await import("./system.js")).forgetSystem(); (await import("./maintenance.js")).forgetMaintenance(); (await import("./devices.js")).forgetDevices(); }
+      if (sys) { (await import("../components/desktop-look.js")).forgetDesktop(); (await import("./system.js")).forgetSystem(); (await import("./maintenance.js")).forgetMaintenance(); (await import("./devices.js")).forgetDevices(); (await import("./extensions.js")).forgetExtensions(); }
       await afterRestore(r);
     }
     catch (e) { fail(e); t.disabled = false; }

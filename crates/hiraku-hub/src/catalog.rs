@@ -61,6 +61,8 @@ pub struct ModuleInfo {
     pub discover: Vec<String>,
     /// Designações para o filtro (vim, tmux, kitty, terminal...).
     pub tags: Vec<String>,
+    /// Extensão local (não é do registry oficial).
+    pub local: bool,
     /// Estilos prontos (Bruto, Competição, Full...).
     pub presets: Vec<PresetInfo>,
 }
@@ -95,6 +97,7 @@ pub fn build_catalog(manifests: &[(Manifest, PathBuf)], os: Os) -> Vec<ModuleInf
             homepage: m.homepage.clone(),
             discover: m.discover.clone(),
             tags: m.designations(),
+            local: false,
             presets: m
                 .presets
                 .iter()
@@ -427,6 +430,7 @@ mod tests {
             homepage: None,
             discover: Vec::new(),
             tags: Vec::new(),
+            local: false,
             presets: Vec::new(),
         };
         let cat = vec![

@@ -543,6 +543,7 @@ mod tests {
             registry_version: 0,
             registry_source: "local".to_string(),
             registry_override: None,
+            extensions: Vec::new(),
             origin: "app".to_string(),
         };
         (tmp, s)

@@ -10,7 +10,7 @@
 pub mod app;
 pub mod wizard;
 
-pub use hiraku_hub::{apps, catalog, devices, hardware, maintenance, services};
+pub use hiraku_hub::{apps, catalog, devices, extensions as ext, hardware, maintenance, services};
 pub mod ui;
 
 use std::sync::mpsc::{Receiver, TryRecvError};

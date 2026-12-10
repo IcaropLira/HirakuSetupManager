@@ -12,6 +12,7 @@ pub mod apps;
 pub mod catalog;
 pub mod desktop;
 pub mod devices;
+pub mod extensions;
 pub mod hardware;
 pub mod maintenance;
 pub mod health;

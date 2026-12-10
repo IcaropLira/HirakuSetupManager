@@ -169,6 +169,27 @@ com valores de uma lista fechada (`KNOWN_TAGS` em `manifest.rs`: `vim`, `tmux`, 
 (`nvim` → Vim e Neovim) e as abas Descobrir em que ele aparece (`discover = ["tmux"]` →
 tmux). Ex.: `tags = ["git", "terminal"]`. No terminal: `hiraku modules --para tmux`.
 
+## Extensões locais (Fase 4)
+
+Guia para quem escreve uma: [EXTENSOES.md](EXTENSOES.md). Por dentro:
+
+- `crates/hiraku-core/src/extensions.rs`:
+  - `scan` lê `<config>/extensions/*/module.toml`, valida o manifest, recusa o id de um módulo
+    oficial e confere que `src` e `script` existem;
+  - `digest` é o hash da pasta (caminho e bytes de cada arquivo, sem seguir links);
+  - `Permissions::of` monta, do manifest, o que a extensão pode fazer;
+  - `Trust` (`extensions-trust.toml` no estado) guarda id → hash permitido;
+  - `with_extensions` junta as permitidas e com o hash igual aos manifests do registry;
+  - `hold_back` tira do sync as habilitadas que não podem rodar, com uma nota (em vez do
+    erro "não existe no registry").
+- O `Services::reload_registry` (app e TUI) e o `hiraku sync` (inclusive o agendado) usam
+  `with_extensions`; o catálogo marca `local = true`.
+- `crates/hiraku-hub/src/extensions.rs`: listar, permitir, revogar e criar. Permitir e
+  revogar gravam no Histórico com a chave `ext|<id>|<pasta de estado>`; o Desfazer volta o
+  hash de antes. Se a pasta tiver mudado, a extensão volta como "mudou desde a permissão".
+- App: seção no fim de Módulos (`ui/js/views/extensions.js`), com o diálogo que lista as
+  permissões e o de criar (o id é sugerido pelo nome). Terminal: `hiraku ext`.
+
 ## Vários componentes por módulo
 
 `[[install]]` com o mesmo `group` (padrão `main`) são **alternativas**: vale o primeiro que

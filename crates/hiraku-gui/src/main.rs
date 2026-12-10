@@ -641,6 +641,10 @@ struct Restored {
 #[tauri::command]
 fn history_restore(state: State<AppState>, id: u64, undo: bool) -> Res<Restored> {
     let (message, modules) = services(&state)?.history_restore(id, undo)?;
+    // Pode ter sido a permissão de uma extensão: relê para o sync ver a mudança.
+    if let Ok(mut s) = state.services.lock() {
+        let _ = s.reload_registry();
+    }
     Ok(Restored { message, modules })
 }
 
@@ -896,6 +900,43 @@ fn resolve_dependencies(state: State<AppState>, modules: Vec<String>) -> Res<Vec
     Ok(with_dependencies(&catalog, &modules))
 }
 
+// ------------------------------------------------------------------ extensões locais
+
+#[tauri::command]
+fn extensions_list(state: State<AppState>) -> Res<Vec<hiraku_hub::extensions::ExtInfo>> {
+    let mut s = state.services.lock().map_err(|e| e.to_string())?;
+    s.reload_registry()?; // a pessoa pode ter mexido nos arquivos
+    Ok(s.extensions_list())
+}
+
+#[tauri::command]
+fn extension_allow(state: State<AppState>, id: String) -> Res<String> {
+    state.services.lock().map_err(|e| e.to_string())?.extension_allow(&id)
+}
+
+#[tauri::command]
+fn extension_revoke(state: State<AppState>, id: String) -> Res<String> {
+    state.services.lock().map_err(|e| e.to_string())?.extension_revoke(&id)
+}
+
+#[tauri::command]
+fn extension_new(state: State<AppState>, id: String, name: String) -> Res<String> {
+    state.services.lock().map_err(|e| e.to_string())?.extension_new(&id, &name)
+}
+
+/// Abre a pasta de uma extensão (ou a das extensões, sem id) no gerenciador de arquivos.
+#[tauri::command]
+fn extension_open(state: State<AppState>, id: Option<String>) -> Res<()> {
+    let s = services(&state)?;
+    let base = s.extensions_dir();
+    let dir = match id {
+        Some(id) if hiraku_core::manifest::is_valid_module_id(&id) => base.join(id),
+        Some(_) => return Err("id inválido".to_string()),
+        None => base,
+    };
+    open_dir(&s, &dir)
+}
+
 #[tauri::command]
 fn open_config_dir(state: State<AppState>) -> Res<()> {
     let s = services(&state)?;
@@ -904,14 +945,18 @@ fn open_config_dir(state: State<AppState>) -> Res<()> {
         .parent()
         .map(PathBuf::from)
         .ok_or("pasta de configuração desconhecida")?;
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    open_dir(&s, &dir)
+}
+
+fn open_dir(s: &Services, dir: &std::path::Path) -> Res<()> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let opener = match s.env.os {
         hiraku_core::Os::Macos => "open",
         hiraku_core::Os::Windows => "explorer",
         _ => "xdg-open",
     };
     std::process::Command::new(opener)
-        .arg(&dir)
+        .arg(dir)
         .spawn()
         .map(|_| ())
         .map_err(|e| format!("não consegui abrir {}: {e}", dir.display()))
@@ -995,6 +1040,11 @@ fn main() -> ExitCode {
             global_themes,
             apply_global_theme,
             devices_overview,
+            extensions_list,
+            extension_allow,
+            extension_revoke,
+            extension_new,
+            extension_open,
             display_apply,
             display_confirm,
             display_revert,

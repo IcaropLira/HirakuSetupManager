@@ -147,6 +147,11 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   bordas do lazygit, lado a lado e tema do delta, busca do atuin, tema do zellij, colunas
   do lf, e no shell os atalhos (ls/cat/cd) que dá para desligar. O menu de programas tem o
   mesmo filtro **Para** da página Módulos.
+- **Extensões locais**: módulos seus, no mesmo formato dos oficiais, em
+  `~/.config/hiraku/extensions/<id>/`. Nenhuma roda antes de você ver o que ela pode fazer
+  (pacotes, downloads, scripts, arquivos) e permitir; se algum arquivo mudar, a permissão
+  cai até você rever. Em Módulos › Extensões locais, ou `hiraku ext new|show|allow|revoke`.
+  Guia: [docs/EXTENSOES.md](docs/EXTENSOES.md).
 - **Descobrir** (uma aba em cada programa): plugins e programas que combinam com ele,
   desligados até você ligar — sessões que sobrevivem ao reboot no tmux (resurrect/continuum),
   sessões rápidas (sessionist), menu com busca (tmux-fzf), abrir seleção (tmux-open) e salvar

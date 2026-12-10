@@ -30,7 +30,7 @@ import { wzOpen } from "../views/wizard.js";
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-modtag],[data-modclear],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel],[data-glth],[data-glfont],[data-glfilter],[data-aptab],[data-apcat],[data-apreset],[data-apsrc],[data-apinst],[data-apupd],[data-aprm],[data-apinfo],[data-apoupd],[data-aporm],[data-apopin],[data-apclear],[data-apbatch],[data-apall],[data-aprepos],[data-apfpsetup],[data-aprefresh],[data-apflh],[data-aphit],[data-aphitinfo],[data-dkseg],[data-dkapply],[data-dklay],[data-sytab],[data-syscope],[data-syreload],[data-stadd],[data-strm],[data-svact],[data-hwkill],[data-mtfix],[data-mtgo],[data-mtclean],[data-mtbig],[data-mttrash],[data-mtapp],[data-mtreload],[data-dvapply],[data-dvoff],[data-dvpower],[data-dvmute],[data-dvrgb],[data-dvrgbp],[data-dvapp],[data-dvreload]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-modtag],[data-modclear],[data-exreview],[data-exrevoke],[data-exnew],[data-exopen],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel],[data-glth],[data-glfont],[data-glfilter],[data-aptab],[data-apcat],[data-apreset],[data-apsrc],[data-apinst],[data-apupd],[data-aprm],[data-apinfo],[data-apoupd],[data-aporm],[data-apopin],[data-apclear],[data-apbatch],[data-apall],[data-aprepos],[data-apfpsetup],[data-aprefresh],[data-apflh],[data-aphit],[data-aphitinfo],[data-dkseg],[data-dkapply],[data-dklay],[data-sytab],[data-syscope],[data-syreload],[data-stadd],[data-strm],[data-svact],[data-hwkill],[data-mtfix],[data-mtgo],[data-mtclean],[data-mtbig],[data-mttrash],[data-mtapp],[data-mtreload],[data-dvapply],[data-dvoff],[data-dvpower],[data-dvmute],[data-dvrgb],[data-dvrgbp],[data-dvapp],[data-dvreload]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -49,6 +49,7 @@ export function bindView() {
     if (t.hasAttribute("data-fixalias")) return fixAlias();
     if (d.filter) { S.MOD_FILTER = d.filter; return render(); }
     if (d.modtag !== undefined) { S.MOD_TAG = d.modtag; return render(); }
+    if (d.exreview || d.exrevoke || d.exnew !== undefined || d.exopen !== undefined) return (await import("../views/extensions.js")).extensionsClick(t);
     if (t.hasAttribute("data-modclear")) { S.MOD_TAG = ""; S.MOD_Q = ""; S.MOD_FILTER = "all"; return render(); }
     if (d.pin) return pinDialog(d.pin);
     if (d.apply) return runSync(d.apply);
