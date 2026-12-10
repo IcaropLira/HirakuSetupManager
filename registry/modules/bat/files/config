@@ -1,0 +1,6 @@
+# Gerado pelo hiraku (módulo bat). Mude pelo app: Personalizar › bat,
+# ou: hiraku set bat theme=Nord
+--theme="{{ theme }}"
+--style="{{ style }}"
+--italic-text={{ italic }}
+--paging={{ paging }}

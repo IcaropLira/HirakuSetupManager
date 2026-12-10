@@ -9,6 +9,7 @@ import { tile } from "../core/consts.js";
 import { esc } from "../core/dom.js";
 import { S, UI } from "../core/state.js";
 import { enabled, optValue, sortedSpecs } from "../core/util.js";
+import { TAGS, tagsOf } from "./modules.js";
 
 // ------------------------------------------------------------------ áreas do Personalizar
 // Seções agrupadas por categoria: primeiro escolhe "o quê" (Visual, Layout, Edição...),
@@ -22,6 +23,7 @@ export const SEC_CAT = {
   "Central": "Recursos", "Plugins": "Recursos", [DISC]: "Recursos",
   "Avançado": "Avançado",
   "Cores e fundo": "Visual", "Fonte": "Visual", "Janela": "Visual", "Cursor": "Visual", "Abas": "Visual",
+  "Visual": "Visual", "Boas-vindas": "Visual", "Aparência": "Visual", "Uso": "Recursos", "Geral": "Recursos",
 };
 export const CAT_ORDER = ["Visual", "Layout", "Edição", "Atalhos", "Recursos", "Avançado", "Outros"];
 export const CAT_ICON = { Visual: "drop", Layout: "split", "Edição": "pen", Atalhos: "bolt", Recursos: "cube", "Avançado": "terminal", Outros: "sparkle" };
@@ -45,8 +47,17 @@ export const SEC_INFO = {
 };
 export const catOf = sec => SEC_CAT[sec] || "Outros";
 
+// Filtro "Para" do rail (mesmas designações da página Módulos).
+function railFilter(mods) {
+  const tags = Object.keys(TAGS).filter(t => mods.some(m => tagsOf(m).has(t)));
+  if (mods.length < 8 || !tags.length) return "";
+  return `<label class="cz-for"><span>Para</span><select class="txt" id="czfor" aria-label="Mostrar só os programas de">
+    <option value="">Todos (${mods.length})</option>${tags.map(t => `<option value="${t}" ${S.CZ_TAG === t ? "selected" : ""}>${esc(TAGS[t][0])} (${mods.filter(m => tagsOf(m).has(t)).length})</option>`).join("")}</select></label>`;
+}
+const railMods = mods => S.CZ_TAG ? mods.filter(m => tagsOf(m).has(S.CZ_TAG)) : mods;
+
 function railHTML(mods) {
-  return mods.map(x => {
+  return railFilter(mods) + railMods(mods).map(x => {
     const n = changedCount(x);
     return `<button class="cz-item ${x.id === S.CZ_MOD ? "on" : ""}" data-czmod="${x.id}">${tile(x, "sm")}<span><b>${esc(x.name)}</b><small>${x.options.length} opções${n ? ` · <em>${n} alterada${n > 1 ? "s" : ""}</em>` : ""}</small></span></button>`;
   }).join("");
@@ -55,7 +66,8 @@ function railHTML(mods) {
 export function viewCustom() {
   const mods = customMods();
   if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
-  if (S.CZ_MOD !== GLOBAL && S.CZ_MOD !== DESKTOP && !mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
+  if (S.CZ_TAG && !railMods(mods).length) S.CZ_TAG = "";
+  if (S.CZ_MOD !== GLOBAL && S.CZ_MOD !== DESKTOP && !railMods(mods).some(m => m.id === S.CZ_MOD)) S.CZ_MOD = railMods(mods)[0].id;
   const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="ic-tile sm">${icon("layers")}</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`
     + `<button class="cz-item gl-item ${S.CZ_MOD === DESKTOP ? "on" : ""}" data-czmod="${DESKTOP}"><span class="ic-tile sm">${icon("monitor")}</span><span><b>Área de trabalho</b><small>tema do sistema, papel de parede</small></span></button>`;
   if (S.CZ_MOD === GLOBAL || S.CZ_MOD === DESKTOP) {

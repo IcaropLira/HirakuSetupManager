@@ -10,21 +10,84 @@ tags = ["shell", "terminal"]
 type = "choice"
 values = ["none", "fastfetch", "neofetch"]
 default = "none"
+label = "Ao abrir o terminal"
+section = "Boas-vindas"
 description = "Programa exibido ao abrir um shell (precisa estar instalado)"
+[options.visualizer.labels]
+none = "Nada"
+fastfetch = "Resumo do sistema (fastfetch)"
+neofetch = "Resumo do sistema (neofetch)"
 
 [options.fastfetch_color]
 type = "string"
 default = "@33"
-description = "Cor do fastfetch (código do --color)"
+label = "Cor do fastfetch"
+section = "Boas-vindas"
+description = "Código do --color do fastfetch."
 
 [options.neofetch_color]
 type = "string"
 default = "4"
-description = "Cor do neofetch (--ascii_colors)"
+label = "Cor do neofetch"
+section = "Boas-vindas"
+description = "Número do --ascii_colors do neofetch."
+
+[options.alias_ls]
+type = "bool"
+default = true
+label = "ls mostra ícones e pastas primeiro (eza)"
+section = "Atalhos"
+description = "Com o eza instalado, ls, ll, la e lt usam o eza. Desligado, o ls é o de sempre."
+
+[options.alias_cat]
+type = "bool"
+default = true
+label = "cat com cores (bat)"
+section = "Atalhos"
+description = "Com o bat instalado, cat mostra o arquivo com realce de sintaxe. catcode continua sendo o cat cru."
+
+[options.alias_cd]
+type = "bool"
+default = true
+label = "cd lembra as pastas (zoxide)"
+section = "Atalhos"
+description = "Com o zoxide instalado, cd vira z: cd proj vai para a pasta mais usada com proj no nome. Desligado, o z continua disponível e o cd é o normal."
+
+[options.plugin_autosuggest]
+type = "bool"
+default = false
+label = "Sugestões enquanto digita (zsh-autosuggestions)"
+section = "Descobrir"
+description = "Só no zsh. Mostra em cinza o resto do comando, tirado do seu histórico; seta para a direita aceita."
+link = "https://github.com/zsh-users/zsh-autosuggestions"
+
+[options.plugin_syntax]
+type = "bool"
+default = false
+label = "Comandos coloridos enquanto digita (zsh-syntax-highlighting)"
+section = "Descobrir"
+description = "Só no zsh. Comando que existe fica verde, que não existe fica vermelho, antes de apertar Enter."
+link = "https://github.com/zsh-users/zsh-syntax-highlighting"
+
+[options.plugin_history_search]
+type = "bool"
+default = false
+label = "Seta para cima busca pelo que já digitou (history-substring-search)"
+section = "Descobrir"
+description = "Só no zsh. Digite git e aperte a seta para cima: só aparecem comandos com git. Se o atuin estiver com a seta para cima, ele tem prioridade."
+link = "https://github.com/zsh-users/zsh-history-substring-search"
+
+# Baixa os plugins do zsh ligados na aba Descobrir.
+[[hook]]
+name = "plugins"
+script = "hooks/plugins.sh"
+needs = ["git"]
+optional = true
 
 [[config]]
 src = "files/shellrc.sh"
 dest = { unix = "~/.config/dotfiles-shell/shellrc.sh" }
+template = true
 
 [[config]]
 src = "files/visualizer.sh"

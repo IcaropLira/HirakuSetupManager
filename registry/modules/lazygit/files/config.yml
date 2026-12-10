@@ -1,0 +1,13 @@
+# Gerado pelo hiraku (módulo lazygit). Mude pelo app: Personalizar › lazygit,
+# ou: hiraku set lazygit border=single
+gui:
+  nerdFontsVersion: "{{ nerd_icons }}"
+  border: {{ border }}
+  showFileTree: {{ file_tree }}
+  showRandomTip: {{ tips }}
+  mouseEvents: {{ mouse }}
+git:
+  autoFetch: {{ auto_fetch }}
+confirmOnQuit: {{ confirm_quit }}
+update:
+  method: never

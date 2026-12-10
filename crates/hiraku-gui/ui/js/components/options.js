@@ -288,7 +288,7 @@ export function liveChange(spec, value) {
     APPLY[spec.module] = setTimeout(() => runSync(spec.module, { quiet: true }), 700);
   }, 150);
 }
-export const CUSTOM_ORDER = ["kitty", "tmux", "nvim", "vim", "shell"];
+export const CUSTOM_ORDER = ["kitty", "tmux", "nvim", "vim", "shell", "zellij", "fzf", "bat", "lazygit", "delta", "atuin", "lf"];
 export function customMods() {
   const rank = id => { const i = CUSTOM_ORDER.indexOf(id); return i < 0 ? 99 : i; };
   return catalog().filter(m => m.supported && m.options.length).sort((a, b) => rank(a.id) - rank(b.id));

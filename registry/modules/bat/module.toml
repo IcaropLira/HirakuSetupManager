@@ -41,3 +41,54 @@ provides = ["bat"]
 when = { os = "windows" }
 method = "pkg"
 names = { scoop = "bat" }
+
+# ---------------------------------------------------------------- opções
+# Vão para ~/.config/bat/config (o bat lê sozinho; o delta usa os mesmos temas).
+
+[[config]]
+src = "files/config"
+dest = { unix = "~/.config/bat/config" }
+template = true
+
+[options.theme]
+type = "choice"
+values = ["Monokai Extended", "Dracula", "Nord", "gruvbox-dark", "OneHalfDark", "TwoDark", "Solarized (dark)", "Visual Studio Dark+", "GitHub", "OneHalfLight", "Solarized (light)", "ansi"]
+default = "Monokai Extended"
+label = "Tema"
+section = "Visual"
+description = "ansi usa as cores do próprio terminal (combina com a paleta do kitty)."
+
+[options.style]
+type = "choice"
+values = ["full", "numbers,changes,header", "numbers", "plain"]
+default = "numbers,changes,header"
+label = "O que mostrar em volta"
+section = "Visual"
+[options.style.labels]
+full = "Tudo (bordas, cabeçalho, números, mudanças do git)"
+"numbers,changes,header" = "Nome do arquivo, números e mudanças do git"
+numbers = "Só os números das linhas"
+plain = "Só o texto"
+
+[options.italic]
+type = "choice"
+values = ["always", "never"]
+default = "always"
+label = "Itálico nos comentários"
+section = "Visual"
+description = "Desligue se o terminal mostrar o itálico estranho."
+[options.italic.labels]
+always = "Ligado"
+never = "Desligado"
+
+[options.paging]
+type = "choice"
+values = ["auto", "never", "always"]
+default = "auto"
+label = "Paginar arquivos longos"
+section = "Uso"
+description = "O cat do shell continua sem paginar (o alias usa --paging=never)."
+[options.paging.labels]
+auto = "Quando não couber na tela"
+never = "Nunca"
+always = "Sempre"

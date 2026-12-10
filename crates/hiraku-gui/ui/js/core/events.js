@@ -99,6 +99,7 @@ export function bindView() {
       return reload();
     }
     if (e.target.id === "glicons") return globalIcons(e.target.checked);
+    if (e.target.id === "czfor") { S.CZ_TAG = e.target.value; return render(); }
     if (e.target.dataset.dk || e.target.dataset.dklayadd) return desktopChange(e.target);
     if (e.target.id === "live") { UI.live = e.target.checked; saveUI(); toast(UI.live ? "Aplicar ao vivo: ligado" : "Aplicar ao vivo: desligado — revise e aplique quando quiser"); render(); }
   };

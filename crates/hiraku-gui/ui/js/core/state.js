@@ -10,6 +10,7 @@ export const S = {
   MOD_FILTER: "all",
   MOD_TAG: "",     // filtro "Para" da página Módulos (vim, tmux, kitty...)
   MOD_Q: "",       // busca da página Módulos
+  CZ_TAG: "",      // filtro "Para" do Personalizar
   CZ_MOD: null,  // programa aberto em Personalizar
   ALIAS: null,  // linhas `alias vim=nvim` achadas nos arquivos do shell
   CZ_SEC: {},  // seção aberta em cada programa

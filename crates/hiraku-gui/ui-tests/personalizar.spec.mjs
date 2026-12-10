@@ -70,3 +70,34 @@ test("alias vim=nvim: aviso e correção", async ({ page }) => {
   await page.locator("[data-fixalias]").click();
   await expect(page.locator(".ps-alias")).toHaveCount(0);
 });
+
+test("tmux: estilos de uso e aparência sem prévia de editor, e plugins novos no Descobrir", async ({ page }) => {
+  await openHub(page);
+  await openModule(page, "tmux");
+  await expect(page.locator(".ps .ep")).toHaveCount(0); // a prévia é só do Vim/Neovim
+  await expect(page.locator(".ps-group h4").first()).toContainText("Uso");
+  await page.locator("[data-preset='classico']").click();
+  await expect(page.locator("[data-preset='classico']")).toHaveClass(/on/);
+  await page.locator("[data-preset='barra-nord']").click();
+  await expect(page.locator("[data-preset='barra-nord']")).toHaveClass(/on/);
+  await expect(page.locator("[data-preset='classico']")).toHaveClass(/on/);
+  const o = (await mockSettings(page)).options.tmux;
+  expect([o.prefix, o.mouse, o.accent]).toEqual(["C-b", "false", "#88c0d0"]);
+  await page.locator("[data-czcat='Recursos']").click();
+  await page.locator("[data-czsec='Descobrir']").click();
+  await page.locator(".dc-card", { hasText: "sessionist" }).locator("input[data-bool]").check({ force: true });
+  await expect.poll(async () => (await mockSettings(page)).options.tmux?.plugin_sessionist).toBe("true");
+});
+
+test("Personalizar: filtro Para no menu de programas", async ({ page }) => {
+  await openHub(page);
+  await go(page, "custom");
+  const items = page.locator(".cz-item:not(.gl-item)");
+  const all = await items.count();
+  await page.locator("#czfor").selectOption("git");
+  await expect(items).toHaveCount(2);
+  await expect(items.filter({ hasText: "delta" })).toHaveCount(1);
+  await expect(page.locator(".cz-item.on")).toContainText("lazygit"); // abre o primeiro da lista filtrada
+  await page.locator("#czfor").selectOption("");
+  await expect(items).toHaveCount(all);
+});

@@ -298,3 +298,110 @@ name = "reload-config"
 script = "hooks/reload-config.sh"
 needs = ["pkill"]
 optional = true
+
+# ---------------------------------------------------------------- estilos prontos
+# Um clique troca várias opções de uma vez (o resto fica como está). "Uso" mexe na
+# janela, na fonte e no cursor; "Aparência", nas cores e na transparência.
+
+[[preset]]
+id = "icaro"
+name = "Do Ícaro"
+group = "recursos"
+icon = "star"
+tag = "o padrão do hiraku"
+description = "JetBrains Mono, abas powerline arredondadas embaixo e cursor em barra com rastro."
+includes = ["JetBrains Mono 11,5", "Abas powerline embaixo", "Cursor barra piscando, com rastro"]
+[preset.options]
+font_family = "JetBrainsMono Nerd Font"
+font_size = "115"
+padding = "26"
+hide_decorations = "false"
+cursor_shape = "beam"
+cursor_blink = "0.5"
+cursor_trail = "true"
+tab_bar_style = "powerline"
+tab_powerline_style = "round"
+tab_bar_edge = "bottom"
+
+[[preset]]
+id = "foco"
+name = "Foco"
+group = "recursos"
+icon = "eyeoff"
+tag = "só o texto"
+description = "Sem barra de título, sem abas e com cursor parado: nada pisca nem chama atenção."
+includes = ["Sem barra de título nem abas", "Mais espaço em volta do texto", "Cursor bloco parado, sem rastro"]
+[preset.options]
+hide_decorations = "true"
+tab_bar_style = "hidden"
+padding = "40"
+cursor_shape = "block"
+cursor_blink = "0"
+cursor_trail = "false"
+
+[[preset]]
+id = "ligaduras"
+name = "Programação"
+group = "recursos"
+icon = "terminal"
+tag = "ligaduras e abas em cima"
+description = "Fira Code com ligaduras (!= vira ≠, => vira ⇒), desligadas só sob o cursor para editar sem susto."
+includes = ["Fira Code com ligaduras", "Abas inclinadas em cima", "Cursor barra"]
+[preset.options]
+font_family = "FiraCode Nerd Font"
+ligatures = "cursor"
+tab_bar_style = "slant"
+tab_bar_edge = "top"
+cursor_shape = "beam"
+
+[[preset]]
+id = "vidro"
+name = "Vidro"
+group = "aparencia"
+icon = "glass"
+tag = "transparente com desfoque"
+description = "Fundo azul-marinho bem transparente, com o desfoque do que está atrás."
+includes = ["Paleta Navy", "80% de opacidade", "Desfoque 18"]
+[preset.options]
+palette = "navy"
+opacity = "80"
+blur = "18"
+
+[[preset]]
+id = "solido"
+name = "Sólido"
+group = "aparencia"
+icon = "screen"
+tag = "sem transparência"
+description = "Fundo opaco, melhor para ler por horas e para gravar a tela."
+includes = ["Paleta Tokyo Night", "Sem transparência nem desfoque"]
+[preset.options]
+palette = "tokyo"
+opacity = "100"
+blur = "0"
+
+[[preset]]
+id = "oled"
+name = "OLED"
+group = "aparencia"
+icon = "moon"
+tag = "preto de verdade"
+description = "Fundo preto puro: economiza bateria em telas OLED e combina com o modo escuro do sistema."
+includes = ["Paleta OLED", "Sem transparência"]
+[preset.options]
+palette = "oled"
+opacity = "100"
+blur = "0"
+
+[[preset]]
+id = "claro"
+name = "Claro"
+group = "aparencia"
+icon = "sun"
+tag = "para ambientes iluminados"
+description = "Paleta Solarized clara, opaca, para usar de dia ou em projetor."
+includes = ["Paleta Solarized clara", "Sem transparência"]
+[preset.options]
+palette = "solarized_light"
+opacity = "100"
+blur = "0"
