@@ -94,12 +94,49 @@ jobs:
           releaseBody: |
             Baixe o instalador do seu sistema abaixo. Quem já tem o app instalado recebe esta versão sozinho.
             - Linux: `.deb` (Ubuntu/Debian), `.rpm` (Fedora) ou `.AppImage`
+            - Linux sem sudo e sem FUSE (PC de laboratório): `curl -fsSL https://github.com/IcaropLira/HirakuSetupManager/releases/latest/download/instalar-sem-sudo.sh | sh`
+            - Só o terminal (qualquer Linux x86_64): `hiraku-linux-x86_64`
             - macOS: `.dmg`
             - Windows: `.msi` ou `-setup.exe`
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: ${{ steps.sign.outputs.enabled == 'true' }}
           args: ${{ matrix.args }} ${{ steps.sign.outputs.extra }}
+
+  # O comando `hiraku` estático (musl): roda em qualquer Linux x86_64, sem instalar nada
+  # nem precisar de sudo. Vai para a release junto com o instalar-sem-sudo.sh, que baixa
+  # o comando e o AppImage (rodando sem FUSE quando o PC não tem).
+  cli:
+    needs: release
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@v2
+      - name: musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Versão da tag no Cargo.toml
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          V="${RELEASE_TAG#v}"
+          sed -i -E '/^\[workspace\.package\]/,/^\[/ s/^version = ".*"/version = "'"$V"'"/' Cargo.toml
+          grep -A3 '^\[workspace.package\]' Cargo.toml
+      - name: Compilar (estático)
+        run: cargo build --release -p hiraku-cli --target x86_64-unknown-linux-musl
+      - name: Conferir e publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp target/x86_64-unknown-linux-musl/release/hiraku hiraku-linux-x86_64
+          file hiraku-linux-x86_64
+          file hiraku-linux-x86_64 | grep -q "statically linked\|static-pie"
+          ./hiraku-linux-x86_64 env | head -3
+          gh release upload "$TAG" hiraku-linux-x86_64 scripts/instalar-sem-sudo.sh --clobber
 
   # Depois dos instaladores: atualiza o repositório DNF (Fedora) no GitHub Pages.
   dnf:
