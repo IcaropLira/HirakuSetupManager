@@ -1,0 +1,11 @@
+# Gerado pelo hiraku (módulo atuin). Mude pelo app: Personalizar › atuin,
+# ou: hiraku set atuin search_mode=prefix
+# Histórico só local: nada é enviado para servidor nenhum.
+auto_sync = false
+update_check = false
+search_mode = "{{ search_mode }}"
+filter_mode = "{{ filter_mode }}"
+style = "{{ style }}"
+inline_height = {{ inline_height }}
+show_preview = {{ show_preview }}
+enter_accept = {{ enter_accept }}

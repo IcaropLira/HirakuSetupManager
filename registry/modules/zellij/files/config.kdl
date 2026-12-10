@@ -1,0 +1,9 @@
+// Gerado pelo hiraku (módulo zellij). Mude pelo app: Personalizar › zellij,
+// ou: hiraku set zellij theme=nord
+theme "{{ theme }}"
+default_mode "{{ default_mode }}"
+pane_frames {{ pane_frames }}
+simplified_ui {{ simplified_ui }}
+mouse_mode {{ mouse_mode }}
+copy_on_select {{ copy_on_select }}
+scroll_buffer_size {{ scrollback }}

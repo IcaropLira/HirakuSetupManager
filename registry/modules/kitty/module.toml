@@ -68,15 +68,17 @@ description = "Mistura o fundo da paleta por cima da imagem, para o texto ler me
 
 [options.font_family]
 type = "choice"
-values = ["JetBrainsMono Nerd Font", "FiraCode Nerd Font", "CaskaydiaCove Nerd Font"]
+values = ["JetBrainsMono Nerd Font", "FiraCode Nerd Font", "CaskaydiaCove Nerd Font", "Hack Nerd Font", "MesloLGS Nerd Font"]
 default = "JetBrainsMono Nerd Font"
 label = "Fonte"
 section = "Fonte"
-description = "As três vêm com ícones (Nerd Font) e são instaladas junto com o kitty."
+description = "Todas com ícones (Nerd Font). As três primeiras vêm com o kitty; Hack e Meslo precisam do módulo da fonte (aba Descobrir)."
 [options.font_family.labels]
 "JetBrainsMono Nerd Font" = "JetBrains Mono (leitura longa)"
 "FiraCode Nerd Font" = "Fira Code (ligaduras != => ===)"
 "CaskaydiaCove Nerd Font" = "Caskaydia Cove (Cascadia Code)"
+"Hack Nerd Font" = "Hack (clássica, nítida em tamanho pequeno)"
+"MesloLGS Nerd Font" = "Meslo (a dos prompts Powerlevel10k)"
 
 [options.font_size]
 type = "number"

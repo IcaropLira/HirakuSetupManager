@@ -43,6 +43,9 @@ const MODULES = {
   fastfetch: "lucide:monitor-cog", fd: "lucide:folder-search", fzf: "lucide:list-filter", glow: "lucide:book-text",
   "icaro-themes": "lucide:swatch-book", lazygit: "lucide:git-branch", ripgrep: "lucide:file-search", tealdeer: "lucide:book-open",
   zoxide: "lucide:compass", "font-jetbrains-mono": "lucide:type", "font-fira-code": "lucide:type", "font-caskaydia-cove": "lucide:type",
+  "font-hack": "lucide:type", "font-meslo": "lucide:type", delta: "lucide:file-diff", atuin: "lucide:rotate-ccw-clock",
+  zellij: "lucide:panels-top-left", jq: "lucide:braces", gh: "logos:github-icon", dust: "lucide:hard-drive", hyperfine: "lucide:timer",
+  direnv: "lucide:folder-cog", lf: "lucide:folder-kanban",
 };
 // Sistemas, desktops e fontes de apps
 const OS = {

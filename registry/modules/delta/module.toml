@@ -1,0 +1,106 @@
+schema = 1
+id = "delta"
+name = "delta"
+description = "Diffs do git bonitos: realce de sintaxe, números de linha e lado a lado"
+platforms = ["linux", "macos", "windows"]
+tags = ["git", "terminal"]
+homepage = "https://github.com/dandavison/delta"
+discover = ["lazygit", "shell", "nvim"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["delta"]
+method = "release"
+version = "0.18.2"
+url = "https://github.com/dandavison/delta/releases/download/{version}/delta-{version}-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "b7ea845004762358a00ef9127dd9fd723e333c7e4b9cb1da220c3909372310ee"
+dest = "~/.local/share/hiraku/delta"
+strip_components = 1
+bins = [{ src = "delta", link = "~/.local/bin/delta" }]
+bump = { github = "dandavison/delta", tag_prefix = "" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["delta"]
+method = "release"
+version = "0.18.2"
+url = "https://github.com/dandavison/delta/releases/download/{version}/delta-{version}-aarch64-unknown-linux-gnu.tar.gz"
+sha256 = "adf7674086daa4582f598f74ce9caa6b70c1ba8f4a57d2911499b37826b014f9"
+dest = "~/.local/share/hiraku/delta"
+strip_components = 1
+bins = [{ src = "delta", link = "~/.local/bin/delta" }]
+bump = { github = "dandavison/delta", tag_prefix = "" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "git-delta" }
+provides = ["delta"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "delta" }
+provides = ["delta"]
+
+# As opções vão para um arquivo só do hiraku, incluído no ~/.gitconfig por um bloco com
+# marcadores (o resto do seu .gitconfig não é tocado; desinstalar tira o bloco).
+[[config]]
+src = "files/delta.gitconfig"
+dest = { unix = "~/.config/hiraku/delta.gitconfig", windows = "~/.config/hiraku/delta.gitconfig" }
+template = true
+
+[[config]]
+src = "files/gitconfig-block"
+dest = { unix = "~/.gitconfig", windows = "~/.gitconfig" }
+mode = "block"
+
+[config.block]
+begin = "# >>> hiraku delta >>>"
+end = "# <<< hiraku delta <<<"
+
+[options.side_by_side]
+type = "bool"
+default = false
+label = "Lado a lado"
+section = "Visual"
+description = "Antes à esquerda, depois à direita (melhor em telas largas)."
+
+[options.line_numbers]
+type = "bool"
+default = true
+label = "Números de linha"
+section = "Visual"
+
+[options.syntax_theme]
+type = "choice"
+values = ["Dracula", "Nord", "gruvbox-dark", "OneHalfDark", "Monokai Extended", "Solarized (dark)", "GitHub", "OneHalfLight", "Solarized (light)"]
+default = "Dracula"
+label = "Tema do realce"
+section = "Visual"
+description = "Os temas do bat (o delta usa os mesmos)."
+
+[options.navigate]
+type = "bool"
+default = true
+label = "Pular entre arquivos com n e N"
+section = "Uso"
+
+[options.hyperlinks]
+type = "bool"
+default = false
+label = "Links clicáveis"
+section = "Uso"
+description = "Nomes de arquivo e commits viram links (no kitty, abrem com Ctrl+clique)."
+
+[options.conflict_style]
+type = "choice"
+values = ["zdiff3", "diff3", "merge"]
+default = "zdiff3"
+label = "Como mostrar conflitos"
+section = "Uso"
+description = "No merge, zdiff3 mostra também como era antes das duas mudanças, sem repetir as linhas iguais."
+[options.conflict_style.labels]
+zdiff3 = "Com a versão original, enxuto (zdiff3)"
+diff3 = "Com a versão original (diff3)"
+merge = "Só as duas versões (padrão do git)"

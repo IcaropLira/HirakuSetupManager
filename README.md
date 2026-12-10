@@ -1,7 +1,8 @@
 # Hiraku Setup Manager
 
 Instala e mantém o setup do Ícaro — **kitty, tmux, Vim/Neovim, o shell e utilitários**
-(starship, eza, bat, zoxide, fzf, fastfetch, ripgrep, fd, lazygit, glow, btop, tldr, Node, JDK, Nerd Font) — num app
+(starship, eza, bat, zoxide, fzf, fastfetch, ripgrep, fd, lazygit, delta, gh, atuin, direnv, zellij, lf, jq, dust,
+hyperfine, glow, btop, tldr, Node, JDK, Nerd Fonts) — num app
 desktop que depois vira o hub de configuração.
 
 ![Início](docs/img/inicio.png)
@@ -143,7 +144,8 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
 - **Descobrir** (uma aba em cada programa): plugins e programas que combinam com ele,
   desligados até você ligar — sessões que sobrevivem ao reboot no tmux (resurrect/continuum),
   `Ctrl+h/j/k/l` entre tmux e editor, flash/oil/surround/lazygit no Neovim, fzf/commentary/
-  gitgutter no Vim, e ferramentas como lazygit, fd, glow, btop e tldr.
+  gitgutter no Vim, e ferramentas como lazygit, delta, gh, fd, glow, btop e tldr; no kitty, as
+  fontes Hack e Meslo e o zellij.
 - **Senha do sudo**: em Configurações → Sistema dá para lembrar a autorização, com uma janela
   de consentimento que mostra exatamente o que é liberado. A senha não é guardada: o hiraku
   cria uma regra em `/etc/sudoers.d` que deixa instalar sem senha **só os pacotes que ele usa**

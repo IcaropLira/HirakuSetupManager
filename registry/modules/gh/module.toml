@@ -1,0 +1,45 @@
+schema = 1
+id = "gh"
+name = "GitHub CLI"
+description = "PRs, issues e releases do GitHub pelo terminal (gh pr create, gh pr checkout)"
+platforms = ["linux", "macos", "windows"]
+tags = ["git", "dev", "terminal"]
+homepage = "https://github.com/cli/cli"
+discover = ["shell", "lazygit"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["gh"]
+method = "release"
+version = "2.63.2"
+url = "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_linux_amd64.tar.gz"
+sha256 = "912fdb1ca29cb005fb746fc5d2b787a289078923a29d0f9ec19a0b00272ded00"
+dest = "~/.local/share/hiraku/gh"
+strip_components = 1
+bins = [{ src = "bin/gh", link = "~/.local/bin/gh" }]
+bump = { github = "cli/cli" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["gh"]
+method = "release"
+version = "2.63.2"
+url = "https://github.com/cli/cli/releases/download/v{version}/gh_{version}_linux_arm64.tar.gz"
+sha256 = "0f31e2a8549c64b5c1679f0b99ce5e0dac7c91da9e86f6246adb8805b0f0b4bb"
+dest = "~/.local/share/hiraku/gh"
+strip_components = 1
+bins = [{ src = "bin/gh", link = "~/.local/bin/gh" }]
+bump = { github = "cli/cli" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "gh" }
+provides = ["gh"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "gh" }
+provides = ["gh"]
+

@@ -1,0 +1,43 @@
+schema = 1
+id = "jq"
+name = "jq"
+description = "Ler e filtrar JSON no terminal: curl ... | jq '.items[].name'"
+platforms = ["linux", "macos", "windows"]
+tags = ["terminal", "dev"]
+homepage = "https://github.com/jqlang/jq"
+discover = ["shell"]
+
+[[install]]
+when = { os = "linux", arch = "x86_64" }
+provides = ["jq"]
+method = "release"
+version = "1.7.1"
+url = "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-amd64"
+sha256 = "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5"
+dest = "~/.local/share/hiraku/jq"
+bins = [{ src = "jq-linux-amd64", link = "~/.local/bin/jq" }]
+bump = { github = "jqlang/jq", tag_prefix = "jq-" }
+
+[[install]]
+when = { os = "linux", arch = "aarch64" }
+provides = ["jq"]
+method = "release"
+version = "1.7.1"
+url = "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-linux-arm64"
+sha256 = "4dd2d8a0661df0b22f1bb9a1f9830f06b6f3b8f7d91211a1ef5d7c4f06a8b4a5"
+dest = "~/.local/share/hiraku/jq"
+bins = [{ src = "jq-linux-arm64", link = "~/.local/bin/jq" }]
+bump = { github = "jqlang/jq", tag_prefix = "jq-" }
+
+[[install]]
+when = { os = "macos" }
+method = "pkg"
+names = { brew = "jq" }
+provides = ["jq"]
+
+[[install]]
+when = { os = "windows" }
+method = "pkg"
+names = { scoop = "jq" }
+provides = ["jq"]
+

@@ -1,0 +1,9 @@
+# Gerado pelo hiraku (módulo lf). Mude pelo app: Personalizar › lf,
+# ou: hiraku set lf hidden=true
+set hidden {{ hidden }}
+set sortby {{ sortby }}
+set dirfirst {{ dirfirst }}
+set icons {{ icons }}
+set drawbox {{ drawbox }}
+set ratios {{ ratios }}
+set scrolloff 4

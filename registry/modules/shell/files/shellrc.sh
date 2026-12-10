@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellrc.sh — aliases e inicialização de starship / eza / bat / zoxide / fzf
+# shellrc.sh — aliases e inicialização de starship / eza / bat / zoxide / fzf / atuin / direnv
 # Sourceado a partir do .bashrc / .zshrc pelo install.sh. Funciona em bash e zsh.
 
 # ---------- detectar o shell atual ----------
@@ -45,6 +45,24 @@ fi
 # ---------- fzf (busca fuzzy) ----------
 if command -v fzf >/dev/null 2>&1 && [ -n "$_dotfiles_shell" ]; then
     eval "$(fzf --"$_dotfiles_shell" 2>/dev/null)"
+fi
+
+# ---------- atuin (histórico com busca, Ctrl+R) ----------
+# As teclas vêm do módulo atuin (Personalizar › atuin): só Ctrl+R ou também a seta para cima.
+if command -v atuin >/dev/null 2>&1 && [ -n "$_dotfiles_shell" ]; then
+    HIRAKU_ATUIN_KEYS="ctrl-r"
+    [ -f "$HOME/.config/atuin/hiraku.sh" ] && . "$HOME/.config/atuin/hiraku.sh"
+    if [ "$HIRAKU_ATUIN_KEYS" = "both" ]; then
+        eval "$(atuin init "$_dotfiles_shell")"
+    else
+        eval "$(atuin init "$_dotfiles_shell" --disable-up-arrow)"
+    fi
+    unset HIRAKU_ATUIN_KEYS
+fi
+
+# ---------- direnv (variáveis por pasta, .envrc) ----------
+if command -v direnv >/dev/null 2>&1 && [ -n "$_dotfiles_shell" ]; then
+    eval "$(direnv hook "$_dotfiles_shell")"
 fi
 
 # ---------- starship (prompt) ----------
