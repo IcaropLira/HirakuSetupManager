@@ -7,6 +7,10 @@ const VIEWS = [
   ["custom", "Control+3"],
   ["conflicts", "Control+4"],
   ["updates", "Control+5"],
+  ["history", "Control+6"],
+  ["profiles", "Control+7"],
+  ["apps", "Control+8"],
+  ["system", "Control+9"],
 ];
 
 test("todas as abas abrem pelo menu", async ({ page }) => {
@@ -17,7 +21,7 @@ test("todas as abas abrem pelo menu", async ({ page }) => {
   }
 });
 
-test("atalhos Ctrl+1…5, Ctrl+, e Esc", async ({ page }) => {
+test("atalhos Ctrl+1…9, Ctrl+, e Esc", async ({ page }) => {
   await openHub(page);
   for (const [view, key] of VIEWS.slice().reverse()) {
     await page.keyboard.press(key);

@@ -445,6 +445,13 @@ impl Services {
     /// Desfaz uma entrada (`undo`) ou volta ao ponto dela. Devolve o recado e os
     /// módulos que precisam de sync para os arquivos acompanharem.
     pub fn history_restore(&self, id: u64, undo: bool) -> Result<(String, Vec<String>), String> {
+        // área de trabalho, inicialização, serviços: desfaz cada coisa pelo hub
+        if let Some(e) = history::History::new(&self.state_dir).get(id).filter(|e| e.system_undoable()) {
+            if !undo {
+                return Err(format!("«{}» mudou o sistema, não as preferências: use Desfazer", e.title));
+            }
+            return self.system_undo(id).map(|m| (m, Vec::new()));
+        }
         let how = if undo { Restore::Undo } else { Restore::Point };
         let (entry, modules) =
             history::restore_settings(&self.settings_file, &self.state_dir, id, how, &self.manifest_refs(), &self.origin)

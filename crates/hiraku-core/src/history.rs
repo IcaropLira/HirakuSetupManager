@@ -40,6 +40,20 @@ pub enum Kind {
     Restore,
     /// Um arquivo restaurado a partir da linha do tempo.
     File,
+    /// Mudança fora das preferências: área de trabalho, inicialização, serviços.
+    /// Guarda o antes e o depois de cada coisa em `system`.
+    System,
+}
+
+/// Uma coisa mudada fora das preferências, com o valor de antes e o de depois.
+/// `key` diz o quê (ex.: "gs|org.gnome.desktop.interface|gtk-theme",
+/// "autostart|discord.desktop", "svc|syncthing.service|enabled"); quem sabe aplicar
+/// cada tipo é o `hiraku-hub`. `None` = não existia (ex.: arquivo de autostart).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SystemChange {
+    pub key: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,12 +96,20 @@ pub struct Entry {
     /// Entrada que esta desfaz ou restaura.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub restores: Option<u64>,
+    /// Entradas `System`: o antes e o depois de cada coisa.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub system: Vec<SystemChange>,
 }
 
 impl Entry {
     /// Dá para desfazer só esta mudança (tem o antes e o depois das preferências)?
     pub fn undoable(&self) -> bool {
         matches!(self.kind, Kind::Settings | Kind::Restore) && self.before.is_some() && self.after.is_some()
+    }
+
+    /// Mudança do sistema que dá para desfazer (tem o antes de cada coisa).
+    pub fn system_undoable(&self) -> bool {
+        self.kind == Kind::System && !self.system.is_empty()
     }
 }
 
@@ -137,6 +159,29 @@ impl History {
 
     pub fn blob(&self, sha: &str) -> Option<Vec<u8>> {
         fs::read(self.blob_path(sha)?).ok()
+    }
+
+    /// Registra uma mudança do sistema (nada se nenhuma coisa mudou de fato).
+    pub fn record_system(&self, title: &str, changes: Vec<String>, system: Vec<SystemChange>, source: &str, restores: Option<u64>) -> Result<Option<Entry>> {
+        let system: Vec<SystemChange> = system.into_iter().filter(|c| c.before != c.after).collect();
+        if system.is_empty() {
+            return Ok(None);
+        }
+        self.append(Entry {
+            id: 0,
+            at: 0,
+            kind: Kind::System,
+            title: title.to_string(),
+            source: source.to_string(),
+            changes,
+            modules: Vec::new(),
+            before: None,
+            after: None,
+            files: Vec::new(),
+            restores,
+            system,
+        })
+        .map(Some)
     }
 
     /// Acrescenta a entrada (com id e hora) e mantém só as `MAX_ENTRIES` mais novas.
@@ -219,6 +264,7 @@ impl History {
             after: Some(self.put_blob(a.as_bytes())?),
             files: Vec::new(),
             restores,
+            system: Vec::new(),
         };
         self.append(entry).map(Some)
     }
@@ -286,6 +332,7 @@ impl History {
             after: None,
             files,
             restores: None,
+            system: Vec::new(),
         };
         self.append(entry).map(Some)
     }
@@ -490,6 +537,7 @@ pub fn restore_file(state_dir: &Path, id: u64, path: &str, how: Restore, source:
         after: None,
         files: vec![FileChange { path: path.to_string(), module: f.module.clone(), before: current_sha, after: want.clone(), too_big: false }],
         restores: Some(id),
+        system: Vec::new(),
     })
 }
 
@@ -900,5 +948,23 @@ label = "Atalhos"
         assert!(blobs <= MAX_ENTRIES + 1, "blobs velhos apagados: {blobs}");
         assert!(h.blob(all[0].before.as_deref().unwrap()).is_some());
         assert!(h.blob("../../etc/passwd").is_none());
+    }
+
+    #[test]
+    fn system_entries_keep_before_and_after() {
+        let tmp = tempfile::tempdir().unwrap();
+        let h = History::new(tmp.path());
+        let ch = |b: Option<&str>, a: Option<&str>| SystemChange { key: "gs|x|y".into(), before: b.map(str::to_string), after: a.map(str::to_string) };
+        // nada mudou de fato: não registra
+        assert!(h.record_system("t", vec![], vec![ch(Some("'a'"), Some("'a'"))], "app", None).unwrap().is_none());
+        let e = h.record_system("Área de trabalho: Estilo", vec!["Estilo: Padrão → Escuro".into()], vec![ch(Some("'default'"), Some("'prefer-dark'")), ch(Some("1"), Some("1"))], "app", None).unwrap().unwrap();
+        assert_eq!(e.kind, Kind::System);
+        assert_eq!(e.system.len(), 1, "só o que mudou fica");
+        assert!(e.system_undoable() && !e.undoable());
+        let back = h.get(e.id).unwrap();
+        assert_eq!(back.system, e.system);
+        // entradas antigas (sem o campo) continuam lendo
+        let old: Entry = serde_json::from_str(r#"{"id":1,"at":1,"kind":"settings","title":"x"}"#).unwrap();
+        assert!(old.system.is_empty());
     }
 }

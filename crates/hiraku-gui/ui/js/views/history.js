@@ -9,9 +9,9 @@ import { S, UI } from "../core/state.js";
 import { runSync } from "../core/sync.js";
 import { fail, toast } from "../core/util.js";
 
-const KIND = { settings: ["✦", "", "preferências"], restore: ["↺", "ok", "desfeito"], sync: ["⟳", "", "sync"], file: ["▤", "warn", "arquivo"] };
+const KIND = { settings: ["✦", "", "preferências"], restore: ["↺", "ok", "desfeito"], sync: ["⟳", "", "sync"], file: ["▤", "warn", "arquivo"], system: ["⚙", "", "sistema"] };
 const SOURCE = { app: "pelo app", terminal: "pelo terminal", tui: "pela TUI", sync: "sync", agendado: "sync agendado" };
-const FILTERS = [["all", "Tudo"], ["settings", "Preferências"], ["files", "Arquivos e programas"]];
+const FILTERS = [["all", "Tudo"], ["settings", "Preferências"], ["files", "Arquivos e programas"], ["system", "Sistema"]];
 let FILTER = "all";
 const OPEN = new Set(); // entradas com a lista inteira aberta
 
@@ -29,7 +29,7 @@ const short = p => p.replace(/^\/home\/[^/]+|^\/Users\/[^/]+|^\/root/, "~");
 /** Entradas que alguma entrada posterior desfez: id -> id de quem desfez. */
 function undoneBy(list) {
   const m = {};
-  for (const e of list) if (e.kind === "restore" && e.restores && /^Desfeito/.test(e.title)) m[e.restores] ??= e.id;
+  for (const e of list) if ((e.kind === "restore" || e.kind === "system") && e.restores && /^Desfeito/.test(e.title)) m[e.restores] ??= e.id;
   return m;
 }
 
@@ -47,7 +47,9 @@ function entryHTML(e, undone) {
     return `<div class="hs-file"><code title="${esc(f.path)}">${esc(short(f.path))}</code>${f.module ? `<span class="tag">${esc(f.module)}</span>` : ""}<small class="mut">${state}</small>
       <span class="hs-fa">${canDiff ? `<button class="hx-btn ghost sm" data-hdiff="${e.id}" data-path="${esc(f.path)}">Ver o que mudou</button>` : ""}${canBack ? `<button class="hx-btn ghost sm" data-hfile="${e.id}" data-path="${esc(f.path)}">Restaurar como era antes</button>` : ""}</span></div>`;
   }).join("");
-  const acts = e.kind === "settings" || e.kind === "restore"
+  const acts = e.kind === "system"
+    ? `<div class="hs-act"><button class="hx-btn ghost sm" data-hundo="${e.id}" ${undone ? "disabled" : ""} title="Volta cada coisa que ainda está como esta mudança deixou">${undone ? "Já desfeito" : "Desfazer"}</button></div>`
+    : e.kind === "settings" || e.kind === "restore"
     ? `<div class="hs-act"><button class="hx-btn ghost sm" data-hundo="${e.id}" ${undone ? "disabled" : ""}>${undone ? "Já desfeito" : "Desfazer"}</button><button class="hx-btn ghost sm" data-hpoint="${e.id}" title="As preferências voltam a ser exatamente como ficaram depois desta mudança">Voltar a este ponto</button></div>` : "";
   return `<article class="hs-it ${undone ? "undone" : ""}" data-hid="${e.id}">
     <span class="hx-dot ${cls}" title="${kindTxt}">${ic}</span>
@@ -61,7 +63,7 @@ function entryHTML(e, undone) {
 
 export function viewHistory() {
   const all = S.HIST || [];
-  const list = all.filter(e => FILTER === "all" || (FILTER === "settings" ? ["settings", "restore"].includes(e.kind) : ["sync", "file"].includes(e.kind)));
+  const list = all.filter(e => FILTER === "all" || (FILTER === "settings" ? ["settings", "restore"].includes(e.kind) : FILTER === "system" ? e.kind === "system" : ["sync", "file"].includes(e.kind)));
   const undone = undoneBy(all);
   let body = "", cur = null;
   for (const e of list) {
@@ -120,7 +122,12 @@ export async function historyClick(t) {
   if (d.hdiff) return diffModal(Number(d.hdiff), d.path);
   if (d.hundo) {
     t.disabled = true;
-    try { await afterRestore(await call("history_restore", { id: Number(d.hundo), undo: true })); }
+    const sys = (S.HIST || []).find(x => x.id === Number(d.hundo))?.kind === "system";
+    try {
+      const r = await call("history_restore", { id: Number(d.hundo), undo: true });
+      if (sys) { (await import("../components/desktop-look.js")).forgetDesktop(); (await import("./system.js")).forgetSystem(); }
+      await afterRestore(r);
+    }
     catch (e) { fail(e); t.disabled = false; }
     return;
   }

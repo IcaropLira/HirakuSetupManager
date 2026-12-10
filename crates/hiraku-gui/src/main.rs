@@ -288,6 +288,61 @@ async fn apps_repair(state: State<'_, AppState>) -> Res<String> {
     tauri::async_runtime::spawn_blocking(move || s.apps_repair()).await.map_err(|e| e.to_string())?
 }
 
+// ------------------------------------------------------------------ área de trabalho, inicialização, serviços
+
+use hiraku_hub::desktop::{AppEntry, DesktopOverview, ServiceInfo, StartupApp};
+
+#[tauri::command]
+async fn desktop_overview(state: State<'_, AppState>) -> Res<DesktopOverview> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.desktop_overview()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn desktop_set(state: State<'_, AppState>, id: String, value: String) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.desktop_set(&id, &value)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn startup_list(state: State<'_, AppState>) -> Res<Vec<StartupApp>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.startup_list()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn startup_set(state: State<AppState>, id: String, on: bool) -> Res<String> {
+    services(&state)?.startup_set(&id, on)
+}
+
+#[tauri::command]
+fn startup_add(state: State<AppState>, id: String) -> Res<String> {
+    services(&state)?.startup_add(&id)
+}
+
+#[tauri::command]
+fn startup_remove(state: State<AppState>, id: String) -> Res<String> {
+    services(&state)?.startup_remove(&id)
+}
+
+#[tauri::command]
+async fn installed_apps(state: State<'_, AppState>) -> Res<Vec<AppEntry>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.installed_apps()).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn services_list(state: State<'_, AppState>, system: bool) -> Res<Vec<ServiceInfo>> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.services_list(system)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn service_action(state: State<'_, AppState>, unit: String, action: String) -> Res<String> {
+    let s = services(&state)?;
+    tauri::async_runtime::spawn_blocking(move || s.service_action(&unit, &action)).await.map_err(|e| e.to_string())?
+}
+
 // ------------------------------------------------------------------ aparência de tudo junto
 
 #[tauri::command]
@@ -765,6 +820,15 @@ fn main() -> ExitCode {
             sync_plan,
             global_themes,
             apply_global_theme,
+            desktop_overview,
+            desktop_set,
+            startup_list,
+            startup_set,
+            startup_add,
+            startup_remove,
+            installed_apps,
+            services_list,
+            service_action,
             apps_overview,
             apps_search,
             app_detail,

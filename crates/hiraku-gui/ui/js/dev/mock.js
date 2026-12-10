@@ -51,6 +51,44 @@ export const MOCK = {
     if (b.mode !== a.mode) lines.push(`Modo de instalação: ${b.mode || "automático"} → ${a.mode || "automático"}`);
     return [lines, [...mods]];
   },
+  // área de trabalho, inicialização e serviços (backend simulado)
+  sysState() {
+    return this.sys ||= {
+      desktop: { color_scheme: "default", accent_color: "blue", gtk_theme: "Adwaita", wallpaper: "/usr/share/backgrounds/praia.jpg", font: "Cantarell 11", animations: "true" },
+      startup: [
+        { id: "org.gnome.Evolution-alarm-notify.desktop", name: "Lembretes do Evolution", comment: "Avisos da agenda", exec: "/usr/libexec/evolution-alarm-notify", enabled: true, origin: "system", applies: true },
+        { id: "discord.desktop", name: "Discord", comment: "", exec: "discord --start-minimized", enabled: true, origin: "user", applies: true },
+        { id: "xfce4-clipman.desktop", name: "Clipman", comment: "", exec: "xfce4-clipman", enabled: true, origin: "system", applies: false },
+      ],
+      services: [
+        { unit: "pipewire.service", description: "PipeWire Multimedia Service", state: "enabled", active: "active", sub: "running", hiraku: false },
+        { unit: "syncthing.service", description: "Syncthing - Open Source Continuous File Synchronization", state: "disabled", active: "inactive", sub: "dead", hiraku: false },
+        { unit: "hiraku-sync.service", description: "Hiraku: sincroniza o setup", state: "static", active: "inactive", sub: "dead", hiraku: true },
+      ],
+    };
+  },
+  sysGet(key) {
+    const st = this.sysState(), [k, id, f] = key.split("|");
+    if (k === "dk") return st.desktop[id];
+    if (k === "st") { const it = st.startup.find(x => x.id === id); return it ? (it.enabled ? "on" : "off") : null; }
+    if (k === "sv") return st.services.find(x => x.unit === id)?.[f];
+  },
+  sysPut(key, v) {
+    const st = this.sysState(), [k, id, f] = key.split("|");
+    if (k === "dk") st.desktop[id] = v;
+    if (k === "st") {
+      const it = st.startup.find(x => x.id === id);
+      if (v == null) st.startup = st.startup.filter(x => x.id !== id);
+      else if (it) it.enabled = v === "on";
+      else st.startup.push({ id, name: id.replace(/\.desktop$/, ""), comment: "", exec: "", enabled: v === "on", origin: "user", applies: true });
+    }
+    if (k === "sv") { const u = st.services.find(x => x.unit === id); u[f] = v; }
+  },
+  sysRec(title, changes, system, extra = {}) {
+    const id = (this.hist[0]?.id || 0) + 1;
+    this.hist.unshift({ id, at: Math.floor(Date.now() / 1000), kind: "system", title, source: "app", changes, modules: [], before: null, after: null, files: [], system, ...extra });
+    return this.hist[0];
+  },
   rec(kind, before, after, title, extra = {}) {
     const [changes, modules] = this.describe(before, after);
     const auto = changes.length === 1 ? changes[0] : modules.length === 1 ? `${modules[0]}: ${changes.length} mudanças` : `${changes.length} mudanças`;
@@ -89,6 +127,14 @@ export const MOCK = {
       case "history": return this.hist.slice(0, a.limit || 300).map(e => ({ ...e, before: e.before ? "b" : null, after: e.after ? "a" : null }));
       case "history_restore": {
         const e = this.hist.find(x => x.id === a.id);
+        if (e && e.kind === "system") {
+          if (!a.undo) throw `«${e.title}» mudou o sistema, não as preferências: use Desfazer`;
+          const done = [];
+          for (const c of [...e.system].reverse()) if (this.sysGet(c.key) === c.after) { this.sysPut(c.key, c.before); done.push({ key: c.key, before: c.after, after: c.before }); }
+          if (!done.length) return { message: "Nada a desfazer: o que essa mudança fez já foi mudado de novo depois.", modules: [] };
+          this.sysRec(`Desfeito: ${e.title}`, e.changes.map(l => l.replace(/: (.*) → (.*)$/, ": $2 → $1")), done, { restores: e.id });
+          return { message: `Desfeito: ${e.title}`, modules: [] };
+        }
         if (!e || !e.before) throw "esta entrada não mudou preferências";
         const cur = this.clone(this.settings), target = a.undo ? this.revert(cur, e.before, e.after) : this.clone(e.after);
         this.settings = target;
@@ -143,6 +189,63 @@ export const MOCK = {
         const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
         this.userProfs = [{ slug, name, description: "importado", icon: "★", modules: ["nvim"], options: {} }, ...(this.userProfs || [])];
         return { slug, warnings: /sumiu/.test(a.text) ? ["módulos que este registry não tem: sumiu"] : [] };
+      }
+      case "desktop_overview": {
+        const d = this.sysState().desktop, ch = (...xs) => xs.map(([value, label]) => ({ value, label }));
+        const row = (id, label, section, kind, choices, help = "") => ({ id, label, section, kind, value: d[id], choices, help });
+        return { desktop: "gnome", label: "GNOME", note: null, fonts: ["Cantarell", "Inter", "JetBrainsMono Nerd Font"], settings: [
+          row("color_scheme", "Estilo", "Aparência", "choice", ch(["default", "Padrão"], ["prefer-dark", "Escuro"], ["prefer-light", "Claro"])),
+          row("accent_color", "Cor de destaque", "Aparência", "choice", ch(["blue", "Azul"], ["teal", "Verde-azulado"], ["green", "Verde"], ["yellow", "Amarelo"], ["orange", "Laranja"], ["red", "Vermelho"], ["pink", "Rosa"], ["purple", "Roxo"], ["slate", "Ardósia"])),
+          row("gtk_theme", "Tema dos apps (GTK)", "Aparência", "choice", ch(["Adwaita", "Adwaita"], ["Adwaita-dark", "Adwaita-dark"], ["Yaru", "Yaru"], ["Yaru-dark", "Yaru-dark"], ["HighContrast", "HighContrast"])),
+          row("wallpaper", "Imagem", "Papel de parede", "image", ch(["/usr/share/backgrounds/praia.jpg", "praia"], ["/usr/share/backgrounds/montanha.png", "montanha"])),
+          row("font", "Fonte da interface", "Fontes", "font", []),
+          row("animations", "Animações", "Comportamento", "bool", []),
+        ] };
+      }
+      case "desktop_set": {
+        const d = this.sysState().desktop, before = d[a.id];
+        if (a.id === "font" && !/ \d+(\.\d+)?$/.test(a.value)) throw "escreva a família e o tamanho, ex.: Cantarell 11";
+        if (a.id === "wallpaper" && !a.value.startsWith("/")) throw "escolha um arquivo de imagem que exista (jpg, png, webp)";
+        this.sysPut(`dk|${a.id}`, a.value);
+        const line = `Área de trabalho · ${a.id}: ${before} → ${a.value}`;
+        this.sysRec(`Área de trabalho: ${a.id}`, [line], [{ key: `dk|${a.id}`, before, after: a.value }]);
+        return line.replace("Área de trabalho · ", "");
+      }
+      case "startup_list": return this.sysState().startup.map(x => ({ ...x }));
+      case "installed_apps": return [{ id: "org.mozilla.firefox.desktop", name: "Firefox", comment: "Navegador" }, { id: "discord.desktop", name: "Discord", comment: "Chat" }, { id: "org.gnome.Terminal.desktop", name: "Terminal", comment: "" }];
+      case "startup_set": {
+        const it = this.sysState().startup.find(x => x.id === a.id), before = this.sysGet(`st|${a.id}`);
+        this.sysPut(`st|${a.id}`, a.on ? "on" : "off");
+        if (it.origin === "system") it.origin = "both";
+        this.sysRec(`Inicialização: ${it.name} ${a.on ? "ligado" : "desligado"}`, [`Inicialização · ${it.name}: ${a.on ? "não abre → abre no login" : "abre no login → não abre"}`], [{ key: `st|${a.id}`, before, after: a.on ? "on" : "off" }]);
+        return `${it.name}: ${a.on ? "abre no login" : "não abre mais no login"}`;
+      }
+      case "startup_add": {
+        const app = { "org.mozilla.firefox.desktop": "Firefox", "discord.desktop": "Discord", "org.gnome.Terminal.desktop": "Terminal" }[a.id];
+        this.sysState().startup.push({ id: a.id, name: app, comment: "", exec: app.toLowerCase(), enabled: true, origin: "user", applies: true });
+        this.sysRec(`Inicialização: ${app} adicionado`, [`Inicialização · ${app}: adicionado (abre no login)`], [{ key: `st|${a.id}`, before: null, after: "on" }]);
+        return `${app} vai abrir no login`;
+      }
+      case "startup_remove": {
+        const st = this.sysState(), it = st.startup.find(x => x.id === a.id);
+        st.startup = st.startup.filter(x => x.id !== a.id);
+        this.sysRec(`Inicialização: ${it.name} removido`, [`Inicialização · ${it.name}: removido`], [{ key: `st|${a.id}`, before: "on", after: null }]);
+        return `${it.name} saiu da inicialização`;
+      }
+      case "services_list": {
+        if (a.system) return [{ unit: "NetworkManager.service", description: "Network Manager", state: "enabled", active: "active", sub: "running", hiraku: false }, { unit: "cups.service", description: "CUPS Scheduler", state: "enabled", active: "inactive", sub: "dead", hiraku: false }];
+        return this.sysState().services.map(x => ({ ...x }));
+      }
+      case "service_action": {
+        const u = this.sysState().services.find(x => x.unit === a.unit), name = a.unit.replace(/\.service$/, "");
+        if (a.action === "restart") return `${name} reiniciado`;
+        const field = ["start", "stop"].includes(a.action) ? "active" : "state", val = { start: "active", stop: "inactive", enable: "enabled", disable: "disabled" }[a.action];
+        const key = `sv|${a.unit}|${field}`, before = this.sysGet(key);
+        this.sysPut(key, val);
+        const title = field === "active" ? `Serviço ${name} ${a.action === "start" ? "iniciado" : "parado"}` : `Serviço ${name}: ${a.action === "enable" ? "liga" : "não liga"} no login`;
+        this.sysRec(title, [`Serviço ${name} · ${field === "active" ? "rodando" : "liga no login"}: ${before === "active" || before === "enabled" ? "sim" : "não"} → ${val === "active" || val === "enabled" ? "sim" : "não"}`], [{ key, before, after: val }]);
+        void u;
+        return title;
       }
       case "apps_overview": {
         // máquina de exemplo: Ubuntu (apt) com Flathub; GIMP pelo Flathub com

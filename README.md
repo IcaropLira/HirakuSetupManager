@@ -176,6 +176,13 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   tamanho, atualizações (com "Atualizar tudo"), duplicados (Flatpak e pacote da distro ao
   mesmo tempo), as permissões antes de instalar, e fixa a versão. Busca no Flathub inteiro,
   e sem Flatpak oferece instalá-lo. No terminal: `hiraku apps`.
+- **Área de trabalho** (Personalizar): estilo claro/escuro, cor de destaque, tema dos apps,
+  ícones, cursor, papel de parede, fontes, suavização e animações do GNOME ou do KDE Plasma.
+  Muda na hora e fica no Histórico, com Desfazer. No terminal: `hiraku desktop`.
+- **Sistema** (Ctrl+9): os apps que abrem no login (ligar, desligar, pôr um app, tirar) e os
+  serviços do seu usuário (iniciar, parar, ligar no login); os do sistema aparecem só para
+  ver. Cada ação explica o que muda e o risco, sem pedir senha, e fica no Histórico. No
+  terminal: `hiraku startup`, `hiraku service`.
 - **Perfis** (Ctrl+7): o setup inteiro com nome — programas, opções, estilos e versões
   fixadas — para trocar de uma vez. Vêm prontos Programação competitiva, Desenvolvimento,
   Escrita e Minimalista; salve os seus, duplique, compare, pegue **só uma parte** ("só o
