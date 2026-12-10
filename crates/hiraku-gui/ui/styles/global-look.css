@@ -4,6 +4,11 @@
 .gl-th{display:flex;flex-direction:column;gap:6px;text-align:left;padding:8px;border:1px solid var(--ln);border-radius:12px;background:var(--pn);cursor:pointer;color:var(--ink);font:inherit}
 .gl-th:hover{border-color:color-mix(in srgb,var(--acc) 45%,var(--ln))}
 .gl-th.on{border-color:var(--acc);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+/* destaque (ex.: Iogurte, "Popular"): ocupa duas colunas e usa a cor do próprio tema */
+.gl-th.hot{grid-column:span 2;border-color:color-mix(in srgb,var(--hl) 55%,var(--ln));background:linear-gradient(135deg,color-mix(in srgb,var(--hl) 12%,var(--pn)),var(--pn) 60%)}
+.gl-th.hot .gl-prev{font-size:12.5px}
+.tag.hot{color:var(--hl);border-color:color-mix(in srgb,var(--hl) 60%,transparent);font-weight:600}
+@media (max-width:520px){.gl-th.hot{grid-column:auto}}
 .gl-th:disabled{opacity:.6;cursor:progress}
 .gl-prev{display:flex;flex-direction:column;gap:2px;padding:8px 8px 0;border-radius:8px;background:var(--bg);color:var(--fg);font:11.5px/1.45 var(--mono);overflow:hidden}
 .gl-prev i{font-style:normal}

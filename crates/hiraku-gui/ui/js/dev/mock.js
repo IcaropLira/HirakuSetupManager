@@ -146,10 +146,11 @@ export const MOCK = {
       }
       case "global_themes": {
         const pv = (window.MOCK_EXTRA?.previews || {})["kitty.palette"] || { nord: { background: "#2e3440", foreground: "#d8dee9", color1: "#bf616a", color2: "#a3be8c", color3: "#ebcb8b", color4: "#81a1c1", color5: "#b48ead", color6: "#88c0d0" } };
-        const pick = { nord: "kanagawa", dracula: "catppuccin-mocha", tokyo: "tokyonight-night" };
-        return Object.entries(pv).map(([id, c]) => ({ id, name: id[0].toUpperCase() + id.slice(1).replace(/_/g, " "), swatches: ["background", "foreground", "color1", "color2", "color3", "color4", "color5", "color6"].map(k => c[k] || "#888888"),
-          light: /light|github/.test(id), nvim: pick[id] || "sassa", nvim_name: pick[id] || "Sassa", vim: "sassa", vim_name: "Sassa", tmux: [c.color4 || "#888", c.color0 || "#222", c.foreground || "#ddd"],
-          current: s.options.kitty?.palette === id }));
+        const pick = { nord: "kanagawa", dracula: "catppuccin-mocha", tokyo: "tokyonight-night", indigo: "sassa" };
+        const hot = { indigo: ["Iogurte", "Popular"] };
+        return Object.entries(pv).map(([id, c]) => ({ id, name: hot[id]?.[0] || id[0].toUpperCase() + id.slice(1).replace(/_/g, " "), tag: hot[id]?.[1] || null, swatches: ["background", "foreground", "color1", "color2", "color3", "color4", "color5", "color6"].map(k => c[k] || "#888888"),
+          light: /light|github/.test(id), nvim: pick[id] || "sassa", nvim_name: hot[id]?.[0] || pick[id] || "Sassa", vim: "sassa", vim_name: hot[id]?.[0] || "Sassa", tmux: [c.color4 || "#888", c.color0 || "#222", c.foreground || "#ddd"],
+          current: s.options.kitty?.palette === id })).sort((a, b) => (b.tag ? 1 : 0) - (a.tag ? 1 : 0));
       }
       case "apply_global_theme": {
         const cur = this.clone(s), t = (await this.call_("global_themes", {})).find(x => x.id === a.id);

@@ -26,6 +26,21 @@ test("tema global muda kitty, Neovim, Vim e tmux de uma vez", async ({ page }) =
   await expect(page.locator(".hs-it", { hasText: "Tema global «Dracula»" })).toHaveCount(1);
 });
 
+test("Iogurte vem primeiro, em destaque como Popular", async ({ page }) => {
+  await openHub(page);
+  await open(page);
+  const first = page.locator(".gl-th").first();
+  await expect(first).toHaveAttribute("data-glth", "indigo");
+  await expect(first).toHaveClass(/hot/);
+  await expect(first.locator(".gl-name b")).toHaveText("Iogurte");
+  await expect(first.locator(".tag.hot")).toHaveText("★ Popular");
+  await expect(page.locator(".tag.hot")).toHaveCount(1);
+  await first.click();
+  await expect.poll(async () => (await mockSettings(page)).options.kitty?.palette).toBe("indigo");
+  const s = await mockSettings(page);
+  expect([s.options.nvim?.colorscheme, s.options.vim?.colorscheme]).toEqual(["sassa", "sassa"]);
+});
+
 test("fonte e ícones", async ({ page }) => {
   await openHub(page);
   await open(page);

@@ -1396,10 +1396,14 @@ fn cmd_look(args: &[String], what: &str) -> Result<(), String> {
         ("theme", None | Some("list")) => {
             for t in services.global_themes() {
                 let mark = if t.current { "●" } else { " " };
+                let name = match &t.tag {
+                    Some(tag) => format!("{} ★ {tag}", t.name),
+                    None => t.name.clone(),
+                };
                 println!(
                     "{mark} {:<16} {:<22} nvim: {:<22} vim: {}",
                     t.id,
-                    t.name,
+                    name,
                     t.nvim_name.as_deref().unwrap_or("-"),
                     t.vim_name.as_deref().unwrap_or("-")
                 );

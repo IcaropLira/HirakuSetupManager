@@ -345,6 +345,9 @@ Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
   mesmo nome (Tokyo Night, Catppuccin, Kanagawa) usa ele direto. O tmux pega o destaque,
   o fundo e o texto da própria paleta. Aplicar é uma mudança só no histórico ("Tema global
   «Nord»").
+- **Em destaque**: `FEATURED` em `look.rs` (paleta, nome, etiqueta) põe um tema no topo da
+  lista, em card largo com a etiqueta. Hoje é o **Iogurte** ("Popular"): a paleta `indigo`
+  do kitty com o colorscheme `sassa` ("Iogurte") no Neovim e no Vim.
 - **Fontes**: as Nerd Fonts dos módulos `font-*`, com "instalada?" (`fc-list`, ou a pasta de
   destino) e a fonte do kitty agora. Usar uma fonte habilita o módulo dela (instala no sync)
   e põe no kitty.

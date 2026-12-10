@@ -23,10 +23,10 @@ export function globalHTML() {
   const opt = (m, k, d) => S.SNAP.settings.options?.[m]?.[k] ?? d;
   const icons = opt("nvim", "nerd_font", "true") !== "false" && opt("vim", "nerd_font", "true") !== "false";
   const list = THEMES.filter(t => FILTER === "todos" || (FILTER === "claros" ? t.light : !t.light));
-  const card = t => `<button class="gl-th ${t.current ? "on" : ""}" data-glth="${esc(t.id)}" style="--bg:${t.swatches[0]};--fg:${t.swatches[1]}">
+  const card = t => `<button class="gl-th ${t.current ? "on" : ""} ${t.tag ? "hot" : ""}" data-glth="${esc(t.id)}" style="--bg:${t.swatches[0]};--fg:${t.swatches[1]};--hl:${t.tmux[0]}">
       <span class="gl-prev"><span class="gl-line"><i style="color:${t.swatches[5]}">fn</i> <i style="color:${t.swatches[3]}">main</i>() {</span><span class="gl-line">&nbsp; <i style="color:${t.swatches[6]}">let</i> x = <i style="color:${t.swatches[4]}">42</i>;</span>
       <span class="gl-sw">${t.swatches.slice(2).map(c => `<i style="background:${c}"></i>`).join("")}</span><span class="gl-bar" style="background:${t.tmux[1]};color:${t.tmux[2]}"><b style="background:${t.tmux[0]}"></b>tmux</span></span>
-      <span class="gl-name"><b>${esc(t.name)}</b>${t.current ? '<span class="tag ok">em uso</span>' : ""}</span>
+      <span class="gl-name"><b>${esc(t.name)}</b>${t.tag ? `<span class="tag hot">★ ${esc(t.tag)}</span>` : ""}${t.current ? '<span class="tag ok">em uso</span>' : ""}</span>
       <small class="mut">Neovim: ${esc(t.nvim_name || "—")} · Vim: ${esc(t.vim_name || "—")}</small></button>`;
   const fonts = (FONTS || []).map(f => `<div class="gl-font ${f.active ? "on" : ""}">
       <div class="gl-ftop"><b>${esc(f.family)}</b>${f.active ? '<span class="tag ok">no kitty</span>' : ""}<span class="tag ${f.installed ? "" : "warn"}">${f.installed ? "instalada" : f.enabled ? "instala no próximo sync" : "não instalada"}</span></div>

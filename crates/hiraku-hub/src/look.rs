@@ -33,6 +33,8 @@ pub struct GlobalTheme {
     pub tmux: [String; 3],
     /// As preferências já estão com este tema (kitty e editores).
     pub current: bool,
+    /// Etiqueta de destaque (ex.: "Popular"); os destacados vêm primeiro na lista.
+    pub tag: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -81,7 +83,16 @@ const PAIRS: [(&str, &str, f64); 7] = [
 ];
 
 /// Nomes que existem nos dois lados: a escolha é direta.
-const SAME: [(&str, &str); 3] = [("tokyo", "tokyonight-night"), ("catppuccin", "catppuccin-mocha"), ("kanagawa", "kanagawa")];
+const SAME: [(&str, &str); 4] = [
+    ("tokyo", "tokyonight-night"),
+    ("catppuccin", "catppuccin-mocha"),
+    ("kanagawa", "kanagawa"),
+    // Iogurte: a paleta "indigo" do kitty e o colorscheme "sassa" do Neovim/Vim
+    ("indigo", "sassa"),
+];
+
+/// Temas globais em destaque: (paleta do kitty, nome, etiqueta). Vêm primeiro, na ordem daqui.
+const FEATURED: [(&str, &str, &str); 1] = [("indigo", "Iogurte", "Popular")];
 
 /// O tema do editor mais parecido com a paleta do kitty.
 pub fn closest(palette_id: &str, palette: &Colors, schemes: &BTreeMap<String, Colors>) -> Option<String> {
@@ -162,7 +173,7 @@ impl Services {
                 _ => None,
             })
             .unwrap_or_else(|| palettes.keys().cloned().collect());
-        order
+        let mut themes: Vec<GlobalTheme> = order
             .iter()
             .filter_map(|id| palettes.get(id).map(|c| (id, c)))
             .map(|(id, c)| {
@@ -172,11 +183,12 @@ impl Services {
                 let bg = get(c, "background").unwrap_or((0, 0, 0));
                 let accent = get(c, "active_border_color").or_else(|| get(c, "color4")).map(hex).unwrap_or_default();
                 let bar = get(c, "inactive_tab_background").or_else(|| get(c, "color0")).map(hex).unwrap_or_else(|| hex(bg));
+                let featured = FEATURED.iter().find(|(p, ..)| p == id);
                 let current = opt("kitty", "palette").as_deref() == Some(id.as_str())
                     && n.as_ref().map_or(true, |n| opt("nvim", "colorscheme").as_ref() == Some(n) || !settings.modules.iter().any(|m| m == "nvim"));
                 GlobalTheme {
                     id: id.clone(),
-                    name: pretty(&label(self, "kitty", "palette", id)),
+                    name: featured.map(|(_, n, _)| n.to_string()).unwrap_or_else(|| pretty(&label(self, "kitty", "palette", id))),
                     swatches: ["background", "foreground", "color1", "color2", "color3", "color4", "color5", "color6"].iter().map(|k| pick(k)).collect(),
                     light: luma(bg) > 140.0,
                     nvim_name: n.as_ref().map(|x| label(self, "nvim", "colorscheme", x)),
@@ -185,9 +197,13 @@ impl Services {
                     vim: v,
                     tmux: [accent, bar, pick("foreground")],
                     current,
+                    tag: featured.map(|(.., t)| t.to_string()),
                 }
             })
-            .collect()
+            .collect();
+        // destacados primeiro (ordenação estável: o resto mantém a ordem do kitty)
+        themes.sort_by_key(|t| FEATURED.iter().position(|(p, ..)| *p == t.id).unwrap_or(usize::MAX));
+        themes
     }
 
     /// Aplica o tema global: kitty, Neovim, Vim e tmux juntos (desfazível no histórico).
@@ -321,5 +337,29 @@ mod tests {
         assert_eq!(closest("tokyo", &navy, &schemes).as_deref(), Some("tokyonight-night"));
         // "auto" nunca é escolhido
         assert_ne!(closest("x", &colors(&[("background", (0, 0, 0))]), &schemes).as_deref(), Some("auto"));
+    }
+
+    #[test]
+    fn iogurte_is_featured_first_with_its_editor_theme() {
+        use hiraku_core::env::{Arch, Environment, Os, Privilege};
+        let tmp = tempfile::tempdir().unwrap();
+        let reg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/modules");
+        let services = Services {
+            env: Environment { os: Os::Linux, arch: Some(Arch::X86_64), distro: None, pkg_manager: None, privilege: Privilege::None, use_root: false, home: Some(tmp.path().to_path_buf()) },
+            state_dir: tmp.path().join("state"),
+            settings_file: tmp.path().join("cfg/settings.toml"),
+            manifests: hiraku_core::registry::load_dir_with_paths(&reg).unwrap(),
+            registry_version: 0,
+            registry_source: "local".to_string(),
+            registry_override: Some(reg),
+            origin: "app".to_string(),
+        };
+        let themes = services.global_themes();
+        let first = &themes[0];
+        assert_eq!((first.id.as_str(), first.name.as_str(), first.tag.as_deref()), ("indigo", "Iogurte", Some("Popular")));
+        assert_eq!(first.nvim.as_deref(), Some("sassa"));
+        assert_eq!(first.vim.as_deref(), Some("sassa"));
+        assert_eq!(first.nvim_name.as_deref(), Some("Iogurte"));
+        assert!(themes[1..].iter().all(|t| t.tag.is_none()));
     }
 }
