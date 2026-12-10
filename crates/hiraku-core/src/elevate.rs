@@ -466,7 +466,7 @@ mod tests {
     fn rule_for(pm: PkgManager, pkgs: &[&str]) -> Option<String> {
         let mut argv = pkg_command(pm, "", false, false);
         argv.pop();
-        let bin = PathBuf::from("/usr/bin").join(&argv[0]);
+        let bin = PathBuf::from(format!("/usr/bin/{}", argv[0])); // com "/" também no Windows
         let pkgs: Vec<String> = pkgs.iter().map(|s| s.to_string()).collect();
         render_rule("icaro", &bin, &argv[1..], &pkgs)
     }
