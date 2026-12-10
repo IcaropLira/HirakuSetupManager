@@ -79,7 +79,7 @@ export function viewHistory() {
     <div id="hist">${body}</div></div></div>`;
 }
 
-async function afterRestore(r) {
+export async function afterRestore(r) {
   toast(r.message);
   await reload();
   if (!r.modules.length) return;

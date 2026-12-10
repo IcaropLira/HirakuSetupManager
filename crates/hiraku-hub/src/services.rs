@@ -24,6 +24,7 @@ use hiraku_core::settings::{Mode, Settings};
 use hiraku_core::sync::{self, SyncContext, SyncLock, SyncReport};
 use hiraku_core::elevate::{self, SudoRuleStatus};
 use hiraku_core::history::{self, History, Restore};
+use hiraku_core::profiles::{self, Profiles};
 use hiraku_core::{Environment, Event, NonInteractiveSudo, PkgManager};
 
 use crate::model::{build_conflicts, build_modules, remove_option, Snapshot};
@@ -358,6 +359,79 @@ impl Services {
         history::save_settings(&self.settings_file, &self.state_dir, settings, &self.manifest_refs(), title, &self.origin)
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+
+    fn profiles_store(&self) -> Profiles {
+        Profiles::new(self.settings_file.parent().unwrap_or(&self.state_dir))
+    }
+
+    pub fn profiles(&self) -> Vec<profiles::ProfileInfo> {
+        self.profiles_store().list()
+    }
+
+    /// Perfil inteiro, mais os módulos que ele toca (para escolher um perfil parcial).
+    pub fn profile(&self, slug: &str) -> Result<(profiles::Profile, Vec<String>), String> {
+        let (p, _) = self.profiles_store().get(slug).map_err(|e| e.to_string())?;
+        let touched = p.touched();
+        Ok((p, touched))
+    }
+
+    /// Salva as preferências atuais como perfil (novo, ou por cima de `slug`).
+    pub fn profile_save(&self, name: &str, description: &str, icon: &str, slug: Option<&str>) -> Result<String, String> {
+        let current = Settings::load(&self.settings_file).map_err(|e| e.to_string())?;
+        self.profiles_store().save_current(&current, name, description, icon, slug).map_err(|e| e.to_string())
+    }
+
+    /// Aplica um perfil (inteiro ou só `only`). Devolve o recado e os módulos para sincronizar.
+    pub fn profile_apply(&self, slug: &str, only: Option<Vec<String>>) -> Result<(String, Vec<String>), String> {
+        let (entry, modules) = self
+            .profiles_store()
+            .apply(slug, only.as_deref(), &self.settings_file, &self.state_dir, &self.manifest_refs(), &self.origin)
+            .map_err(|e| e.to_string())?;
+        let msg = match entry {
+            Some(e) => format!("{} ({} mudança{})", e.title, e.changes.len(), if e.changes.len() == 1 { "" } else { "s" }),
+            None => "As preferências já estão como esse perfil.".to_string(),
+        };
+        Ok((msg, modules))
+    }
+
+    pub fn profile_duplicate(&self, slug: &str) -> Result<String, String> {
+        self.profiles_store().duplicate(slug, None).map_err(|e| e.to_string())
+    }
+
+    pub fn profile_rename(&self, slug: &str, name: &str, description: &str, icon: &str) -> Result<(), String> {
+        self.profiles_store().rename(slug, name, Some(description), Some(icon)).map_err(|e| e.to_string())
+    }
+
+    pub fn profile_delete(&self, slug: &str) -> Result<(), String> {
+        self.profiles_store().delete(slug).map_err(|e| e.to_string())
+    }
+
+    /// O que muda de `a` para `b` ("atual" = as preferências de agora).
+    pub fn profile_compare(&self, a: &str, b: &str) -> Result<Vec<String>, String> {
+        let current = Settings::load(&self.settings_file).map_err(|e| e.to_string())?;
+        self.profiles_store().compare(a, b, &current, &self.manifest_refs()).map_err(|e| e.to_string())
+    }
+
+    /// Grava o perfil num arquivo em ~/Downloads (ou na pasta pessoal) e devolve o
+    /// caminho e o texto (para copiar).
+    pub fn profile_export(&self, slug: &str) -> Result<(String, String), String> {
+        let text = self.profiles_store().export(slug).map_err(|e| e.to_string())?;
+        let home = self.env.home.clone().ok_or("pasta pessoal desconhecida")?;
+        let dir = ["Downloads", "Transferências"].iter().map(|d| home.join(d)).find(|d| d.is_dir()).unwrap_or(home);
+        let mut path = dir.join(format!("{slug}.hiraku-perfil.toml"));
+        let mut n = 2;
+        while path.exists() {
+            path = dir.join(format!("{slug}-{n}.hiraku-perfil.toml"));
+            n += 1;
+        }
+        std::fs::write(&path, &text).map_err(|e| format!("não consegui gravar {}: {e}", path.display()))?;
+        Ok((path.display().to_string(), text))
+    }
+
+    /// Importa o texto de um perfil exportado. Devolve o slug novo e avisos.
+    pub fn profile_import(&self, text: &str) -> Result<(String, Vec<String>), String> {
+        self.profiles_store().import(text, &self.manifest_refs()).map_err(|e| e.to_string())
     }
 
     /// Linha do tempo, da mais nova para a mais velha.

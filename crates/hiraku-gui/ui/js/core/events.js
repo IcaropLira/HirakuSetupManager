@@ -16,13 +16,14 @@ import { reviewOpen } from "../dialogs/review.js";
 import { uninstallDialog } from "../dialogs/uninstall.js";
 import { catOf } from "../views/custom.js";
 import { historyClick } from "../views/history.js";
+import { profilesClick } from "../views/profiles.js";
 import { settingsOpen } from "../views/settings.js";
 import { wzOpen } from "../views/wizard.js";
 
 export function bindView() {
   const v = $("#view");
   v.onclick = async e => {
-    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv]");
+    const t = e.target.closest("[data-v],[data-act],[data-goto],[data-czmod],[data-czsec],[data-czcat],[data-filter],[data-pin],[data-apply],[data-cf],[data-resolve],[data-every],[data-link],[data-install],[data-uninstall],[data-preset],[data-fixalias],[data-hfilter],[data-hopen],[data-hdiff],[data-hundo],[data-hpoint],[data-hfile],[data-review],[data-adv],[data-pfnew],[data-pfimp],[data-pfcmp],[data-pfuse],[data-pfpart],[data-pfdup],[data-pfexp],[data-pfupd],[data-pfren],[data-pfdel]");
     if (!t || !v.contains(t)) return;
     const d = t.dataset;
     if (d.v) return go(d.v);
@@ -44,6 +45,7 @@ export function bindView() {
     if (d.apply) return runSync(d.apply);
     if (d.review) return reviewOpen(d.review);
     if (d.adv) return runAdvice(d.adv, d.mod);
+    if (Object.keys(d).some(k => k.startsWith("pf"))) return profilesClick(t);
     if (d.cf) { S.CONFLICT_SEL = Number(d.cf); return render(); }
     if (d.resolve) {
       const c = S.SNAP.conflicts[S.CONFLICT_SEL];

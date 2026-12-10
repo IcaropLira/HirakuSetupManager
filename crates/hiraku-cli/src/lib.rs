@@ -58,6 +58,16 @@ USO:
   hiraku report                       mostra o relatório do último sync
   hiraku schedule install [--every 6h]|remove|status
                                       agenda o sync (systemd --user, launchd, Task Scheduler)
+  hiraku profile list                 perfis (os seus e os prontos); o ativo vem marcado
+  hiraku profile save <nome>          salva as preferências atuais como perfil
+  hiraku profile use <nome> [--only nvim,kitty]
+                                      aplica o perfil (inteiro, ou só esses módulos);
+                                      desfaz com hiraku undo; depois: hiraku sync
+  hiraku profile show <nome>          o que o perfil tem
+  hiraku profile diff <a> [b]         o que muda de a para b (sem b: das preferências atuais)
+  hiraku profile duplicate|delete <nome>
+  hiraku profile export <nome> [arquivo]   (sem arquivo: imprime)
+  hiraku profile import <arquivo>
   hiraku history [--all]              linha do tempo: o que mudou (preferências e arquivos), mais nova
                                       primeiro; `hiraku history <n>` mostra a entrada n inteira
                                       (com o diff de cada arquivo)
@@ -120,6 +130,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("tui") => cmd_tui(&args[1..]),
         Some("sudo") => cmd_sudo(&args[1..]),
         Some("history") => cmd_history(&args[1..]),
+        Some("profile") | Some("perfil") => cmd_profile(&args[1..]),
         Some("undo") => cmd_undo(&args[1..], true),
         Some("restore") => cmd_undo(&args[1..], false),
         // Sem argumentos num terminal interativo abre a TUI; em script, mostra a ajuda.
@@ -1234,5 +1245,129 @@ fn print_plan(plan: &sync::SyncPlan) {
         println!("Nada a fazer: tudo já está como as preferências mandam.");
     } else {
         println!("\n{} mudança(s). Para aplicar: hiraku sync", plan.changes);
+    }
+}
+
+fn cmd_profile(args: &[String]) -> Result<(), String> {
+    use hiraku_core::profiles::Profiles;
+    // --only a,b (valor separado ou junto)
+    let mut only: Option<Vec<String>> = None;
+    let mut rest = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if let Some(v) = a.strip_prefix("--only=") {
+            only = Some(v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect());
+        } else if a == "--only" {
+            let v = it.next().ok_or("--only precisa da lista de módulos (ex.: --only nvim,kitty)")?;
+            only = Some(v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect());
+        } else {
+            rest.push(a.clone());
+        }
+    }
+    let flags = parse_flags(&rest)?;
+    let env = Environment::detect().map_err(|e| e.to_string())?;
+    let config_dir = paths::config_dir(&env).ok_or("não foi possível determinar o diretório de configuração")?;
+    let state_dir = paths::state_dir(&env).ok_or("não foi possível determinar o diretório de estado")?;
+    let file = settings_path(&config_dir);
+    let ps = Profiles::new(&config_dir);
+    let known = registry_dir(&flags).and_then(|d| registry::load_dir(&d).map_err(|e| e.to_string())).unwrap_or_default();
+    let refs: Vec<&Manifest> = known.iter().collect();
+    let pos = &flags.positional;
+    let arg = |i: usize, what: &str| pos.get(i).cloned().ok_or_else(|| format!("falta {what} (veja hiraku help)"));
+    let err = |e: hiraku_core::Error| e.to_string();
+    match pos.first().map(String::as_str) {
+        None | Some("list") => {
+            for p in ps.list() {
+                let mark = if p.active { "●" } else { " " };
+                let kind = if p.builtin { " (pronto)" } else { "" };
+                println!("{mark} {:<26} {}{kind}", p.slug, p.name);
+                if !p.description.is_empty() {
+                    println!("  {:<26} {}", "", p.description);
+                }
+            }
+            Ok(())
+        }
+        Some("save") => {
+            let name = pos[1..].join(" ");
+            if name.trim().is_empty() {
+                return Err("uso: hiraku profile save <nome>".to_string());
+            }
+            let current = Settings::load(&file).map_err(err)?;
+            let existing = ps.find(&name).ok().filter(|s| !s.starts_with("pronto-"));
+            let slug = ps.save_current(&current, &name, "", "", existing.as_deref()).map_err(err)?;
+            println!("Perfil salvo: {slug}{}", if existing.is_some() { " (atualizado)" } else { "" });
+            Ok(())
+        }
+        Some("use") | Some("apply") => {
+            let slug = ps.find(&arg(1, "o nome do perfil")?).map_err(err)?;
+            let (entry, modules) = ps.apply(&slug, only.as_deref(), &file, &state_dir, &refs, "terminal").map_err(err)?;
+            match entry {
+                Some(e) => {
+                    println!("{}", e.title);
+                    for c in &e.changes {
+                        println!("  {c}");
+                    }
+                    println!("\nPara aplicar nos arquivos: hiraku sync   (módulos: {})", modules.join(", "));
+                    println!("Mudou de ideia? hiraku undo {}", e.id);
+                }
+                None => println!("As preferências já estão como esse perfil."),
+            }
+            Ok(())
+        }
+        Some("show") => {
+            let slug = ps.find(&arg(1, "o nome do perfil")?).map_err(err)?;
+            print!("{}", ps.export(&slug).map_err(err)?);
+            Ok(())
+        }
+        Some("diff") => {
+            let a = ps.find(&arg(1, "o perfil")?).map_err(err)?;
+            let (from, to) = match pos.get(2) {
+                Some(b) => (a, ps.find(b).map_err(err)?),
+                None => ("atual".to_string(), a),
+            };
+            let current = Settings::load(&file).map_err(err)?;
+            let lines = ps.compare(&from, &to, &current, &refs).map_err(err)?;
+            if lines.is_empty() {
+                println!("Nenhuma diferença.");
+            }
+            for l in lines {
+                println!("{l}");
+            }
+            Ok(())
+        }
+        Some("duplicate") => {
+            let slug = ps.find(&arg(1, "o nome do perfil")?).map_err(err)?;
+            println!("Cópia: {}", ps.duplicate(&slug, None).map_err(err)?);
+            Ok(())
+        }
+        Some("delete") => {
+            let slug = ps.find(&arg(1, "o nome do perfil")?).map_err(err)?;
+            ps.delete(&slug).map_err(err)?;
+            println!("Perfil apagado: {slug}");
+            Ok(())
+        }
+        Some("export") => {
+            let slug = ps.find(&arg(1, "o nome do perfil")?).map_err(err)?;
+            let text = ps.export(&slug).map_err(err)?;
+            match pos.get(2) {
+                Some(path) => {
+                    std::fs::write(path, text).map_err(|e| format!("não consegui gravar {path}: {e}"))?;
+                    println!("Exportado para {path}");
+                }
+                None => print!("{text}"),
+            }
+            Ok(())
+        }
+        Some("import") => {
+            let path = arg(1, "o arquivo")?;
+            let text = std::fs::read_to_string(&path).map_err(|e| format!("não consegui ler {path}: {e}"))?;
+            let (slug, warnings) = ps.import(&text, &refs).map_err(err)?;
+            println!("Importado como: {slug}   (para usar: hiraku profile use {slug})");
+            for w in warnings {
+                println!("aviso: {w}");
+            }
+            Ok(())
+        }
+        Some(other) => Err(format!("hiraku profile {other}? use list, save, use, show, diff, duplicate, delete, export ou import")),
     }
 }

@@ -213,6 +213,82 @@ async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::Su
     tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
 }
 
+// ------------------------------------------------------------------ perfis
+
+#[tauri::command]
+fn profiles(state: State<AppState>) -> Res<Vec<hiraku_core::profiles::ProfileInfo>> {
+    Ok(services(&state)?.profiles())
+}
+
+#[derive(Serialize)]
+struct ProfileDetail {
+    profile: hiraku_core::profiles::Profile,
+    /// Módulos que o perfil toca (para aplicar só uma parte).
+    touched: Vec<String>,
+}
+
+#[tauri::command]
+fn profile_get(state: State<AppState>, slug: String) -> Res<ProfileDetail> {
+    let (profile, touched) = services(&state)?.profile(&slug)?;
+    Ok(ProfileDetail { profile, touched })
+}
+
+#[tauri::command]
+fn profile_save(state: State<AppState>, name: String, description: String, icon: String, slug: Option<String>) -> Res<String> {
+    services(&state)?.profile_save(&name, &description, &icon, slug.as_deref())
+}
+
+/// Aplica um perfil (inteiro, ou só `only`). Como desfazer: `modules` precisa de sync.
+#[tauri::command]
+fn profile_apply(state: State<AppState>, slug: String, only: Option<Vec<String>>) -> Res<Restored> {
+    let (message, modules) = services(&state)?.profile_apply(&slug, only)?;
+    Ok(Restored { message, modules })
+}
+
+#[tauri::command]
+fn profile_duplicate(state: State<AppState>, slug: String) -> Res<String> {
+    services(&state)?.profile_duplicate(&slug)
+}
+
+#[tauri::command]
+fn profile_rename(state: State<AppState>, slug: String, name: String, description: String, icon: String) -> Res<()> {
+    services(&state)?.profile_rename(&slug, &name, &description, &icon)
+}
+
+#[tauri::command]
+fn profile_delete(state: State<AppState>, slug: String) -> Res<()> {
+    services(&state)?.profile_delete(&slug)
+}
+
+#[tauri::command]
+fn profile_compare(state: State<AppState>, a: String, b: String) -> Res<Vec<String>> {
+    services(&state)?.profile_compare(&a, &b)
+}
+
+#[derive(Serialize)]
+struct Exported {
+    path: String,
+    text: String,
+}
+
+#[tauri::command]
+fn profile_export(state: State<AppState>, slug: String) -> Res<Exported> {
+    let (path, text) = services(&state)?.profile_export(&slug)?;
+    Ok(Exported { path, text })
+}
+
+#[derive(Serialize)]
+struct Imported {
+    slug: String,
+    warnings: Vec<String>,
+}
+
+#[tauri::command]
+fn profile_import(state: State<AppState>, text: String) -> Res<Imported> {
+    let (slug, warnings) = services(&state)?.profile_import(&text)?;
+    Ok(Imported { slug, warnings })
+}
+
 /// Linha do tempo (mais nova primeiro).
 #[tauri::command]
 fn history(state: State<AppState>, limit: Option<usize>) -> Res<Vec<hiraku_core::history::Entry>> {
@@ -580,6 +656,16 @@ fn main() -> ExitCode {
             root_log,
             history,
             sync_plan,
+            profiles,
+            profile_get,
+            profile_save,
+            profile_apply,
+            profile_duplicate,
+            profile_rename,
+            profile_delete,
+            profile_compare,
+            profile_export,
+            profile_import,
             history_restore,
             history_file_diff,
             history_restore_file,
