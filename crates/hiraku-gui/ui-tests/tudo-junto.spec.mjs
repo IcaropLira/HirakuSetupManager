@@ -48,7 +48,10 @@ test("fonte e ícones", async ({ page }) => {
   await expect.poll(async () => (await mockSettings(page)).options.kitty?.font_family).toBe("FiraCode Nerd Font");
   expect((await mockSettings(page)).modules).toContain("font-fira-code");
   await expect(page.locator(".gl-font.on")).toContainText("FiraCode");
-  await page.locator("#glicons").uncheck({ force: true });
+  // clica no interruptor visível (o checkbox fica escondido por baixo dele)
+  const sw = page.locator("label.sw:has(#glicons)");
+  await sw.scrollIntoViewIfNeeded();
+  await sw.click();
   await expect.poll(async () => (await mockSettings(page)).options.nvim?.nerd_font).toBe("false");
   expect((await mockSettings(page)).options.vim?.nerd_font).toBe("false");
 });
