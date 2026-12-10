@@ -1,5 +1,6 @@
 // Menus do topo e atalhos de teclado.
 import { closeModal } from "../components/modal.js";
+import { paletteOpen } from "../components/palette.js";
 import { applyUI, go } from "./app.js";
 import { checkAppUpdate } from "./appupdate.js";
 import { T } from "./backend.js";
@@ -14,7 +15,7 @@ import { wzOpen } from "../views/wizard.js";
 
 export const MENUS = {
   file: [["Sincronizar tudo", "Ctrl+S", () => runSync(null)], ["Ver o que vai mudar (simular)", "Ctrl+Shift+S", () => reviewOpen(null)], ["Verificar integridade", "Ctrl+I", () => healthOpen()], ["Buscar registry novo", "", () => action("registry")], "-", ["Abrir pasta de configurações", "", () => action("opendir")], "-", ["Sair", "Ctrl+Q", () => T && T.process ? T.process.exit(0) : window.close()]],
-  edit: [["Configurações…", "Ctrl+,", () => settingsOpen()]],
+  edit: [["Buscar opção, tema ou ação…", "Ctrl+K", () => paletteOpen()], ["Configurações…", "Ctrl+,", () => settingsOpen()]],
   view: [["Início", "Ctrl+1", () => go("home")], ["Módulos", "Ctrl+2", () => go("modules")], ["Personalizar", "Ctrl+3", () => go("custom")], ["Conflitos", "Ctrl+4", () => go("conflicts")], ["Atualizações", "Ctrl+5", () => go("updates")], ["Histórico", "Ctrl+6", () => go("history")], "-", ["Alternar claro/escuro", "Ctrl+Shift+L", toggleDark]],
   go: [["Refazer instalação…", "", () => wzOpen(false)], ["Arquivo settings.toml", "", () => action("opendir")]],
   help: [["Verificar integridade (nada aplica?)", "Ctrl+I", () => healthOpen()], ["Desinstalar…", "", () => settingsOpen("system")], ["Atalhos de teclado", "", () => settingsOpen("keys")], ["Verificar atualizações", "", () => checkAppUpdate(true)], "-", ["Sobre o Hiraku Setup", "", () => settingsOpen("about")]],
@@ -39,7 +40,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (!$("#overlay").hidden) closeModal(); else closeMenus(); return; }
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
-  const map = { s: () => runSync(null), i: () => healthOpen(), ",": () => settingsOpen(), 1: () => go("home"), 2: () => go("modules"), 3: () => go("custom"), 4: () => go("conflicts"), 5: () => go("updates"), 6: () => go("history") };
+  const map = { k: () => paletteOpen(), s: () => runSync(null), i: () => healthOpen(), ",": () => settingsOpen(), 1: () => go("home"), 2: () => go("modules"), 3: () => go("custom"), 4: () => go("conflicts"), 5: () => go("updates"), 6: () => go("history") };
   if (e.shiftKey && k === "l") { e.preventDefault(); return toggleDark(); }
   if (e.shiftKey && k === "s" && !S.WZ) { e.preventDefault(); return reviewOpen(null); }
   if (map[k] && !S.WZ) { e.preventDefault(); map[k](); }
