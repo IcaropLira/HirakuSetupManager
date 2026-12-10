@@ -14,6 +14,7 @@ pub mod env;
 pub mod error;
 pub mod event;
 pub mod exec;
+pub mod hardware;
 pub mod history;
 pub mod hooks;
 pub mod installer;

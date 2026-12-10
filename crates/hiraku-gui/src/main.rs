@@ -30,6 +30,8 @@ struct AppState {
     services: Mutex<Services>,
     running: Mutex<bool>,
     keepalive: Mutex<Option<Keepalive>>,
+    /// Monitor de hardware (guarda a leitura anterior para medir CPU e rede).
+    hw: std::sync::Arc<Mutex<Option<hiraku_hub::hardware::HwMonitor>>>,
 }
 
 type Res<T> = Result<T, String>;
@@ -211,6 +213,38 @@ fn sudo_remember(state: State<AppState>, password: String, on: bool) -> Res<Stri
 async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::SudoInfo> {
     let s = services(&state)?;
     tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
+}
+
+// ------------------------------------------------------------------ monitoramento de hardware
+
+/// Uma leitura do hardware (a tela pede a cada poucos segundos).
+#[tauri::command]
+async fn hw_sample(state: State<'_, AppState>) -> Res<hiraku_hub::hardware::HwSnapshot> {
+    let hw = state.hw.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut g = hw.lock().map_err(|e| e.to_string())?;
+        if g.is_none() {
+            *g = Some(hiraku_hub::hardware::HwMonitor::new()?);
+        }
+        Ok(g.as_mut().map(|m| m.sample()).expect("monitor criado acima"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Encerra um processo do usuário (SIGTERM).
+#[tauri::command]
+async fn hw_kill(state: State<'_, AppState>, pid: u32) -> Res<String> {
+    let hw = state.hw.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut g = hw.lock().map_err(|e| e.to_string())?;
+        if g.is_none() {
+            *g = Some(hiraku_hub::hardware::HwMonitor::new()?);
+        }
+        g.as_mut().map(|m| m.kill(pid)).expect("monitor criado acima")
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // ------------------------------------------------------------------ central de apps
@@ -798,6 +832,7 @@ fn main() -> ExitCode {
             services: Mutex::new(services),
             running: Mutex::new(false),
             keepalive: Mutex::new(None),
+            hw: Default::default(),
         })
         .invoke_handler(tauri::generate_handler![
             info,
@@ -820,6 +855,8 @@ fn main() -> ExitCode {
             sync_plan,
             global_themes,
             apply_global_theme,
+            hw_sample,
+            hw_kill,
             desktop_overview,
             desktop_set,
             startup_list,

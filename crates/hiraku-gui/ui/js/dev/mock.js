@@ -190,6 +190,36 @@ export const MOCK = {
         this.userProfs = [{ slug, name, description: "importado", icon: "★", modules: ["nvim"], options: {} }, ...(this.userProfs || [])];
         return { slug, warnings: /sumiu/.test(a.text) ? ["módulos que este registry não tem: sumiu"] : [] };
       }
+      case "hw_sample": {
+        // um notebook de exemplo: o uso varia a cada leitura
+        const t = this.hwT = (this.hwT || 0) + 1, w = (a, b, f) => a + (b - a) * (0.5 + 0.5 * Math.sin(t / f));
+        this.hwProcs ||= [
+          { pid: 4211, name: "firefox", cpu: 18, mem: 2.1e9, mine: true }, { pid: 3880, name: "code", cpu: 6, mem: 1.4e9, mine: true },
+          { pid: 5120, name: "cargo", cpu: 62, mem: 0.9e9, mine: true }, { pid: 1210, name: "Xwayland", cpu: 3, mem: 0.2e9, mine: true },
+          { pid: 980, name: "NetworkManager", cpu: 0.4, mem: 0.03e9, mine: false },
+        ];
+        const per = [0, 1, 2, 3, 4, 5, 6, 7].map(i => w(5, 95, 3 + i));
+        return {
+          host: "notebook", os: "Linux (Fedora 41)", kernel: "6.11.4", uptime: 3 * 3600 + 25 * 60, load: [1.21, 0.98, 0.77],
+          cpu: { brand: "AMD Ryzen 7 5800U", logical: 8, physical: 8, freq: 3200, usage: per.reduce((a, b) => a + b) / 8, per_core: per },
+          mem: { total: 16e9, used: w(6e9, 9e9, 5), available: 16e9 - w(6e9, 9e9, 5), swap_total: 8e9, swap_used: 0.4e9 },
+          disks: [{ mount: "/", name: "nvme0n1p3", fs: "btrfs", total: 512e9, free: 41e9, removable: false, kind: "SSD" }, { mount: "/run/media/ana/PENDRIVE", name: "sda1", fs: "vfat", total: 32e9, free: 20e9, removable: true, kind: "" }],
+          temps: [{ label: "CPU (Tctl)", value: w(55, 88, 4), critical: 100 }, { label: "nvme Composite", value: 41, critical: 84 }, { label: "amdgpu edge", value: 49, critical: 100 }],
+          fans: [{ label: "cpu_fan", rpm: Math.round(w(1800, 4200, 4)) }],
+          gpus: [{ name: "Radeon Vega 8 (Cezanne)", vendor: "amd", usage: w(2, 40, 6), temp: 49, mem_used: 0.6e9, mem_total: 2e9, power: null }],
+          battery: { name: "BAT0", percent: 64, status: "descarregando", health: 87.7, minutes: 232, power: 8, cycles: 312 },
+          net: [{ iface: "wlp1s0", rx_rate: Math.round(w(2e3, 3e6, 3)), tx_rate: Math.round(w(1e3, 2e5, 3)), rx_total: 2.1e9, tx_total: 0.3e9 }],
+          procs: this.hwProcs.map(p => ({ ...p })),
+          alerts: [{ level: "warn", text: "Disco / com 92% usado" }],
+        };
+      }
+      case "hw_kill": {
+        const p = this.hwProcs?.find(x => x.pid === a.pid);
+        if (!p) throw "esse processo já terminou";
+        if (!p.mine) throw "esse processo é de outro usuário (ou do sistema): não dá para encerrar daqui";
+        this.hwProcs = this.hwProcs.filter(x => x.pid !== a.pid);
+        return `${p.name} recebeu o pedido para fechar`;
+      }
       case "desktop_overview": {
         const d = this.sysState().desktop, ch = (...xs) => xs.map(([value, label]) => ({ value, label }));
         const row = (id, label, section, kind, choices, help = "") => ({ id, label, section, kind, value: d[id], choices, help });

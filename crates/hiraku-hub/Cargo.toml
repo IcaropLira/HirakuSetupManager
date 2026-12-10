@@ -9,6 +9,7 @@ license.workspace = true
 [dependencies]
 hiraku-core = { path = "../hiraku-core" }
 serde = { workspace = true }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network", "component"] }
 
 [dev-dependencies]
 tempfile = "3"
