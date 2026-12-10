@@ -335,6 +335,32 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Perfis (e importar/exportar)
+
+`crates/hiraku-core/src/profiles.rs`. Um perfil guarda módulos habilitados, opções, versões
+fixadas e estilos (`[[preset]]`, aplicados por cima das opções) com nome, descrição e ícone,
+em `<config>/profiles/<slug>.toml`. O ativo fica em `profiles/.ativo`. Modo de instalação e
+registry são da máquina e nunca entram.
+
+- **Prontos** (embutidos, usam estilos do registry, então continuam válidos quando as opções
+  mudam): Programação competitiva, Desenvolvimento, Escrita, Minimalista. Um teste confere
+  que todo módulo e estilo deles existe no registry.
+- **Aplicar** inteiro ou parcial (`only`: só esses módulos recebem o que o perfil tem; o
+  resto fica). Grava por `history::save_settings` ("Perfil «X» aplicado"), então dá para
+  desfazer no Histórico; devolve os módulos para sincronizar.
+- **Comparar** dois perfis (ou com as preferências atuais) usa o mesmo `history::describe`.
+- **Exportar** = o próprio TOML (com `hiraku_profile = 1`); o app grava em ~/Downloads e
+  copia. **Importar** valida (tamanho, versão, nome) e avisa de módulos/estilos que este
+  registry não tem.
+
+```sh
+hiraku profile list | save <nome> | use <nome> [--only nvim,kitty] | show <nome>
+hiraku profile diff <a> [b] | duplicate <nome> | delete <nome>
+hiraku profile export <nome> [arquivo] | import <arquivo>
+```
+
+No app: página Perfis (Ctrl+7) e "Usar o perfil …" na busca (Ctrl+K).
+
 ## Feedback do sync: progresso por módulo e o que fazer quando falha
 
 O sync emite dois eventos novos:

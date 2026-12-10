@@ -11,8 +11,8 @@ import { applyPreset } from "./presets.js";
 
 let ITEMS = [], SHOWN = [], SEL = 0, BACK = null;
 const MAX = 60;
-const GROUPS = ["Ações", "Ir para", "Estilos", "Opções", "Valores", "Módulos", "Desfazer"];
-const WEIGHT = { "Ações": 8, "Ir para": 8, "Estilos": 5, "Módulos": 4, "Opções": 3, "Valores": 2, "Desfazer": 1 };
+const GROUPS = ["Ações", "Ir para", "Perfis", "Estilos", "Opções", "Valores", "Módulos", "Desfazer"];
+const WEIGHT = { "Ações": 8, "Ir para": 8, "Perfis": 6, "Estilos": 5, "Módulos": 4, "Opções": 3, "Valores": 2, "Desfazer": 1 };
 
 export const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -88,7 +88,7 @@ function buildIndex() {
     ["Abrir a pasta de configurações", "settings.toml", "opendir", "", "pasta arquivo"],
     ["Sobre", "versão, registry, pasta de estado", "about", "", "versao"],
   ].forEach(([t, sub, name, kbd, extra]) => add("Ações", t, sub, () => act(name), extra, kbd));
-  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"]]
+  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"], ["Perfis", "profiles", "Ctrl+7"]]
     .forEach(([t, v, kbd]) => add("Ir para", t, "página", () => go(v), v, kbd));
 
   for (const m of catalog().filter(x => x.supported)) {
@@ -114,6 +114,7 @@ function buildIndex() {
       }
     }
   }
+  for (const p of S.PROFILES || []) add("Perfis", `Usar o perfil ${p.name}`, p.description || (p.builtin ? "perfil pronto" : "seu perfil"), async () => { go("profiles"); (await import("../views/profiles.js")).profilesClick({ dataset: { pfuse: p.slug } }); }, `perfil ${p.slug}`);
   (S.HIST || []).filter(e => (e.kind === "settings" || e.kind === "restore") && e.before).slice(0, 8)
     .forEach(e => add("Desfazer", e.title, `mudança #${e.id}`, () => undo(e.id), "desfazer voltar historico"));
   return items;

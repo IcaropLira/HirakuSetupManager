@@ -165,6 +165,11 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   instalado ou atualizado, cada arquivo que mudaria (com o diff, e se mesclaria com uma
   edição sua ou viraria conflito) e os hooks. Daí é só "Aplicar agora". Dá para deixar
   isso sempre antes de sincronizar (Configurações › Sistema). No terminal: `hiraku sync --dry-run`.
+- **Perfis** (Ctrl+7): o setup inteiro com nome — programas, opções, estilos e versões
+  fixadas — para trocar de uma vez. Vêm prontos Programação competitiva, Desenvolvimento,
+  Escrita e Minimalista; salve os seus, duplique, compare, pegue **só uma parte** ("só o
+  Neovim desse perfil"), exporte para um arquivo e importe o de outra pessoa. Trocar de
+  perfil fica no Histórico (dá para desfazer). No terminal: `hiraku profile …`.
 - **Histórico** (Ctrl+6): tudo o que o hiraku mudou — preferências, arquivos de config que o
   sync gravou (com o diff) e programas instalados. **Desfazer** volta só aquela mudança;
   **Voltar a este ponto** deixa as preferências como estavam ali; um arquivo pode voltar ao

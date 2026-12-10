@@ -18,6 +18,7 @@ pub mod installer;
 pub mod lockfile;
 pub mod manifest;
 pub mod paths;
+pub mod profiles;
 pub mod pkg;
 pub mod regsource;
 pub mod registry;

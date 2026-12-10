@@ -24,6 +24,14 @@ export const MOCK = {
     return list;
   },
   report: null,
+  // ---- perfis simulados (o backend de verdade é crates/hiraku-core/src/profiles.rs)
+  BUILTIN_PROFS: [
+    { slug: "pronto-competicao", builtin: true, name: "Programação competitiva", icon: "⚔", description: "Vim e Neovim afiados para maratona, kitty, tmux e JetBrains Mono.", modules: ["kitty", "tmux", "shell", "vim", "nvim", "font-jetbrains-mono"], options: { nvim: { perfil: "competicao" }, vim: { perfil: "competicao" } } },
+    { slug: "pronto-escrita", builtin: true, name: "Escrita", icon: "✎", description: "Editor limpo para texto e Markdown.", modules: ["kitty", "shell", "nvim", "glow"], options: { nvim: { perfil: "escrita" }, kitty: { palette: "paper" } } },
+    { slug: "pronto-minimalista", builtin: true, name: "Minimalista", icon: "○", description: "Neovim leve, kitty e tmux.", modules: ["kitty", "tmux", "shell", "nvim"], options: { nvim: { perfil: "leve" } } },
+  ],
+  profList() { return [...(this.userProfs || []), ...this.BUILTIN_PROFS]; },
+  prof(slug) { const p = this.profList().find(x => x.slug === slug); if (!p) throw `o perfil '${slug}' não existe`; return p; },
   // ---- linha do tempo simulada (o backend de verdade é crates/hiraku-core/src/history.rs)
   hist: [],
   clone: x => JSON.parse(JSON.stringify(x)),
@@ -106,6 +114,35 @@ export const MOCK = {
           return { id, name: m.name, status: n ? "muda" : "nada", detail: null, installs, files, hooks, dropped: [] };
         });
         return { modules, alias: new URLSearchParams(location.search).has("alias") ? ["/home/icaro/.bashrc:142  alias vim='nvim'"] : [], changes };
+      }
+      case "profiles": return this.profList().map(p => ({ slug: p.slug, name: p.name, description: p.description, icon: p.icon, modules: p.modules, builtin: !!p.builtin, active: this.activeProf === p.slug, updated_at: p.updated_at || 0 }));
+      case "profile_get": { const p = this.prof(a.slug); return { profile: p, touched: [...new Set([...p.modules, ...Object.keys(p.options)])] }; }
+      case "profile_save": {
+        const slug = a.slug || a.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        this.userProfs = (this.userProfs || []).filter(p => p.slug !== slug);
+        this.userProfs.unshift({ slug, name: a.name, description: a.description, icon: a.icon, modules: [...s.modules], options: this.clone(s.options), updated_at: Date.now() / 1000 });
+        this.activeProf = slug; return slug;
+      }
+      case "profile_apply": {
+        const p = this.prof(a.slug), cur = this.clone(s), t = this.clone(s);
+        const mods = a.only || null;
+        if (!mods) { t.modules = [...p.modules]; t.options = this.clone(p.options); this.activeProf = a.slug; }
+        else for (const m of mods) { t.modules = p.modules.includes(m) ? [...new Set([...t.modules, m])] : t.modules.filter(x => x !== m); if (p.options[m]) t.options[m] = this.clone(p.options[m]); else delete t.options[m]; }
+        this.settings = t;
+        const r = this.rec("settings", cur, t, mods ? `Perfil «${p.name}»: só ${mods.join(", ")}` : `Perfil «${p.name}» aplicado`);
+        return { message: `${r.title} (${r.changes.length} mudanças)`, modules: r.modules };
+      }
+      case "profile_compare": { const get = x => x === "atual" ? this.clone(s) : { ...this.clone(s), modules: [...this.prof(x).modules], options: this.clone(this.prof(x).options) }; return this.describe(get(a.a), get(a.b))[0]; }
+      case "profile_duplicate": { const p = this.clone(this.prof(a.slug)); p.slug = p.slug.replace(/^pronto-/, "") + "-copia"; p.name += " (cópia)"; delete p.builtin; this.userProfs = [p, ...(this.userProfs || [])]; return p.slug; }
+      case "profile_rename": { const p = this.prof(a.slug); Object.assign(p, { name: a.name, description: a.description, icon: a.icon }); return null; }
+      case "profile_delete": this.userProfs = (this.userProfs || []).filter(p => p.slug !== a.slug); return null;
+      case "profile_export": return { path: `/home/icaro/Downloads/${a.slug}.hiraku-perfil.toml`, text: `hiraku_profile = 1\nname = "${this.prof(a.slug).name}"\n` };
+      case "profile_import": {
+        const name = (a.text.match(/^name\s*=\s*"([^"]*)"/m) || [])[1];
+        if (!/hiraku_profile\s*=\s*1/.test(a.text) || !name) throw "perfil importado: não é um perfil do hiraku";
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        this.userProfs = [{ slug, name, description: "importado", icon: "★", modules: ["nvim"], options: {} }, ...(this.userProfs || [])];
+        return { slug, warnings: /sumiu/.test(a.text) ? ["módulos que este registry não tem: sumiu"] : [] };
       }
       case "history_file_diff": return "--- antes\n+++ depois\n@@ -1,3 +1,3 @@\n # gerado pelo hiraku\n-background_opacity 1.0\n+background_opacity 0.85\n include palettes/nord.conf";
       case "history_restore_file": {
