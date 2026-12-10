@@ -60,7 +60,8 @@ impl Services {
         }
         lock.save(&self.lock_path()).map_err(|e| e.to_string())?;
         cstate.save(&cpath).map_err(|e| e.to_string())?;
-        settings.save(&self.settings_file).map_err(|e| e.to_string())?;
+        let title = format!("Desinstalado: {}", targets.join(", "));
+        self.commit(&settings, Some(&title))?;
         Ok(out)
     }
 

@@ -204,6 +204,36 @@ async fn sudo_status(state: State<'_, AppState>) -> Res<hiraku_hub::services::Su
     tauri::async_runtime::spawn_blocking(move || s.sudo_status()).await.map_err(|e| e.to_string())
 }
 
+/// Linha do tempo (mais nova primeiro).
+#[tauri::command]
+fn history(state: State<AppState>, limit: Option<usize>) -> Res<Vec<hiraku_core::history::Entry>> {
+    Ok(services(&state)?.history(limit.unwrap_or(300)))
+}
+
+#[derive(Serialize)]
+struct Restored {
+    message: String,
+    /// Módulos que precisam de sync para os arquivos acompanharem.
+    modules: Vec<String>,
+}
+
+/// Desfaz uma entrada (`undo`) ou volta ao ponto dela.
+#[tauri::command]
+fn history_restore(state: State<AppState>, id: u64, undo: bool) -> Res<Restored> {
+    let (message, modules) = services(&state)?.history_restore(id, undo)?;
+    Ok(Restored { message, modules })
+}
+
+#[tauri::command]
+fn history_file_diff(state: State<AppState>, id: u64, path: String) -> Res<String> {
+    services(&state)?.history_file_diff(id, &path)
+}
+
+#[tauri::command]
+fn history_restore_file(state: State<AppState>, id: u64, path: String, undo: bool) -> Res<String> {
+    services(&state)?.history_restore_file(id, &path, undo)
+}
+
 /// Últimas linhas do registro de ações feitas com root.
 #[tauri::command]
 fn root_log(state: State<AppState>) -> Res<Vec<String>> {
@@ -504,6 +534,10 @@ fn main() -> ExitCode {
             sudo_remember,
             sudo_status,
             root_log,
+            history,
+            history_restore,
+            history_file_diff,
+            history_restore_file,
             health,
             uninstall,
             apply_preset,

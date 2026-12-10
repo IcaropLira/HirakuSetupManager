@@ -605,6 +605,9 @@ pub fn run_sync(
 ) -> Result<SyncReport> {
     let _lock = SyncLock::acquire(ctx.state_dir)?;
     let started_at = now_secs();
+    // Linha do tempo: guarda o conteúdo de antes de cada arquivo que o sync gravar.
+    let capture = crate::history::Capture::begin();
+    capture.module("hiraku");
     let lock_path = ctx.state_dir.join("lock.toml");
     let cstate_path = state_path(ctx.state_dir);
     let mut lock = Lockfile::load(&lock_path)?;
@@ -656,6 +659,7 @@ pub fn run_sync(
             .requires
             .iter()
             .find(|dep| failed.contains(dep.as_str()));
+        capture.module(id);
         let report = sync_module(
             &ctx,
             manifest,
@@ -684,6 +688,22 @@ pub fn run_sync(
         modules,
     };
     report.save(&report_path(ctx.state_dir))?;
+
+    let changed: Vec<String> = report
+        .modules
+        .iter()
+        .filter(|m| matches!(m.status, InstallStatus::Installed | InstallStatus::Updated))
+        .map(|m| {
+            let verb = if m.status == InstallStatus::Installed { "instalado" } else { "atualizado" };
+            match &m.detail {
+                Some(d) => format!("{} {verb} ({d})", m.id),
+                None => format!("{} {verb}", m.id),
+            }
+        })
+        .collect();
+    let source = if ctx.unattended { "agendado" } else { "sync" };
+    // O histórico nunca derruba o sync.
+    let _ = crate::history::History::new(ctx.state_dir).record_sync(capture.finish(), &changed, source);
     Ok(report)
 }
 
@@ -821,6 +841,34 @@ mod tests {
         assert!(is_major_change("0.10.2", "0.11.0"));
         assert!(!is_major_change("0.10.2", "0.10.9"));
         assert!(!is_major_change("v2.0.1", "2.3.0"));
+    }
+
+    /// Cada sync que grava config vira uma entrada da linha do tempo, com o antes e o
+    /// depois de cada arquivo; sync que não muda nada não aparece.
+    #[test]
+    fn sync_records_written_files_in_history() {
+        let mut fx = Fx::new();
+        fx.module(&config_module("conf", "", "a.conf"), &[("a.conf", "versão 1\n")]);
+        fx.settings.enable("conf");
+        let env = fx.env(None, false);
+        let mut sink = VecSink::default();
+        fx.run(&env, &mut NoElevation, &mut sink).unwrap();
+        fs::write(fx.manifests[0].1.join("files/a.conf"), "versão 2\n").unwrap();
+        fx.run(&env, &mut NoElevation, &mut sink).unwrap();
+        fx.run(&env, &mut NoElevation, &mut sink).unwrap(); // nada muda
+
+        let h = crate::history::History::new(&fx.state_dir);
+        let all = h.entries();
+        assert_eq!(all.len(), 2, "{all:#?}");
+        let dest = fx.home.join(".config/conf/a.conf");
+        let created = &all[0].files[0];
+        assert_eq!((created.before.as_deref(), created.module.as_deref()), (None, Some("conf")));
+        let updated = &all[1];
+        assert_eq!(updated.kind, crate::history::Kind::Sync);
+        assert_eq!(updated.modules, ["conf"]);
+        let diff = crate::history::file_diff(&fx.state_dir, updated.id, &updated.files[0].path).unwrap();
+        assert!(diff.contains("-versão 1\n+versão 2"), "{diff}");
+        assert_eq!(fs::canonicalize(&dest).unwrap().display().to_string(), updated.files[0].path);
     }
 
     #[test]

@@ -66,7 +66,7 @@ export function settingsOpen(tab) {
     $("#autoapp").onchange = e => { UI.autoApp = e.target.checked; saveUI(); };
     $("#rw").onclick = () => { closeModal(); wzOpen(false); };
   } else if (S.ST_TAB === "keys") {
-    body.innerHTML = `<div class="st-sec">Atalhos</div>${[["Ctrl+S", "Sincronizar tudo"], ["Ctrl+1…5", "Início, Módulos, Personalizar, Conflitos, Atualizações"], ["Ctrl+,", "Configurações"], ["Ctrl+Shift+L", "Alternar claro/escuro"], ["Esc", "Fechar janela"]].map(([k, t]) => `<div class="st-row"><span>${t}</span><kbd class="tag">${k}</kbd></div>`).join("")}`;
+    body.innerHTML = `<div class="st-sec">Atalhos</div>${[["Ctrl+S", "Sincronizar tudo"], ["Ctrl+1…6", "Início, Módulos, Personalizar, Conflitos, Atualizações, Histórico"], ["Ctrl+,", "Configurações"], ["Ctrl+Shift+L", "Alternar claro/escuro"], ["Esc", "Fechar janela"]].map(([k, t]) => `<div class="st-row"><span>${t}</span><kbd class="tag">${k}</kbd></div>`).join("")}`;
   } else {
     body.innerHTML = `<div style="display:flex;gap:18px;align-items:center;padding:20px 0"><div style="width:96px;height:96px">${applogo()}</div><div><h2 style="margin:0;font:700 24px var(--serif)">Hiraku Setup Manager</h2><p class="mut" style="margin:4px 0">v${esc(S.INFO.version)} · Criado por Ícaro Pinto Lira</p><p class="mut" style="margin:0">Instala kitty, tmux, Vim/Neovim, o shell e utilitários — e depois mantém tudo em dia e configurável.</p></div></div>
       <div class="st-row"><span>Registry</span><span class="mut">v${S.INFO.registry_version} (${esc(S.INFO.registry_source)})</span></div><div class="st-row"><span>Estado</span><span class="mut" style="font-family:var(--mono);font-size:12px">${esc(S.INFO.state_dir)}</span></div>

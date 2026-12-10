@@ -23,6 +23,7 @@ use hiraku_core::schedule::{self, ProcessRunner, ScheduleDirs};
 use hiraku_core::settings::{Mode, Settings};
 use hiraku_core::sync::{self, SyncContext, SyncLock, SyncReport};
 use hiraku_core::elevate::{self, SudoRuleStatus};
+use hiraku_core::history::{self, History, Restore};
 use hiraku_core::{Environment, Event, NonInteractiveSudo, PkgManager};
 
 use crate::model::{build_conflicts, build_modules, remove_option, Snapshot};
@@ -61,6 +62,8 @@ pub struct Services {
     pub registry_source: String,
     /// Pasta `modules/` local no lugar do registry ativo (desenvolvimento).
     pub registry_override: Option<PathBuf>,
+    /// Quem está mudando as coisas, para a linha do tempo ("app", "tui").
+    pub origin: String,
 }
 
 impl Services {
@@ -80,6 +83,7 @@ impl Services {
             registry_source: String::new(),
             registry_override: registry_override
                 .or_else(|| std::env::var_os("HIRAKU_REGISTRY").map(PathBuf::from)),
+            origin: "app".to_string(),
         };
         services.reload_registry()?;
         Ok(services)
@@ -341,7 +345,56 @@ impl Services {
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<(), String> {
-        settings.save(&self.settings_file).map_err(|e| e.to_string())
+        self.commit(settings, None)
+    }
+
+    fn manifest_refs(&self) -> Vec<&Manifest> {
+        self.manifests.iter().map(|(m, _)| m).collect()
+    }
+
+    /// Grava o settings e registra a mudança na linha do tempo (`title` = nome da
+    /// mudança; sem ele a linha do tempo descreve sozinha).
+    pub fn commit(&self, settings: &Settings, title: Option<&str>) -> Result<(), String> {
+        history::save_settings(&self.settings_file, &self.state_dir, settings, &self.manifest_refs(), title, &self.origin)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    /// Linha do tempo, da mais nova para a mais velha.
+    pub fn history(&self, limit: usize) -> Vec<history::Entry> {
+        let mut all = History::new(&self.state_dir).entries();
+        all.reverse();
+        all.truncate(limit);
+        all
+    }
+
+    /// Desfaz uma entrada (`undo`) ou volta ao ponto dela. Devolve o recado e os
+    /// módulos que precisam de sync para os arquivos acompanharem.
+    pub fn history_restore(&self, id: u64, undo: bool) -> Result<(String, Vec<String>), String> {
+        let how = if undo { Restore::Undo } else { Restore::Point };
+        let (entry, modules) =
+            history::restore_settings(&self.settings_file, &self.state_dir, id, how, &self.manifest_refs(), &self.origin)
+                .map_err(|e| e.to_string())?;
+        let verb = if undo { "Desfeito" } else { "Preferências restauradas" };
+        let msg = match entry {
+            Some(e) if e.changes.len() == 1 => format!("{verb}: {}", e.changes[0]),
+            Some(e) => format!("{verb} ({} mudanças)", e.changes.len()),
+            None if undo => "Nada a desfazer: o que essa mudança fez já foi mudado de novo depois.".to_string(),
+            None => "Nada a fazer: as preferências já estão assim.".to_string(),
+        };
+        Ok((msg, modules))
+    }
+
+    pub fn history_file_diff(&self, id: u64, path: &str) -> Result<String, String> {
+        history::file_diff(&self.state_dir, id, path).map_err(|e| e.to_string())
+    }
+
+    /// Grava de volta o arquivo como estava antes (`undo`) ou depois da entrada.
+    pub fn history_restore_file(&self, id: u64, path: &str, undo: bool) -> Result<String, String> {
+        let how = if undo { Restore::Undo } else { Restore::Point };
+        history::restore_file(&self.state_dir, id, path, how, &self.origin)
+            .map(|e| e.title)
+            .map_err(|e| e.to_string())
     }
 
     /// Valida contra o manifest (com as outras opções do módulo) e grava.
@@ -456,7 +509,7 @@ impl Services {
             }
             true
         };
-        settings.save(&self.settings_file).map_err(|e| e.to_string())?;
+        self.commit(&settings, None)?;
         Ok(enabled)
     }
 
@@ -467,7 +520,10 @@ impl Services {
         let mut settings = Settings::load(&self.settings_file).map_err(|e| e.to_string())?;
         let manifests: Vec<&Manifest> = self.manifests.iter().map(|(m, _)| m).collect();
         let target = settings.apply_preset(&manifests, module, preset)?;
-        settings.save(&self.settings_file).map_err(|e| e.to_string())?;
+        let m = manifests.iter().find(|m| m.id == module);
+        let name = m.and_then(|m| m.presets.iter().find(|p| p.id == preset)).map_or(preset, |p| p.name.as_str());
+        let title = format!("Estilo «{name}» ({})", m.map_or(module, |m| m.name.as_str()));
+        self.commit(&settings, Some(&title))?;
         Ok(target)
     }
 
@@ -673,6 +729,7 @@ mod tests {
             registry_version: 1,
             registry_source: "embedded".to_string(),
             registry_override: None,
+            origin: "app".to_string(),
         };
         Fx { _tmp: tmp, services }
     }

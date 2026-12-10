@@ -153,6 +153,11 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   desatualizado, faltando), se o último sync deu erro, se os comandos existem num terminal
   novo, se o `vim` é o completo (o vim-minimal ignora a configuração) e se o Neovim é 0.10+.
   **Reparar** grava tudo de novo como esperado, com backup (`hiraku sync --repair` no terminal).
+- **Histórico** (Ctrl+6): tudo o que o hiraku mudou — preferências, arquivos de config que o
+  sync gravou (com o diff) e programas instalados. **Desfazer** volta só aquela mudança;
+  **Voltar a este ponto** deixa as preferências como estavam ali; um arquivo pode voltar ao
+  conteúdo de antes do sync. O Início mostra as mudanças recentes. No terminal:
+  `hiraku history`, `hiraku undo`, `hiraku restore <n>`.
 - **Desinstalar**: em cada módulo (aba Módulos) ou tudo de uma vez (Configurações → Sistema).
   As configurações saem e os arquivos de antes do hiraku voltam; os editados à mão saem com
   cópia no backup; plugins e programas baixados são apagados; pacotes do sistema ficam (o

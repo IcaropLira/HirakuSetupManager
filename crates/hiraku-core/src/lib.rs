@@ -11,6 +11,7 @@ pub mod env;
 pub mod error;
 pub mod event;
 pub mod exec;
+pub mod history;
 pub mod hooks;
 pub mod installer;
 pub mod lockfile;
