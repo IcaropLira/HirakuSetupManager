@@ -583,16 +583,17 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let home = tmp.path();
         let s = services(home);
+        let cache = cache_dir(home); // ~/.cache, ou ~/Library/Caches no macOS
         for (d, n) in [("mozilla", 3000), ("pip", 2000), ("hiraku", 500), ("thumbnails", 100)] {
-            std::fs::create_dir_all(home.join(".cache").join(d)).unwrap();
-            std::fs::write(home.join(".cache").join(d).join("x"), vec![0u8; n]).unwrap();
+            std::fs::create_dir_all(cache.join(d)).unwrap();
+            std::fs::write(cache.join(d).join("x"), vec![0u8; n]).unwrap();
         }
         let ov = s.cleanup_overview().unwrap();
         let c = ov.iter().find(|i| i.id == "cache").unwrap();
         assert_eq!(c.parts.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["mozilla", "pip"], "sem o do hiraku nem as miniaturas");
         assert!(s.cleanup_run("cache", &["../..".into()], false).is_err());
         assert_eq!(s.cleanup_run("cache", &["pip".into()], false).unwrap(), "2 kB liberados");
-        assert!(home.join(".cache/mozilla/x").exists() && !home.join(".cache/pip").exists() && home.join(".cache/hiraku/x").exists());
+        assert!(cache.join("mozilla/x").exists() && !cache.join("pip").exists() && cache.join("hiraku/x").exists());
         assert!(ov.iter().any(|i| i.id == "thumbnails"));
         assert!(!s.cleanup_need_root(&["cache".into()]) && s.cleanup_need_root(&["journal".into()]));
     }
