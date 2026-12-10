@@ -22,13 +22,13 @@ O registry tem **25 módulos**.
 | `jdk` | **JDK 21 (Temurin)** — JDK para Java no vim/nvim (jdtls, javac) | Linux, macOS | binário fixado (sha256) · pacote do sistema | 21.0.13.1_2 | — | — | — |
 | `kitty` | **kitty** — Terminal com aceleração de GPU, com paleta e transparência configuráveis | Linux, macOS | pacote do sistema · binário fixado (sha256) | 0.51.1 | 21 | — | `font-jetbrains-mono`, `font-fira-code`, `font-caskaydia-cove` |
 | `lazygit` | **lazygit** — Git em tela cheia: stage, commit, branch e rebase com o teclado | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 0.67.0 | — | — | — |
-| `node` | **Node.js (LTS)** — Runtime exigido pelo coc.nvim e por servidores de linguagem do nvim | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 24.23.0 | — | — | — |
-| `nvim` | **Neovim** — Neovim com lazy.nvim, LSP, temas do Ícaro e autocomplete | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 0.12.7 | 165 | 27 | `icaro-themes`, `font-jetbrains-mono` |
+| `node` | **Node.js (LTS)** — Runtime exigido pelo coc.nvim e por servidores de linguagem do nvim | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 24.24.0 | — | — | — |
+| `nvim` | **Neovim** — Neovim com lazy.nvim, LSP, temas do Ícaro e autocomplete | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 0.13.0 | 165 | 27 | `icaro-themes`, `font-jetbrains-mono` |
 | `ripgrep` | **ripgrep** — Busca rápida (o telescope do nvim usa o rg) | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 16.0.0 | — | — | — |
 | `shell` | **Shell (bash/zsh)** — Bloco no .bashrc/.zshrc, aliases (eza/bat/zoxide/fzf), starship e o visualizer de boas-vindas | Linux, macOS | só configuração | — | 3 | — | — |
 | `starship` | **starship** — Prompt rápido e configurável | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 1.28.0 | — | — | — |
 | `tealdeer` | **tldr (tealdeer)** — Exemplos curtos de qualquer comando: tldr tar, tldr git commit | Linux, macOS | pacote do sistema | da distro | — | — | — |
-| `tmux` | **tmux** — Multiplexador de terminal (prefixo Ctrl+A) | Linux, macOS | pacote do sistema · binário fixado (sha256) | 3.8 | 23 | — | — |
+| `tmux` | **tmux** — Multiplexador de terminal (prefixo Ctrl+A) | Linux, macOS | pacote do sistema · binário fixado (sha256) | 3.8a | 23 | — | — |
 | `vim` | **Vim** — Vim com tema, plugins (airline, nerdtree, fugitive, coc...) e wrapper que restaura o terminal | Linux, macOS | pacote do sistema · repositório git fixado num commit | da distro (+7 plugins git) | 124 | 26 | `icaro-themes`, `font-jetbrains-mono` |
 | `vim-classico` | **Vim clássico (old school)** — O Vim do Ícaro de antes do Neovim e do app, instalado do jeito que era: escolha a versão na linha do tempo. Não roda junto com o Vim moderno (habilitar um desliga o outro) | Linux | só configuração | — | 1 | — | substitui `vim` |
 | `zoxide` | **zoxide** — cd mais esperto (aprende suas pastas) | Linux, macOS, Windows | binário fixado (sha256) · pacote do sistema | 0.11.0 | — | — | — |

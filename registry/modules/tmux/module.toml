@@ -22,9 +22,9 @@ provides = ["tmux"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["tmux"]
 method = "release"
-version = "3.8"
+version = "3.8a"
 url = "https://github.com/tmux/tmux-builds/releases/download/v{version}/tmux-{version}-linux-x86_64.tar.gz"
-sha256 = "147849ff18b62a8aa3d5d8f75dd07c3f9fdfad529f932236afdec838fc1d15e1"
+sha256 = "246a351ab97115f5ed73b76e34cf483e7fdfbee36ba0b1d2ccac6b3210b59c20"
 dest = "~/.local/share/hiraku/tmux"
 bins = [{ src = "tmux", link = "~/.local/bin/tmux" }]
 bump = { github = "tmux/tmux-builds" }
@@ -33,9 +33,9 @@ bump = { github = "tmux/tmux-builds" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["tmux"]
 method = "release"
-version = "3.8"
+version = "3.8a"
 url = "https://github.com/tmux/tmux-builds/releases/download/v{version}/tmux-{version}-linux-arm64.tar.gz"
-sha256 = "f399311b1159705e69839eaf4f6f68c8b8540dc3a8538b87c30dedb9c3c7fc23"
+sha256 = "8ded7724c932105d36caa6a3ba841f9dd4f31ae825c4c5e1edce8fd9a30ecca2"
 dest = "~/.local/share/hiraku/tmux"
 bins = [{ src = "tmux", link = "~/.local/bin/tmux" }]
 bump = { github = "tmux/tmux-builds" }

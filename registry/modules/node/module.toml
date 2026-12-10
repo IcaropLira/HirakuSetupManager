@@ -9,9 +9,9 @@ platforms = ["linux", "macos", "windows"]
 [[install]]
 when = { os = "linux", arch = "x86_64" }
 method = "release"
-version = "24.23.0"
+version = "24.24.0"
 url = "https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.xz"
-sha256 = "2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369"
+sha256 = "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"
 dest = "~/.local/share/hiraku/node"
 strip_components = 1
 bins = [{ src = "bin/node", link = "~/.local/bin/node" }, { src = "bin/npm", link = "~/.local/bin/npm" }, { src = "bin/npx", link = "~/.local/bin/npx" }]
@@ -21,9 +21,9 @@ bump = { index_url = "https://nodejs.org/dist/latest-v24.x/", index_prefix = "no
 [[install]]
 when = { os = "linux", arch = "aarch64" }
 method = "release"
-version = "24.23.0"
+version = "24.24.0"
 url = "https://nodejs.org/dist/v{version}/node-v{version}-linux-arm64.tar.xz"
-sha256 = "2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b"
+sha256 = "1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31"
 dest = "~/.local/share/hiraku/node"
 strip_components = 1
 bins = [{ src = "bin/node", link = "~/.local/bin/node" }, { src = "bin/npm", link = "~/.local/bin/npm" }, { src = "bin/npx", link = "~/.local/bin/npx" }]
