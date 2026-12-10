@@ -5,6 +5,7 @@ import { call } from "../core/backend.js";
 import { $, $$, esc } from "../core/dom.js";
 import { saveUI, UI } from "../core/state.js";
 import { runSync } from "../core/sync.js";
+import { icon } from "../core/icons.js";
 
 const OUTCOME = {
   created: ["criar", "ok"],
@@ -51,7 +52,7 @@ function planHTML(plan) {
 /** Abre a simulação. `only` = um módulo; resolve true se o usuário mandou aplicar. */
 export function reviewOpen(only = null, opts = {}) {
   return new Promise(resolve => {
-    const p = modal(`<div class="st-head"><h2>${only ? `O que vai mudar em ${esc(only)}` : "O que vai mudar"}</h2><button class="x" data-x>✕</button></div>
+    const p = modal(`<div class="st-head"><h2>${only ? `O que vai mudar em ${esc(only)}` : "O que vai mudar"}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
       <div class="st-pad rv"><div id="rvbody"><p class="mut">Simulando o sync (nada é feito)…</p><div class="pbar ind"><i></i></div></div>
       <label class="chk"><input type="checkbox" id="rvalways" ${UI.review ? "checked" : ""}> Sempre mostrar isto antes de sincronizar</label>
       <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Fechar</button><button class="hx-btn" id="rvgo" disabled>${opts.repair ? "Reparar agora" : "Aplicar agora"}</button></div></div>`, "wide");

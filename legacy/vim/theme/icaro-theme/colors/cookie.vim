@@ -1,5 +1,5 @@
 " ============================================================
-" sassa.vim — colorscheme "Sassa?" (Configuracao Vim Icaro Lira)
+" cookie.vim — colorscheme "Cookie" (Configuracao Vim Icaro Lira)
 " ============================================================
 
 set background=dark

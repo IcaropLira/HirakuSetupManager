@@ -3,6 +3,7 @@ import { customHTML, hydrateCustom, setLocalOption } from "../components/options
 import { go, reload } from "../core/app.js";
 import { call } from "../core/backend.js";
 import { applogo, EDITORS, MODES, RECOMMENDED, UPDATES } from "../core/consts.js";
+import { icon } from "../core/icons.js";
 import { $, esc } from "../core/dom.js";
 import { S, saveUI, UI } from "../core/state.js";
 import { runSync } from "../core/sync.js";
@@ -49,7 +50,7 @@ export function wzRender() {
     body = customHTML(catalog().filter(m => ids.includes(m.id)), d, { wizard: true });
   } else if (cur === "updates") {
     title = "Atualizações automáticas"; sub = "O hiraku pode buscar versões novas dos programas e das configs sozinho, em segundo plano.";
-    body = `<div class="opt-grid">${UPDATES.map(([v, t, dd]) => `<button class="opt ${S.WZ.every === v ? "on" : ""}" data-wzevery="${v ?? ""}"><span class="ic">${v ? "↻" : "✋"}</span><b>${t}</b><small>${dd}</small></button>`).join("")}</div>
+    body = `<div class="opt-grid">${UPDATES.map(([v, t, dd]) => `<button class="opt ${S.WZ.every === v ? "on" : ""}" data-wzevery="${v ?? ""}"><span class="ic">${icon(v ? "refresh-cw" : "clock")}</span><b>${t}</b><small>${dd}</small></button>`).join("")}</div>
       <p class="mut" style="max-width:720px">Programas com versão fixada não mudam. Se você editou um arquivo que o hiraku também quer mudar, ele vira um conflito para você decidir — nada é sobrescrito.</p>`;
   } else {
     title = "Tudo pronto"; sub = "Confira e instale. Depois disso esta janela vira o seu hub de configuração.";

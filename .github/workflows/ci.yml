@@ -57,6 +57,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Lint (nome não declarado, import esquecido)
         run: npm run lint
+      - name: Ícones gerados em dia (scripts/gen-icons.mjs)
+        run: node scripts/gen-icons.mjs --check
       - run: npx playwright install --with-deps chromium
       - name: Testes de interface
         run: npm run test:ui

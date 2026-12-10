@@ -1,5 +1,5 @@
 " ============================================================
-" sassa.vim — colorscheme "Sassa?" (Configuracao Vim Icaro Lira)
+" soares.vim — colorscheme "Soares" (Configuracao Vim Icaro Lira)
 " ============================================================
 
 set background=dark

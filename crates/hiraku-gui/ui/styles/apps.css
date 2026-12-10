@@ -12,8 +12,11 @@
 .ap-top{display:flex;align-items:center;gap:10px}
 .ap-chk{display:grid;place-items:center;width:22px;height:22px;flex:none;cursor:pointer}
 .ap-chk input{width:17px;height:17px;accent-color:var(--acc);cursor:pointer}
-.ap-ic{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;font:700 14px var(--sans);letter-spacing:.02em;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc)}
-.ap-card.inst .ap-ic{background:color-mix(in srgb,#5fbf8a 16%,var(--bg));color:#3f9a68}
+.ap-src button,.ap-from,.ap-cats button{display:inline-flex;align-items:center;gap:6px}
+.ap-src button svg.lgo,.ap-from svg.lgo,.ap-slogo svg.lgo{width:14px;height:14px;flex:none}
+.ap-cats button svg{width:15px;height:15px;flex:none}
+.ap-cats button:not(.on) svg{color:var(--mut)}
+.ap-dsrc .ap-slogo{display:inline-grid;align-self:center}
 .ap-nm{min-width:0}.ap-nm b{font-size:15px}
 .ap-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.ap-tags .tag{font-size:10.5px}
 .ap-card p{margin:0;font-size:13px;line-height:1.45}
@@ -53,3 +56,4 @@
 .ap-dacts{display:flex;gap:6px}
 .ap-perm{margin:4px 0 6px;padding-left:18px;font-size:13px;line-height:1.6;color:var(--ink)}
 @media (max-width:640px){.ap-bar{flex-wrap:wrap}.ap-bar>span{flex-basis:100%}}
+.ap-dh{display:flex;align-items:center;gap:12px}

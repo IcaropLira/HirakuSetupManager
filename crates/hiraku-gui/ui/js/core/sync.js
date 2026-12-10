@@ -8,6 +8,7 @@ import { fail, toast } from "./util.js";
 import { healthOpen } from "../dialogs/health.js";
 import { reviewOpen } from "../dialogs/review.js";
 import { sudoDialog } from "../dialogs/sudo.js";
+import { icon } from "./icons.js";
 
 export async function runSync(only, opts = {}) {
   if (S.SYNC) { if (!opts.quiet) toast("Um sync já está em andamento."); return; }
@@ -31,7 +32,7 @@ export async function runSync(only, opts = {}) {
 }
 // ------------------------------------------------------------------ dock: progresso e resumo
 let HIDE = null, TICK = null;
-const ICON = { pending: "·", running: "⟳", installed: "✓", updated: "↑", unchanged: "✓", config_only: "✓", skipped: "–", unsupported: "–", failed: "!", conflict: "⚠" };
+const ICON = { pending: "·", running: icon("refresh-cw"), installed: icon("check"), updated: icon("arrow-up"), unchanged: icon("check"), config_only: icon("check"), skipped: icon("minus"), unsupported: icon("minus"), failed: icon("triangle-alert"), conflict: icon("git-compare-arrows") };
 const STATE_TXT = { pending: "esperando", running: "em andamento", installed: "instalado", updated: "atualizado", unchanged: "em dia", config_only: "configs aplicadas", skipped: "pulado", unsupported: "não suporta", failed: "falhou", conflict: "conflito" };
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1).replace(".", ",");
 const clock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60 ? `${s % 60} s` : ""}`.trim(); };
@@ -48,7 +49,7 @@ export function dock() {
   const now = Y.cur ? `<b>${esc(Y.cur)}</b>: ${esc(Y.step || "trabalhando…")}${p ? ` · ${mb(p.done)}${p.total ? ` de ${mb(p.total)}` : ""} MB` : ""}` : "preparando…";
   d.hidden = false;
   d.className = "glass dk";
-  d.innerHTML = `<header><span class="hx-dot spin">⟳</span><b>${Y.repair ? "Reparando…" : Y.only ? `Aplicando ${esc(Y.only)}…` : "Sincronizando…"}</b><small class="mut">${n ? `${finished} de ${n}` : ""} · ${clock(Date.now() - Y.started)}</small><button class="x" id="dock-x" title="Esconder">–</button></header>
+  d.innerHTML = `<header><span class="hx-dot spin">${icon("refresh-cw")}</span><b>${Y.repair ? "Reparando…" : Y.only ? `Aplicando ${esc(Y.only)}…` : "Sincronizando…"}</b><small class="mut">${n ? `${finished} de ${n}` : ""} · ${clock(Date.now() - Y.started)}</small><button class="x" id="dock-x" title="Esconder">–</button></header>
     <div class="pbar ${pct === null ? "ind" : ""}"><i style="width:${pct ?? 0}%"></i></div>
     <div class="dk-now">${now}</div>
     ${n > 1 ? `<div class="dk-mods">${Y.mods.map(m => { const st = Y.state[m] || "pending"; return `<span class="dk-m ${st}" title="${esc(m)}: ${STATE_TXT[st] || st}"><i>${ICON[st] || "·"}</i>${esc(m)}</span>`; }).join("")}</div>` : ""}
@@ -66,7 +67,7 @@ function summary(d) {
   d.hidden = false;
   d.className = "glass dk done";
   if (error) {
-    d.innerHTML = `<header><span class="hx-dot err">!</span><b>O sync não rodou</b><button class="x" id="dock-x" title="Fechar">✕</button></header>
+    d.innerHTML = `<header><span class="hx-dot err">!</span><b>O sync não rodou</b><button class="x" id="dock-x" title="Fechar" aria-label="Fechar">${icon("x")}</button></header>
       <div class="adv"><p>${esc(error)}</p><div class="adv-acts"><button class="hx-btn sm" data-adv="retry" data-mod="">Tentar de novo</button><button class="hx-btn ghost sm" data-adv="log" data-mod="">Ver o log</button></div></div>`;
   } else {
     const mods = report.modules, by = st => mods.filter(m => statusOf(m) === st).length;
@@ -76,7 +77,7 @@ function summary(d) {
     const secs = report.finished_at - report.started_at;
     const bad = mods.some(m => statusOf(m) === "failed");
     const title = was && was.repair ? (bad ? "Reparo terminou com falhas" : "Reparado ✓") : issues.length ? `Sync terminou: ${issues.length} ${issues.length === 1 ? "ponto precisa" : "pontos precisam"} de você` : "Sync concluído ✓";
-    d.innerHTML = `<header><span class="hx-dot ${bad ? "err" : issues.length ? "warn" : "ok"}">${bad ? "!" : issues.length ? "⚠" : "✓"}</span><b>${esc(title)}</b><small class="mut">em ${clock(secs * 1000)}</small><button class="x" id="dock-x" title="Fechar">✕</button></header>
+    d.innerHTML = `<header><span class="hx-dot ${bad ? "err" : issues.length ? "warn" : "ok"}">${icon(bad ? "triangle-alert" : issues.length ? "git-compare-arrows" : "check")}</span><b>${esc(title)}</b><small class="mut">em ${clock(secs * 1000)}</small><button class="x" id="dock-x" title="Fechar" aria-label="Fechar">${icon("x")}</button></header>
       <div class="dk-counts">${counts}</div>
       ${issues.length ? `<div class="dk-issues">${issues.map(m => `<div class="dk-issue"><div class="dk-it"><span class="hx-dot ${statusOf(m) === "failed" ? "err" : "warn"}">${ICON[statusOf(m)] || "!"}</span><b>${esc(m.id)}</b><small class="mut" title="${esc(m.error || m.detail || "")}">${esc((m.error || m.detail || STATE_TXT[statusOf(m)] || "").split("\n")[0].slice(0, 140))}</small></div>${adviceHTML(m)}</div>`).join("")}</div>` : ""}
       <div class="hx-cta"><button class="hx-btn ghost sm" id="dk-details">Ver detalhes</button><button class="hx-btn ghost sm" data-adv="log" data-mod="">Log</button></div>`;

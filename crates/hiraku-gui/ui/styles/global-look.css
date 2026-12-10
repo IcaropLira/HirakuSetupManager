@@ -24,3 +24,5 @@
 .gl-sample{font-size:14px;padding:6px 8px;border-radius:8px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl-font .hx-btn{align-self:flex-start}
 .pj-tile.gl-ic{color:var(--acc);background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--bg)),color-mix(in srgb,var(--acc2) 18%,var(--bg)))}
+/* nome do tema na fonte dos títulos: o "I" maiúsculo não vira "l" (Iogurte) */
+.gl-name b{font-family:var(--serif);font-size:15px}

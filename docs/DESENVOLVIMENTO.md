@@ -335,6 +335,22 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Ícones e logos
+
+Módulos e apps mostram o logo oficial do programa; sem logo oficial, um ícone de linha do que
+ele faz (busca, pasta, atividade...), nunca uma letra. A interface usa os ícones Lucide.
+
+- Os SVGs ficam em `crates/hiraku-gui/ui/js/core/icons-data.js`, gerado por
+  `node scripts/gen-icons.mjs` a partir dos pacotes Iconify em `devDependencies` (versões
+  fixas): svg-logos e simple-icons (CC0), devicon (MIT) e lucide (ISC). Só entram os usados,
+  então o app funciona sem internet. O CI roda `--check` para o arquivo não ficar velho.
+- Para dar logo a um app ou módulo novo: acrescente em `APPS` ou `MODULES` no script
+  (ex.: `meuapp: "logos:meuapp"`, ou `["simple-icons:x", "#cor"]` para um logo de uma cor
+  só) e gere de novo. O teste `icones.spec.mjs` falha se algum card ficar sem SVG.
+- Em JS: `icon("search")` (interface), `logo("app:firefox")` e `logoTile("mod:kitty", "sm")`
+  (o logo num quadradinho neutro), `osKey(rótulo)` para o logo do sistema e
+  `guessLogo(id, nome)` para reconhecer um app pelo nome do `.desktop`.
+
 ## Área de trabalho, inicialização e serviços
 
 Parte pura em `crates/hiraku-core/src/desktop.rs` (qual desktop, formato GVariant do

@@ -6,6 +6,7 @@ import { call } from "../core/backend.js";
 import { $, $$, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { fail, toast } from "../core/util.js";
+import { guessLogo, icon, logoTile } from "../core/icons.js";
 
 const T = { tab: "startup", scope: "user", q: "", running: false };
 let STARTUP = null, STARTUP_ERR = "";
@@ -27,13 +28,13 @@ const ORIGIN = { user: ["seu", ""], system: ["do sistema", ""], both: ["do siste
 
 function startupHTML() {
   if (!STARTUP) return '<p class="mut">Lendo…</p>';
-  const rows = STARTUP.map(a => `<div class="sy-row ${a.applies ? "" : "off"}">
+  const rows = STARTUP.map(a => `<div class="sy-row ${a.applies ? "" : "off"}">${logoTile(guessLogo(a.id, a.name) || "ui:app-window", "sm", "ui:app-window")}
     <div class="sy-main"><b>${esc(a.name)}</b><span class="tag">${ORIGIN[a.origin]?.[0] || a.origin}</span>${a.applies ? "" : '<span class="tag" title="OnlyShowIn/NotShowIn: este item é para outra área de trabalho">não vale aqui</span>'}
       ${a.comment ? `<small class="mut">${esc(a.comment)}</small>` : ""}<code class="sy-exec" title="${esc(a.exec)}">${esc(a.exec)}</code></div>
     <div class="sy-acts">${a.origin === "user" ? `<button class="ap-more" data-strm="${esc(a.id)}">Tirar</button>` : ""}
       <label class="sw" title="${a.enabled ? "Abre no login" : "Não abre no login"}"><input type="checkbox" data-ston="${esc(a.id)}" ${a.enabled ? "checked" : ""} aria-label="${esc(a.name)} abre no login"><i></i></label></div></div>`).join("");
   return `<p class="mut sy-info">Programas que abrem sozinhos quando você entra. Desligar um do sistema grava um ajuste só seu em <code>~/.config/autostart</code> (o arquivo do sistema não muda). <b>Risco:</b> desligar um item do próprio desktop (teclado, notificações, sincronização) pode tirar essa função até você religar. <b>Desfazer:</b> no Histórico.</p>
-    <div class="hx-cta" style="margin:0 0 12px"><button class="hx-btn" data-stadd>Adicionar um app…</button></div>
+    <div class="hx-cta" style="margin:0 0 12px"><button class="hx-btn" data-stadd>${icon("plus")} Adicionar um app…</button></div>
     ${STARTUP_ERR ? `<p class="err-t">${esc(STARTUP_ERR)}</p>` : rows || '<p class="mut">Nada abre sozinho no login.</p>'}`;
 }
 
@@ -64,7 +65,7 @@ function svcRows() {
     const acts = !user ? "" : `${u.active === "active"
       ? `<button class="hx-btn ghost sm" data-svact="stop" data-unit="${esc(u.unit)}">Parar</button><button class="hx-btn ghost sm" data-svact="restart" data-unit="${esc(u.unit)}">Reiniciar</button>`
       : `<button class="hx-btn ghost sm" data-svact="start" data-unit="${esc(u.unit)}">Iniciar</button>`}${canBoot ? `<button class="hx-btn ghost sm" data-svact="${u.state === "enabled" ? "disable" : "enable"}" data-unit="${esc(u.unit)}">${u.state === "enabled" ? "Não ligar no login" : "Ligar no login"}</button>` : ""}`;
-    return `<div class="sy-row"><div class="sy-main"><b>${esc(name)}</b><span class="tag ${cls}">${st}</span><span class="tag">${esc(BOOT[u.state] || u.state)}</span>${u.hiraku ? '<span class="tag acc">do Hiraku</span>' : ""}
+    return `<div class="sy-row"><span class="ic-tile sm ${u.active === "active" ? "on" : ""}">${icon(u.hiraku ? "refresh-cw" : "server-cog")}</span><div class="sy-main"><b>${esc(name)}</b><span class="tag ${cls}">${st}</span><span class="tag">${esc(BOOT[u.state] || u.state)}</span>${u.hiraku ? '<span class="tag acc">do Hiraku</span>' : ""}
       ${u.description ? `<small class="mut">${esc(u.description)}</small>` : ""}</div><div class="sy-acts">${acts}</div></div>`;
   }).join("");
 }
@@ -75,8 +76,8 @@ export function viewSystem() {
   return `<div class="hx-wrap one"><div class="hx-main">
     <section class="hx-hero sm"><div class="hx-hmain"><h2>Sistema</h2>
       <p class="mut">O que abre quando você entra e o que roda em segundo plano. Nada aqui pede senha: só mexe na sua sessão. Cada mudança diz o que faz e fica no Histórico, com Desfazer. A aparência da área de trabalho fica em Personalizar › Área de trabalho.</p></div></section>
-    <div class="ap-tools"><div class="seg sy-tabs"><button class="${T.tab === "startup" ? "on" : ""}" data-sytab="startup">Inicialização${STARTUP ? ` (${STARTUP.filter(a => a.enabled && a.applies).length})` : ""}</button><button class="${T.tab === "services" ? "on" : ""}" data-sytab="services">Serviços</button></div>
-      <button class="hx-btn ghost sm" data-syreload title="Ler de novo">Recarregar</button></div>
+    <div class="ap-tools"><div class="seg sy-tabs"><button class="${T.tab === "startup" ? "on" : ""}" data-sytab="startup">${icon("rocket")} Inicialização${STARTUP ? ` (${STARTUP.filter(a => a.enabled && a.applies).length})` : ""}</button><button class="${T.tab === "services" ? "on" : ""}" data-sytab="services">${icon("server-cog")} Serviços</button></div>
+      <button class="hx-btn ghost sm" data-syreload title="Ler de novo">${icon("rotate-cw")} Recarregar</button></div>
     <div class="cz-sec glass sy-body">${T.tab === "startup" ? startupHTML() : servicesHTML()}</div></div></div>`;
 }
 
@@ -99,7 +100,7 @@ export function bindSystem() {
 async function after(load) { await load(); await reload(); }
 
 function addDialog() {
-  const p = modal(`<div class="st-head"><h2>Abrir no login</h2><button class="x" data-x>✕</button></div><div class="st-pad">
+  const p = modal(`<div class="st-head"><h2>Abrir no login</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad">
     <p class="mut" style="margin-top:0">Escolha um app instalado: ele passa a abrir quando você entra (grava em <code>~/.config/autostart</code>).</p>
     <input class="field" id="stq" type="search" placeholder="Buscar app" aria-label="Buscar app"><div class="sy-pick" id="stlist"><p class="mut">Lendo os apps…</p></div>
     <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Fechar</button></div></div>`, "ap-dlg");
@@ -109,7 +110,7 @@ function addDialog() {
     const q = ($("#stq", p).value || "").toLowerCase();
     const have = new Set((STARTUP || []).map(a => a.id));
     const list = apps.filter(a => !q || (a.name + " " + a.comment).toLowerCase().includes(q)).slice(0, 80);
-    $("#stlist", p).innerHTML = list.length ? list.map(a => `<button class="sy-app" data-stpick="${esc(a.id)}" ${have.has(a.id) ? "disabled" : ""}><b>${esc(a.name)}</b><small class="mut">${esc(have.has(a.id) ? "já está na inicialização" : a.comment || a.id)}</small></button>`).join("") : '<p class="mut">Nenhum app com esse nome.</p>';
+    $("#stlist", p).innerHTML = list.length ? list.map(a => `<button class="sy-app" data-stpick="${esc(a.id)}" ${have.has(a.id) ? "disabled" : ""}>${logoTile(guessLogo(a.id, a.name) || "ui:app-window", "sm", "ui:app-window")}<span><b>${esc(a.name)}</b><small class="mut">${esc(have.has(a.id) ? "já está na inicialização" : a.comment || a.id)}</small></span></button>`).join("") : '<p class="mut">Nenhum app com esse nome.</p>';
   };
   $("#stq", p).oninput = draw;
   $("#stlist", p).onclick = async e => {

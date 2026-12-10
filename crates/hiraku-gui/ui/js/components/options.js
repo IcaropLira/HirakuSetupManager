@@ -8,6 +8,7 @@ import { PREV, S, UI } from "../core/state.js";
 import { runSync } from "../core/sync.js";
 import { catalog, enabled, fail, modInfo, optValue, row, sortedSpecs, toast } from "../core/util.js";
 import { WZ_LOOK_SECTIONS, wzRender } from "../views/wizard.js";
+import { icon } from "../core/icons.js";
 
 // ------------------------------------------------------------------ Personalizar (também usado no assistente)
 export const MODE_LABELS = [["n", "Normal"], ["i", "Inserção"], ["v", "Visual"], ["nv", "Normal + Visual"], ["x", "Só visual"], ["t", "Terminal"], ["c", "Linha de comando"], ["o", "Operador"]];
@@ -114,7 +115,7 @@ export function keymapRow(k) {
     <input class="txt" data-k="lhs" value="${esc(k.lhs || "")}" placeholder="tecla, ex.: <leader>w" spellcheck="false">
     <input class="txt" data-k="rhs" value="${esc(k.rhs || "")}" placeholder="ação, ex.: <Cmd>w<CR>" spellcheck="false">
     <input class="txt" data-k="desc" value="${esc(k.desc || "")}" placeholder="descrição (opcional)">
-    <button class="x" data-km-del title="Remover">✕</button></div>`;
+    <button class="x" data-km-del title="Remover" aria-label="Remover">${icon("x")}</button></div>`;
 }
 export function keymapsEditor(id, json) {
   const list = parseKeymaps(json);

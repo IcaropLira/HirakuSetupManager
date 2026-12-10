@@ -5,6 +5,7 @@ import { call } from "../core/backend.js";
 import { tile } from "../core/consts.js";
 import { $, $$, esc } from "../core/dom.js";
 import { fail, modInfo } from "../core/util.js";
+import { icon } from "../core/icons.js";
 
 export function reportList(reports) {
   const sec = (t, xs) => xs.length ? `<div class="un-sec"><b>${t} (${xs.length})</b><ul>${xs.slice(0, 40).map(x => `<li><code>${esc(x)}</code></li>`).join("")}${xs.length > 40 ? `<li class="mut">… e mais ${xs.length - 40}</li>` : ""}</ul></div>` : "";
@@ -16,7 +17,7 @@ export function reportList(reports) {
 
 export function uninstallDialog(ids) {
   const all = !ids.length, name = all ? "tudo" : ((modInfo(ids[0]) || {}).name || ids[0]);
-  const p = modal(`<div class="st-head"><h2>Desinstalar ${esc(name)}?</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Desinstalar ${esc(name)}?</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><ul class="un-what">
       <li>As configurações que o hiraku escreveu saem; os arquivos que você tinha antes do hiraku voltam.</li>
       <li>Arquivos editados à mão saem com uma cópia na pasta de backups.</li>
@@ -31,14 +32,14 @@ export function uninstallDialog(ids) {
     try {
       const reports = await call("uninstall", { ids });
       await reload();
-      const q = modal(`<div class="st-head"><h2>Desinstalado</h2><button class="x" data-x>✕</button></div><div class="st-pad hl">${reportList(reports) || '<p class="mut">Nada a desfazer.</p>'}<div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "wide");
+      const q = modal(`<div class="st-head"><h2>Desinstalado</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad hl">${reportList(reports) || '<p class="mut">Nada a desfazer.</p>'}<div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "wide");
       $$("[data-x]", q).forEach(b => b.onclick = closeModal);
     } catch (e) { closeModal(); fail(e); }
   };
 }
 
 export function uninstallAppDialog() {
-  const p = modal(`<div class="st-head"><h2>Desinstalar o Hiraku Setup Manager?</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>Desinstalar o Hiraku Setup Manager?</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><ul class="un-what">
       <li>Desinstala todos os programas e configurações do hiraku (os arquivos de antes dele voltam).</li>
       <li>Apaga as opções do app, o registry baixado e o sync agendado.</li>

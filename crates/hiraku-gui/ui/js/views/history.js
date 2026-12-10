@@ -8,8 +8,9 @@ import { $, $$, esc } from "../core/dom.js";
 import { S, UI } from "../core/state.js";
 import { runSync } from "../core/sync.js";
 import { fail, toast } from "../core/util.js";
+import { icon } from "../core/icons.js";
 
-const KIND = { settings: ["✦", "", "preferências"], restore: ["↺", "ok", "desfeito"], sync: ["⟳", "", "sync"], file: ["▤", "warn", "arquivo"], system: ["⚙", "", "sistema"] };
+const KIND = { settings: [icon("sliders-horizontal"), "", "preferências"], restore: [icon("undo-2"), "ok", "desfeito"], sync: [icon("refresh-cw"), "", "sync"], file: [icon("file"), "warn", "arquivo"], system: [icon("cog"), "", "sistema"] };
 const SOURCE = { app: "pelo app", terminal: "pelo terminal", tui: "pela TUI", sync: "sync", agendado: "sync agendado" };
 const FILTERS = [["all", "Tudo"], ["settings", "Preferências"], ["files", "Arquivos e programas"], ["system", "Sistema"]];
 let FILTER = "all";
@@ -72,7 +73,7 @@ export function viewHistory() {
     body += entryHTML(e, undone[e.id]);
   }
   if (cur !== null) body += "</div>";
-  if (!list.length) body = `<div class="hx-panel"><div class="hx-li"><span class="hx-dot">i</span><div><b>${all.length ? "Nada com esse filtro" : "Nada ainda"}</b><small>Toda mudança que você fizer (tema, opção, estilo, módulo) e todo arquivo que o sync gravar aparece aqui, com como desfazer.</small></div></div></div>`;
+  if (!list.length) body = `<div class="hx-panel"><div class="hx-li"><span class="hx-dot">${icon("info")}</span><div><b>${all.length ? "Nada com esse filtro" : "Nada ainda"}</b><small>Toda mudança que você fizer (tema, opção, estilo, módulo) e todo arquivo que o sync gravar aparece aqui, com como desfazer.</small></div></div></div>`;
   const seg = FILTERS.map(([k, t]) => `<button class="${FILTER === k ? "on" : ""}" data-hfilter="${k}">${t}</button>`).join("");
   return `<div class="hx-wrap one"><div class="hx-main">
     <section class="hx-hero sm"><div class="hx-logo">${applogo()}</div><div class="hx-hmain"><h2>Histórico</h2>
@@ -90,7 +91,7 @@ export async function afterRestore(r) {
 }
 
 function diffModal(id, path) {
-  const p = modal(`<div class="st-head"><h2>O que mudou</h2><button class="x" data-x>✕</button></div>
+  const p = modal(`<div class="st-head"><h2>O que mudou</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
     <div class="st-pad"><p class="mut" style="margin-top:0"><code>${esc(short(path))}</code> — antes → depois (entrada #${id})</p><pre class="diff" id="hdiff">carregando…</pre>
     <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "wide");
   $$("[data-x]", p).forEach(b => b.onclick = closeModal);
@@ -106,7 +107,7 @@ function diffModal(id, path) {
 
 function confirmModal(title, text, ok) {
   return new Promise(resolve => {
-    const p = modal(`<div class="st-head"><h2>${esc(title)}</h2><button class="x" data-x>✕</button></div>
+    const p = modal(`<div class="st-head"><h2>${esc(title)}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div>
       <div class="st-pad"><p style="margin-top:0">${text}</p>
       <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Cancelar</button><button class="hx-btn" id="hok">${esc(ok)}</button></div></div>`, "small");
     $$("[data-x]", p).forEach(b => b.onclick = () => { closeModal(); resolve(false); });

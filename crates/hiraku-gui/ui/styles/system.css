@@ -23,7 +23,10 @@
 .sy-acts{display:flex;align-items:center;gap:8px;flex:none}
 .sy-chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
 .sy-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:52vh;overflow:auto}
-.sy-app{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sy-app span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sy-tabs button{display:inline-flex;align-items:center;gap:6px}
+.sy-row .ic-tile:not(.on){color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,var(--pn))}
+.sy-app{display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .sy-app:hover:not(:disabled){border-color:var(--acc)}
 .sy-app:disabled{opacity:.55;cursor:default}
 .sy-app small{font-size:12px}

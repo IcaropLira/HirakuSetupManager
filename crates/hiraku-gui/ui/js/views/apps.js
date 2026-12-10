@@ -8,6 +8,7 @@ import { $, $$, esc } from "../core/dom.js";
 import { S } from "../core/state.js";
 import { fail, toast } from "../core/util.js";
 import { sudoDialog } from "../dialogs/sudo.js";
+import { icon, logo, logoTile, osKey } from "../core/icons.js";
 
 const F = { tab: "todos", cat: "Todas", q: "" };
 const SEL = new Map();     // id -> job de instalar
@@ -23,7 +24,11 @@ export async function loadApps(force = false) {
 }
 
 const human = b => b == null ? "" : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
-const initials = n => esc(n.replace(/[^A-Za-zÀ-ú0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?");
+// logo do app (ou o ícone da categoria); fonte: logo do Flathub, do Homebrew ou da distro
+const appTile = a => logoTile(`app:${a.id}`, "", `cat:${a.category}`);
+const byFlatpak = id => S.APPS?.apps.find(a => a.sources.some(s => s.kind === "flatpak" && s.package === id) || a.installed.some(i => i.package === id));
+const flatTile = id => { const a = byFlatpak(id); return a ? appTile(a) : logoTile("ui:app-window", "", "ui:app-window"); };
+const srcLogo = kind => kind === "flatpak" ? logo("os:flathub") : kind === "cask" || S.APPS?.pm === "brew" ? logo("os:homebrew") : logo(osKey(S.INFO?.env_label || ""), "os:linux");
 const hasUpdate = a => a.installed.some(i => i.update != null && !i.pinned);
 const srcOf = a => a.sources.find(s => s.kind === SRC.get(a.id)) || a.sources[0];
 
@@ -46,22 +51,22 @@ function card(a) {
     a.installed.some(i => i.pinned) ? '<span class="tag">Versão fixada</span>' : "",
   ].join("");
   const sources = !inst && a.sources.length > 1
-    ? `<div class="ap-src" role="radiogroup" aria-label="De onde instalar">${a.sources.map(s => `<button class="${s === src ? "on" : ""}" role="radio" aria-checked="${s === src}" data-apsrc="${esc(a.id)}" data-kind="${s.kind}" title="${esc(s.trust)}">${esc(s.label)}</button>`).join("")}</div>`
-    : !inst && src ? `<div class="ap-from mut" title="${esc(src.trust)}">de ${esc(src.label)}${src.needs_root ? " · pede a senha" : ""}</div>` : "";
+    ? `<div class="ap-src" role="radiogroup" aria-label="De onde instalar">${a.sources.map(s => `<button class="${s === src ? "on" : ""}" role="radio" aria-checked="${s === src}" data-apsrc="${esc(a.id)}" data-kind="${s.kind}" title="${esc(s.trust)}">${srcLogo(s.kind)}${esc(s.label)}</button>`).join("")}</div>`
+    : !inst && src ? `<div class="ap-from mut" title="${esc(src.trust)}">${srcLogo(src.kind)}de ${esc(src.label)}${src.needs_root ? " · pede a senha" : ""}</div>` : "";
   const state = a.installed.map(i => `<div class="ap-inst"><span>${esc(i.version || "instalado")}</span>${i.size ? `<span>${human(i.size)}</span>` : ""}<span>${esc(i.label)}</span>${i.update != null ? `<b>→ ${esc(i.update || "nova versão")}</b>` : ""}</div>`).join("");
   const acts = inst
     ? `${hasUpdate(a) ? `<button class="hx-btn sm" data-apupd="${esc(a.id)}">Atualizar</button>` : ""}<button class="hx-btn ghost sm" data-aprm="${esc(a.id)}">Remover</button>`
     : src ? `<button class="hx-btn sm" data-apinst="${esc(a.id)}">Instalar</button>` : "";
   return `<article class="ap-card ${sel ? "sel" : ""} ${inst ? "inst" : ""}" data-apcard="${esc(a.id)}">
     <div class="ap-top">${inst || !src ? "" : `<label class="ap-chk" title="Marcar para instalar junto"><input type="checkbox" data-apsel="${esc(a.id)}" ${sel ? "checked" : ""} aria-label="Marcar ${esc(a.name)}"></label>`}
-      <span class="ap-ic">${initials(a.name)}</span><div class="ap-nm"><b>${esc(a.name)}</b><div class="ap-tags">${tags}</div></div></div>
+      ${appTile(a)}<div class="ap-nm"><b>${esc(a.name)}</b><div class="ap-tags">${tags}</div></div></div>
     <p class="mut">${esc(a.description)}</p>${sources}${state}
     <div class="ap-acts">${acts}<button class="ap-more" data-apinfo="${esc(a.id)}">Detalhes</button></div></article>`;
 }
 
 function otherCard(o) {
   const i = o.installed;
-  return `<article class="ap-card inst"><div class="ap-top"><span class="ap-ic">${initials(o.name)}</span><div class="ap-nm"><b>${esc(o.name)}</b><div class="ap-tags"><span class="tag ok">Instalado</span>${i.update != null && !i.pinned ? '<span class="tag warn">Atualização</span>' : ""}${i.pinned ? '<span class="tag">Versão fixada</span>' : ""}</div></div></div>
+  return `<article class="ap-card inst"><div class="ap-top">${flatTile(o.id)}<div class="ap-nm"><b>${esc(o.name)}</b><div class="ap-tags"><span class="tag ok">Instalado</span>${i.update != null && !i.pinned ? '<span class="tag warn">Atualização</span>' : ""}${i.pinned ? '<span class="tag">Versão fixada</span>' : ""}</div></div></div>
     <p class="mut"><code>${esc(o.id)}</code></p><div class="ap-inst"><span>${esc(i.version)}</span>${i.size ? `<span>${human(i.size)}</span>` : ""}<span>${esc(i.label)}${i.system ? " (sistema)" : ""}</span>${i.update != null ? `<b>→ ${esc(i.update || "nova versão")}</b>` : ""}</div>
     <div class="ap-acts">${i.update != null && !i.pinned ? `<button class="hx-btn sm" data-apoupd="${esc(o.id)}">Atualizar</button>` : ""}<button class="hx-btn ghost sm" data-aporm="${esc(o.id)}">Remover</button><button class="ap-more" data-apopin="${esc(o.id)}">${i.pinned ? "Soltar versão" : "Fixar versão"}</button></div></article>`;
 }
@@ -79,7 +84,7 @@ function listHTML() {
   const others = ov.others.filter(o => (F.tab === "instalados" || (F.tab === "atualizacoes" && o.installed.update != null)) && (!F.q || (o.name + o.id).toLowerCase().includes(F.q.toLowerCase())));
   if (others.length && F.cat === "Todas") html += `<div class="hx-sec">Outros Flatpaks instalados <span class="n">${others.length}</span></div><div class="ap-grid">${others.map(otherCard).join("")}</div>`;
   if (F.q && ov.flatpak && F.tab === "todos") {
-    html += HITS ? `<div class="hx-sec">No Flathub <span class="n">${HITS.length}</span></div>${HITS.length ? `<div class="ap-grid">${HITS.map(h => `<article class="ap-card"><div class="ap-top"><span class="ap-ic">${initials(h.name)}</span><div class="ap-nm"><b>${esc(h.name)}</b><div class="ap-tags"><span class="tag">Flathub</span></div></div></div><p class="mut">${esc(h.description)}</p><div class="ap-from mut"><code>${esc(h.id)}</code>${h.version ? ` · ${esc(h.version)}` : ""}</div><div class="ap-acts"><button class="hx-btn sm" data-aphit="${esc(h.id)}" data-name="${esc(h.name)}">Instalar</button><button class="ap-more" data-aphitinfo="${esc(h.id)}" data-name="${esc(h.name)}">Permissões</button></div></article>`).join("")}</div>` : '<p class="mut">Nada encontrado no Flathub.</p>'}`
+    html += HITS ? `<div class="hx-sec">No Flathub <span class="n">${HITS.length}</span></div>${HITS.length ? `<div class="ap-grid">${HITS.map(h => `<article class="ap-card"><div class="ap-top">${flatTile(h.id)}<div class="ap-nm"><b>${esc(h.name)}</b><div class="ap-tags"><span class="tag">Flathub</span></div></div></div><p class="mut">${esc(h.description)}</p><div class="ap-from mut"><code>${esc(h.id)}</code>${h.version ? ` · ${esc(h.version)}` : ""}</div><div class="ap-acts"><button class="hx-btn sm" data-aphit="${esc(h.id)}" data-name="${esc(h.name)}">Instalar</button><button class="ap-more" data-aphitinfo="${esc(h.id)}" data-name="${esc(h.name)}">Permissões</button></div></article>`).join("")}</div>` : '<p class="mut">Nada encontrado no Flathub.</p>'}`
       : `<div class="ap-flh"><button class="hx-btn ghost" data-apflh>Buscar «${esc(F.q)}» no Flathub inteiro</button></div>`;
   }
   return html;
@@ -106,12 +111,12 @@ export function viewApps() {
     <section class="hx-hero sm ap-hero"><div class="hx-hmain"><h2>Apps</h2>
       <p class="mut">Aplicativos recomendados, só de fontes oficiais: o <b>Flathub</b> (isolado, com as permissões à vista e sem senha) ou o <b>repositório da sua distro</b>. Cada app mostra de onde vem. Marque vários e instale de uma vez.</p>
       <div class="ap-status">${status}</div>
-      <div class="hx-cta">${ov.flatpak_setup ? '<button class="hx-btn" data-apfpsetup title="Instala o pacote flatpak pela distro e adiciona o Flathub">Instalar o Flatpak</button>' : ""}${ov.updates ? `<button class="hx-btn" data-apall>Atualizar tudo (${ov.updates})</button>` : ""}<button class="hx-btn ghost" data-aprepos>Repositórios…</button><button class="hx-btn ghost" data-aprefresh title="Ler de novo o que está instalado">Recarregar</button></div></div></section>
+      <div class="hx-cta">${ov.flatpak_setup ? '<button class="hx-btn" data-apfpsetup title="Instala o pacote flatpak pela distro e adiciona o Flathub">Instalar o Flatpak</button>' : ""}${ov.updates ? `<button class="hx-btn" data-apall>${icon("download")} Atualizar tudo (${ov.updates})</button>` : ""}<button class="hx-btn ghost" data-aprepos>${icon("server-cog")} Repositórios…</button><button class="hx-btn ghost" data-aprefresh title="Ler de novo o que está instalado">${icon("rotate-cw")} Recarregar</button></div></div></section>
     <div class="ap-tools">
       <input class="field ap-q" id="apq" type="search" placeholder="Buscar apps (nome, para quê…)" aria-label="Buscar apps" value="${esc(F.q)}">
       <div class="seg">${[["todos", "Todos"], ["instalados", `Instalados (${nInst})`], ["atualizacoes", `Atualizações${ov.updates ? ` (${ov.updates})` : ""}`]].map(([k, t]) => `<button class="${F.tab === k ? "on" : ""}" data-aptab="${k}">${t}</button>`).join("")}</div>
     </div>
-    <div class="ap-cats">${["Todas", ...ov.categories].map(c => `<button class="${F.cat === c ? "on" : ""}" data-apcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="ap-cats">${["Todas", ...ov.categories].map(c => `<button class="${F.cat === c ? "on" : ""}" data-apcat="${esc(c)}">${c === "Todas" ? icon("layout-grid") : logo(`cat:${c}`)}${esc(c)}</button>`).join("")}</div>
     <div id="ap-list">${listHTML()}</div>
     <div id="ap-barw">${barHTML()}</div></div></div>`;
 }
@@ -173,7 +178,7 @@ async function runJobs(jobs, title) {
 /** Confirmação numa janela do app (sem o confirm() do navegador). */
 function ask(title, text, okText) {
   return new Promise(resolve => {
-    const p = modal(`<div class="st-head"><h2>${esc(title)}</h2><button class="x" data-x>✕</button></div><div class="st-pad"><p style="margin-top:0">${text}</p>
+    const p = modal(`<div class="st-head"><h2>${esc(title)}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad"><p style="margin-top:0">${text}</p>
       <div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn ghost" data-x>Cancelar</button><button class="hx-btn danger" id="apok">${esc(okText)}</button></div></div>`, "small");
     $$("[data-x]", p).forEach(b => b.onclick = () => { closeModal(); resolve(false); });
     $("#apok", p).onclick = () => { closeModal(); resolve(true); };
@@ -184,10 +189,10 @@ function ask(title, text, okText) {
 // ------------------------------------------------------------------ detalhes
 async function detailDialog(a) {
   const src = a.installed[0] || srcOf(a) || a.sources[0];
-  const p = modal(`<div class="st-head"><h2>${esc(a.name)}</h2><button class="x" data-x>✕</button></div><div class="st-pad ap-det">
+  const p = modal(`<div class="st-head"><h2 class="ap-dh">${appTile(a)}${esc(a.name)}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad ap-det">
     <p class="mut" style="margin-top:0">${esc(a.category)} · ${esc(a.description)}</p>
     <div class="st-sec">De onde vem</div>
-    ${a.sources.map(s => `<div class="ap-dsrc"><b>${esc(s.label)}</b> <code>${esc(s.package)}</code><small class="mut">${esc(s.trust)}</small></div>`).join("") || '<p class="mut">Nenhuma fonte para este sistema.</p>'}
+    ${a.sources.map(s => `<div class="ap-dsrc"><span class="ap-slogo">${srcLogo(s.kind)}</span><b>${esc(s.label)}</b> <code>${esc(s.package)}</code><small class="mut">${esc(s.trust)}</small></div>`).join("") || '<p class="mut">Nenhuma fonte para este sistema.</p>'}
     ${a.installed.length ? `<div class="st-sec">Instalado${a.duplicate ? " (por mais de uma fonte)" : ""}</div>${a.installed.map((i, n) => `<div class="ap-drow"><span><b>${esc(i.label)}</b> ${esc(i.version)}${i.size ? ` · ${human(i.size)}` : ""}${i.update != null ? ` · <b>nova: ${esc(i.update || "sim")}</b>` : ""}${i.pinned ? ' · <span class="tag">versão fixada</span>' : ""}</span>
       <span class="ap-dacts">${i.can_pin ? `<button class="hx-btn ghost sm" data-dpin="${n}">${i.pinned ? "Soltar versão" : "Fixar versão"}</button>` : ""}${a.duplicate ? `<button class="hx-btn ghost sm danger" data-drm="${n}">Remover este</button>` : ""}</span></div>`).join("")}` : ""}
     <div class="st-sec">Permissões</div><div id="apperm" class="mut">Consultando…</div>
@@ -209,7 +214,7 @@ async function permsInto(p, kind, pkg, system) {
 
 function reposDialog() {
   const ov = S.APPS;
-  const p = modal(`<div class="st-head"><h2>Repositórios</h2><button class="x" data-x>✕</button></div><div class="st-pad">
+  const p = modal(`<div class="st-head"><h2>Repositórios</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad">
     <p class="mut" style="margin-top:0">De onde os apps vêm. Os repositórios da distro (${esc(ov.pm || "—")}) são cuidados pelo próprio sistema; aqui ficam os do Flatpak.</p>
     ${ov.flatpak ? (ov.remotes.length ? ov.remotes.map(r => `<div class="ap-drow"><span><b>${esc(r.name)}</b> <small class="mut">${esc(r.url)} · ${r.installation === "user" ? "só seu" : "do sistema"}</small></span></div>`).join("") : '<p class="mut">Nenhum repositório Flatpak ainda.</p>')
       : `<p class="mut">O Flatpak não está instalado.${ov.flatpak_setup ? " O botão «Instalar o Flatpak» na página instala pela distro e já adiciona o Flathub." : " Instale o pacote <code>flatpak</code> pela distro para ter o Flathub."}</p>`}
@@ -262,7 +267,7 @@ export async function appsClick(t) {
   }
   if (d.aphit) { await runJobs([{ action: "install", kind: "flatpak", package: d.aphit, name: d.name, system: false }], `Instalar ${d.name}`); return true; }
   if (d.aphitinfo) {
-    const p = modal(`<div class="st-head"><h2>${esc(d.name)}</h2><button class="x" data-x>✕</button></div><div class="st-pad"><p class="mut" style="margin-top:0">Flathub · <code>${esc(d.aphitinfo)}</code></p><div class="st-sec">Permissões</div><div id="apperm" class="mut">Consultando…</div><div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "ap-dlg");
+    const p = modal(`<div class="st-head"><h2>${esc(d.name)}</h2><button class="x" data-x aria-label="Fechar">${icon("x")}</button></div><div class="st-pad"><p class="mut" style="margin-top:0">Flathub · <code>${esc(d.aphitinfo)}</code></p><div class="st-sec">Permissões</div><div id="apperm" class="mut">Consultando…</div><div class="hx-cta" style="justify-content:flex-end"><button class="hx-btn" data-x>Fechar</button></div></div>`, "ap-dlg");
     $$("[data-x]", p).forEach(b => b.onclick = closeModal);
     permsInto(p, "flatpak", d.aphitinfo, false); return true;
   }

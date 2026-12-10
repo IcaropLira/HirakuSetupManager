@@ -10,6 +10,10 @@
     "lint": "eslint crates/hiraku-gui/ui/js crates/hiraku-gui/ui-tests *.config.mjs"
   },
   "devDependencies": {
+    "@iconify-json/devicon": "1.2.89",
+    "@iconify-json/logos": "1.2.21",
+    "@iconify-json/lucide": "1.2.165",
+    "@iconify-json/simple-icons": "1.2.106",
     "@playwright/test": "^1.65.2",
     "@tauri-apps/cli": "^2",
     "eslint": "^9.39.5",
