@@ -181,8 +181,10 @@ paleta/transparência do terminal e se quer atualização automática. Nada é g
   Muda na hora e fica no Histórico, com Desfazer. No terminal: `hiraku desktop`.
 - **Sistema** (Ctrl+9): a **visão geral** do computador (processador por núcleo, memória,
   vídeo, bateria com saúde e tempo restante, rede, discos, temperaturas, ventoinhas e quem
-  mais gasta agora, com alertas em frases e gráficos dos últimos 2 minutos; `hiraku hw`); os
-  apps que abrem no login (ligar, desligar, pôr um app, tirar) e os
+  mais gasta agora, com alertas em frases e gráficos dos últimos 2 minutos; `hiraku hw`); a
+  **manutenção** (diagnóstico de problemas comuns com conserto, limpeza escolhida item por
+  item dizendo o que apaga, o risco e se volta, arquivos grandes para a lixeira com desfazer,
+  apps sem uso; `hiraku doctor`, `hiraku clean`, `hiraku bigfiles`); os apps que abrem no login (ligar, desligar, pôr um app, tirar) e os
   serviços do seu usuário (iniciar, parar, ligar no login); os do sistema aparecem só para
   ver. Cada ação explica o que muda e o risco, sem pedir senha, e fica no Histórico. No
   terminal: `hiraku startup`, `hiraku service`.

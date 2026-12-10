@@ -150,7 +150,7 @@ fn gs_key(def: &Gs) -> String {
 }
 
 /// Lê o valor atual de uma coisa (`None` = não existe / não deu para ler).
-fn read_key(key: &str, home: &Path) -> Option<String> {
+pub(crate) fn read_key(key: &str, home: &Path) -> Option<String> {
     let p: Vec<&str> = key.splitn(3, '|').collect();
     match p.as_slice() {
         ["gs", schema, k] => capture(&s(&["gsettings", "get", schema, k]), 10).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
@@ -162,6 +162,9 @@ fn read_key(key: &str, home: &Path) -> Option<String> {
         ["autostart", id] => std::fs::read_to_string(autostart_dir(home).join(id)).ok(),
         ["svc", unit, "enabled"] => capture(&s(&["systemctl", "--user", "is-enabled", unit]), 10).map(|t| t.trim().to_string()),
         ["svc", unit, "active"] => capture(&s(&["systemctl", "--user", "is-active", unit]), 10).map(|t| t.trim().to_string()),
+        ["trash", name, original] => crate::maintenance::read_trash_key(home, name, original),
+        ["symlink", link] => crate::maintenance::read_symlink_key(link),
+        ["symlink", a, b] => crate::maintenance::read_symlink_key(&format!("{a}|{b}")),
         _ => None,
     }
 }
@@ -195,6 +198,9 @@ fn write_key(key: &str, value: Option<&str>, home: &Path) -> Result<(), String> 
         }
         (["svc", unit, "enabled"], Some(v)) => run(&s(&["systemctl", "--user", if v == "enabled" { "enable" } else { "disable" }, unit])),
         (["svc", unit, "active"], Some(v)) => run(&s(&["systemctl", "--user", if v == "active" { "start" } else { "stop" }, unit])),
+        (["trash", name, original], v) => crate::maintenance::write_trash_key(home, name, original, v),
+        (["symlink", link], v) => crate::maintenance::write_symlink_key(link, v),
+        (["symlink", a, b], v) => crate::maintenance::write_symlink_key(&format!("{a}|{b}"), v),
         _ => Err(format!("não sei voltar «{key}»")),
     }
 }

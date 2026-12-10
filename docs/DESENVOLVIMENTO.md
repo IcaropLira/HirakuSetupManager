@@ -371,6 +371,29 @@ aba está aberta (para quando sai da página ou a janela some); os gráficos gua
 - Encerrar processo: só os do seu usuário, com SIGTERM (o mesmo que fechar a janela), depois
   de uma confirmação que diz que o não salvo pode se perder. No terminal: `hiraku hw`.
 
+## Manutenção (Sistema › Manutenção)
+
+Parte pura em `crates/hiraku-core/src/maintenance.rs` (tamanhos de pasta com limite de
+tempo, arquivos grandes, lixeira no padrão freedesktop com `.trashinfo`, links quebrados,
+`journalctl --disk-usage`); o resto em `crates/hiraku-hub/src/maintenance.rs`.
+
+- **Sem "otimizar tudo"**: cada item de limpeza (`CleanItem`) traz `what`, `risk` e `undo`,
+  e a tela confirma com essas frases. O cache dos programas é por subpasta (escolhidas); o
+  do próprio Hiraku e as miniaturas ficam de fora dessa lista. Itens com 0 bytes somem.
+- Com root (pacotes baixados, journal): o diálogo do sudo antes e `sudo -n` depois, no
+  registro de ações. Os backups do Hiraku não entram: o Histórico usa eles.
+- **Arquivos grandes** vão para a lixeira (só arquivos, só dentro da pasta pessoal). Cada um
+  vira uma mudança `system` no Histórico com a chave `trash|nome-na-lixeira|caminho`;
+  Desfazer tira da lixeira (sem sobrescrever nada). Na lixeira eles também aparecem no
+  gerenciador de arquivos, com "Restaurar".
+- **Diagnóstico** (`diagnose`): espaço livre, atalhos quebrados em `~/.local/bin`
+  (conserto com volta: chave `symlink|caminho`), `~/.local/bin` fora do PATH, serviços com
+  falha (só quando o systemd responde, para não dizer "ok" sem ter olhado), relógio
+  sincronizado, pacotes pela metade (`dpkg --audit`), falta de swap, lixeira grande.
+- **Apps sem uso**: Flatpaks cuja pasta de dados (`~/.var/app/<id>`) não muda há 90 dias.
+- Terminal: `hiraku doctor [fix <id>]`, `hiraku clean [item [partes]]`,
+  `hiraku bigfiles [MB] [--trash N…]`.
+
 ## Área de trabalho, inicialização e serviços
 
 Parte pura em `crates/hiraku-core/src/desktop.rs` (qual desktop, formato GVariant do
