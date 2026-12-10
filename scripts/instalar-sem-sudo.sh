@@ -117,7 +117,9 @@ Icon=hiraku-setup-manager
 Terminal=false
 Categories=Development;System;Settings;
 DESKTOP
-    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    fi
 fi
 
 # ------------------------------------------------------------ PATH
