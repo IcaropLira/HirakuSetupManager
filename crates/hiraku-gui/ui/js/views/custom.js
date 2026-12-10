@@ -1,6 +1,7 @@
 // Página Personalizar: categorias, seções e um programa por vez.
 import { DISC, discoverHTML, discoverMods } from "../components/discover.js";
 import { GLOBAL, globalHTML } from "../components/global-look.js";
+import { DESKTOP, desktopHTML } from "../components/desktop-look.js";
 import { changedCount, customMods, optionRow, sectionsOf, specLabel } from "../components/options.js";
 import { editorPreview, pIcon, presetsHTML, STYLE } from "../components/presets.js";
 import { tile } from "../core/consts.js";
@@ -53,12 +54,13 @@ function railHTML(mods) {
 export function viewCustom() {
   const mods = customMods();
   if (!mods.length) return `<div class="hx-wrap one"><div class="hx-panel mut">Nenhum módulo com opções.</div></div>`;
-  if (S.CZ_MOD !== GLOBAL && !mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
-  const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="pj-tile sm gl-ic">✦</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`;
-  if (S.CZ_MOD === GLOBAL) {
+  if (S.CZ_MOD !== GLOBAL && S.CZ_MOD !== DESKTOP && !mods.some(m => m.id === S.CZ_MOD)) S.CZ_MOD = mods[0].id;
+  const globalItem = `<button class="cz-item gl-item ${S.CZ_MOD === GLOBAL ? "on" : ""}" data-czmod="${GLOBAL}"><span class="pj-tile sm gl-ic">✦</span><span><b>Tudo junto</b><small>tema, fonte e ícones</small></span></button>`
+    + `<button class="cz-item gl-item ${S.CZ_MOD === DESKTOP ? "on" : ""}" data-czmod="${DESKTOP}"><span class="pj-tile sm dk-ic">▣</span><span><b>Área de trabalho</b><small>tema do sistema, papel de parede</small></span></button>`;
+  if (S.CZ_MOD === GLOBAL || S.CZ_MOD === DESKTOP) {
     return `<div class="hx-wrap one"><div class="cz"><aside class="cz-rail glass" aria-label="Programas">
       <div class="cz-live"><label class="sw"><input type="checkbox" id="live" ${UI.live ? "checked" : ""}><i></i></label><span>Aplicar ao vivo</span></div>
-      ${globalItem}${railHTML(mods)}</aside>${globalHTML()}</div></div>`;
+      ${globalItem}${railHTML(mods)}</aside>${S.CZ_MOD === GLOBAL ? globalHTML() : desktopHTML()}</div></div>`;
   }
   const m = mods.find(x => x.id === S.CZ_MOD);
   const rail = globalItem + railHTML(mods);

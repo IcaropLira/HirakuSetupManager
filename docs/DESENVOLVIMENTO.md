@@ -335,6 +335,29 @@ sem erro.
 Publicar manualmente: `MINISIGN_KEY_FILE=... scripts/publish-registry.sh` gera
 `dist/registry.tar.gz` e `.minisig`.
 
+## Área de trabalho, inicialização e serviços
+
+Parte pura em `crates/hiraku-core/src/desktop.rs` (qual desktop, formato GVariant do
+gsettings, saída do Plasma e do systemctl, arquivos `.desktop`); rodar em
+`crates/hiraku-hub/src/desktop.rs`. Nada pede root.
+
+- **Área de trabalho** (Personalizar › "Área de trabalho"): GNOME (e derivados: Ubuntu, Pop,
+  Budgie) pelo `gsettings`, só as chaves que a versão instalada tem (`list-keys`); KDE Plasma
+  pelos `plasma-apply-*` e `kwriteconfig`. Os temas vêm das pastas `themes`/`icons` (GTK só
+  com `gtk.css`, que é tema visual; "Emacs"/"Default" são de atalhos). Depois de gravar, lê
+  de novo: se o valor não mudou, é erro (não finge que mudou).
+- **Inicialização**: XDG autostart (vale no GNOME, KDE, XFCE...). Desligar um item do sistema
+  grava uma cópia em `~/.config/autostart` com `Hidden=true` e
+  `X-GNOME-Autostart-enabled=false` (como o GNOME faz); o arquivo do sistema não muda.
+  Itens com `OnlyShowIn`/`NotShowIn` de outro desktop aparecem apagados.
+- **Serviços**: `systemctl --user` (iniciar, parar, reiniciar, ligar/desligar no login); os
+  do sistema só são listados. Sem o gerenciador do usuário rodando (contêiner, WSL) a página
+  diz isso em vez de mostrar tudo "parado".
+- **Histórico**: entradas do tipo `system` guardam, para cada coisa, a chave (ex.:
+  `gs|org.gnome.desktop.interface|gtk-theme`, `autostart|discord.desktop`,
+  `svc|syncthing.service|enabled`) com o valor de antes e o de depois. Desfazer volta só o
+  que ainda está como a mudança deixou (`Services::system_undo`); `hiraku undo` também.
+
 ## Central de apps
 
 A parte pura fica em `crates/hiraku-core/src/apps.rs`: o catálogo embutido

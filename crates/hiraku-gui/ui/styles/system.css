@@ -1,0 +1,30 @@
+/* Personalizar › Área de trabalho e a página Sistema (inicialização e serviços). */
+.pj-tile.dk-ic{color:var(--acc);background:linear-gradient(135deg,color-mix(in srgb,var(--acc2,var(--acc)) 20%,var(--bg)),color-mix(in srgb,var(--acc) 16%,var(--bg)))}
+.cz-title h2 .tag{vertical-align:middle;font:600 11px var(--sans)}
+.dk-row{gap:16px}
+.dk-row select.field{min-width:220px;max-width:340px}
+.dk-in{display:flex;gap:6px;align-items:center}
+.dk-in .field{min-width:220px}
+.dk-img{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.dk-accent{display:flex;flex-wrap:wrap;gap:6px}
+.dk-accent button{width:24px;height:24px;border-radius:50%;border:2px solid var(--pn);background:var(--c);box-shadow:0 0 0 1px var(--ln);cursor:pointer}
+.dk-accent button.on{box-shadow:0 0 0 2px var(--c)}
+.dk-accent button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* Sistema */
+.sy-body .ap-tools{margin-top:0}
+.sy-info{margin:0 0 12px;font-size:13px;line-height:1.5}
+.sy-row{display:flex;align-items:center;gap:14px;padding:10px 2px;border-bottom:1px solid var(--ln)}
+.sy-row:last-child{border-bottom:0}
+.sy-row.off{opacity:.6}
+.sy-main{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.sy-main b{font-size:14px}
+.sy-main small{flex-basis:100%;font-size:12.5px}
+.sy-exec{flex-basis:100%;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sy-acts{display:flex;align-items:center;gap:8px;flex:none}
+.sy-chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.sy-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:52vh;overflow:auto}
+.sy-app{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sy-app:hover:not(:disabled){border-color:var(--acc)}
+.sy-app:disabled{opacity:.55;cursor:default}
+.sy-app small{font-size:12px}
+@media (max-width:720px){.sy-row{flex-wrap:wrap}.dk-row{flex-wrap:wrap}.dk-img{align-items:stretch}}

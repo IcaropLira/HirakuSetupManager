@@ -116,7 +116,7 @@ pub struct AppDetail {
 
 /// Roda e devolve o stdout (mesmo com saída != 0: `dpkg-query` reclama dos que faltam).
 /// `None` se não deu para rodar ou passou do tempo.
-fn capture(argv: &[String], secs: u64) -> Option<String> {
+pub(crate) fn capture(argv: &[String], secs: u64) -> Option<String> {
     let (bin, args) = argv.split_first()?;
     let mut child = Command::new(bin)
         .args(args)

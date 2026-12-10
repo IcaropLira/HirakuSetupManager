@@ -88,8 +88,10 @@ function buildIndex() {
     ["Abrir a pasta de configurações", "settings.toml", "opendir", "", "pasta arquivo"],
     ["Sobre", "versão, registry, pasta de estado", "about", "", "versao"],
   ].forEach(([t, sub, name, kbd, extra]) => add("Ações", t, sub, () => act(name), extra, kbd));
-  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"], ["Perfis", "profiles", "Ctrl+7"], ["Apps", "apps", "Ctrl+8"]]
+  [["Início", "home", "Ctrl+1"], ["Módulos", "modules", "Ctrl+2"], ["Personalizar", "custom", "Ctrl+3"], ["Conflitos", "conflicts", "Ctrl+4"], ["Atualizações", "updates", "Ctrl+5"], ["Histórico", "history", "Ctrl+6"], ["Perfis", "profiles", "Ctrl+7"], ["Apps", "apps", "Ctrl+8"], ["Sistema", "system", "Ctrl+9"]]
     .forEach(([t, v, kbd]) => add("Ir para", t, "página", () => go(v), v, kbd));
+  add("Ir para", "Área de trabalho", "tema do sistema, ícones, cursor, papel de parede, fontes", () => { S.CZ_MOD = "__desktop"; go("custom"); }, "desktop gnome kde wallpaper papel de parede cursor icones");
+  add("Ir para", "Inicialização", "apps que abrem no login", () => go("system"), "autostart login startup");
 
   for (const m of catalog().filter(x => x.supported)) {
     const on = enabled(m.id);

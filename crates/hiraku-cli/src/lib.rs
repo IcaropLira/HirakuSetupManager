@@ -67,6 +67,14 @@ USO:
                                       instala (Flathub primeiro quando há flatpak)
   hiraku apps remove|update <app>...  remove ou atualiza; sem app, update atualiza todos
   hiraku apps info <app>              fontes, permissões e dependências
+  hiraku desktop [list]               área de trabalho (GNOME/KDE): tema, ícones, cursor,
+                                      papel de parede, fontes, animações; valor atual de cada
+  hiraku desktop set <id> <valor>     muda uma (desfaz com hiraku undo)
+  hiraku startup [list]               apps que abrem no login (XDG autostart)
+  hiraku startup on|off|add|remove <app.desktop>
+                                      liga, desliga, põe (app instalado) ou tira
+  hiraku service [list] [--system]    serviços do usuário (systemd --user); --system só lista
+  hiraku service start|stop|restart|enable|disable <nome>
   hiraku theme [list]                 temas globais: kitty, Neovim, Vim e tmux combinando
   hiraku theme apply <tema>           aplica em tudo de uma vez (desfaz com hiraku undo)
   hiraku font [list]                  Nerd Fonts (instalada? em uso no kitty?)
@@ -146,6 +154,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         Some("history") => cmd_history(&args[1..]),
         Some("profile") | Some("perfil") => cmd_profile(&args[1..]),
         Some("apps") | Some("app") => cmd_apps(&args[1..]),
+        Some("desktop") => cmd_desktop(&args[1..]),
+        Some("startup") | Some("inicializacao") => cmd_startup(&args[1..]),
+        Some("service") | Some("services") | Some("servico") => cmd_service(&args[1..]),
         Some("theme") | Some("tema") => cmd_look(&args[1..], "theme"),
         Some("font") | Some("fonte") => cmd_look(&args[1..], "font"),
         Some("icons") | Some("icones") => cmd_look(&args[1..], "icons"),
@@ -1188,11 +1199,21 @@ fn cmd_undo(args: &[String], undo: bool) -> Result<(), String> {
             .entries()
             .iter()
             .rev()
-            .find(|e| e.undoable())
+            .find(|e| e.undoable() || e.system_undoable())
             .map(|e| e.id)
-            .ok_or("nenhuma mudança de preferências para desfazer")?,
+            .ok_or("nenhuma mudança para desfazer")?,
         None => return Err("uso: hiraku restore <n> (veja os números em hiraku history)".to_string()),
     };
+    // área de trabalho, inicialização, serviços: o hub sabe voltar cada coisa
+    if h.get(id).is_some_and(|e| e.system_undoable()) {
+        if !undo {
+            return Err("essa entrada mudou o sistema, não as preferências: use hiraku undo".into());
+        }
+        let mut services = hiraku_tui::services::Services::open(flags.registry.clone())?;
+        services.origin = "terminal".to_string();
+        println!("{}", services.system_undo(id)?);
+        return Ok(());
+    }
     let known = registry::load_dir(&registry_dir(&flags)?).map_err(|e| e.to_string())?;
     let refs: Vec<&Manifest> = known.iter().collect();
     let file = settings_path(&paths::config_dir(&env).ok_or("não foi possível determinar o diretório de configuração")?);
@@ -1588,6 +1609,114 @@ fn cmd_apps(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         Some(other) => Err(format!("hiraku apps {other}: use list, search, install, remove, update, pin, unpin, info ou flatpak")),
+    }
+}
+
+fn cmd_desktop(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    match args.first().map(String::as_str) {
+        None | Some("list") => {
+            let ov = services.desktop_overview();
+            println!("Área de trabalho: {}", ov.label);
+            if let Some(n) = &ov.note {
+                println!("{n}");
+            }
+            let mut sec = String::new();
+            for d in &ov.settings {
+                if d.section != sec {
+                    println!("\n{}", d.section);
+                    sec = d.section.clone();
+                }
+                let shown = d.choices.iter().find(|c| c.value == d.value).map_or(d.value.as_str(), |c| c.label.as_str());
+                println!("  {:<16} {:<28} {shown}", d.id, d.label);
+                if d.kind == "choice" && d.choices.len() <= 10 {
+                    println!("  {:<16} {:<28} opções: {}", "", "", d.choices.iter().map(|c| c.value.as_str()).collect::<Vec<_>>().join(", "));
+                }
+            }
+            if !ov.settings.is_empty() {
+                println!("\nMudar: hiraku desktop set <id> <valor>   (desfaz com hiraku undo)");
+            }
+            Ok(())
+        }
+        Some("set") => {
+            let id = args.get(1).ok_or("uso: hiraku desktop set <id> <valor>")?;
+            let value = args[2..].join(" ");
+            if value.is_empty() {
+                return Err("uso: hiraku desktop set <id> <valor>".into());
+            }
+            println!("{}", services.desktop_set(id, &value)?);
+            println!("Mudou de ideia? hiraku undo");
+            Ok(())
+        }
+        Some(o) => Err(format!("hiraku desktop {o}: use list ou set")),
+    }
+}
+
+fn cmd_startup(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    let id = || args.get(1).map(String::as_str).ok_or_else(|| "falta o app (ex.: discord.desktop; veja hiraku startup list)".to_string());
+    let msg = match args.first().map(String::as_str) {
+        None | Some("list") => {
+            for a in services.startup_list()? {
+                let origin = match a.origin.as_str() {
+                    "user" => "seu",
+                    "both" => "do sistema, ajustado",
+                    _ => "do sistema",
+                };
+                let mark = if a.enabled && a.applies { "●" } else { " " };
+                let extra = if a.applies { "" } else { " (não vale neste desktop)" };
+                println!("{mark} {:<40} {:<26} {origin}{extra}", a.id, a.name);
+            }
+            println!("\n● = abre no login. Ligar/desligar: hiraku startup on|off <app.desktop>; pôr um app: hiraku startup add <app.desktop>");
+            return Ok(());
+        }
+        Some("on") => services.startup_set(id()?, true)?,
+        Some("off") => services.startup_set(id()?, false)?,
+        Some("add") => services.startup_add(id()?)?,
+        Some("remove") => services.startup_remove(id()?)?,
+        Some("apps") => {
+            for a in services.installed_apps()? {
+                println!("  {:<48} {}", a.id, a.name);
+            }
+            return Ok(());
+        }
+        Some(o) => return Err(format!("hiraku startup {o}: use list, on, off, add, remove ou apps")),
+    };
+    println!("{msg}\nMudou de ideia? hiraku undo");
+    Ok(())
+}
+
+fn cmd_service(args: &[String]) -> Result<(), String> {
+    let mut services = hiraku_tui::services::Services::open(None)?;
+    services.origin = "terminal".to_string();
+    match args.first().map(String::as_str) {
+        None | Some("list") => {
+            let system = args.iter().any(|a| a == "--system");
+            for u in services.services_list(system)? {
+                let st = match (u.unit.active.as_str(), u.unit.state.as_str()) {
+                    ("active", _) => "rodando",
+                    ("failed", _) => "FALHOU",
+                    _ => "parado",
+                };
+                println!("  {:<38} {:<8} {:<10} {}", u.unit.unit, st, u.unit.state, u.unit.description);
+            }
+            if system {
+                println!("\n(serviços do sistema: só leitura aqui; mexer neles pede root e pode deixar o sistema sem rede, som ou login)");
+            }
+            Ok(())
+        }
+        Some(action @ ("start" | "stop" | "restart" | "enable" | "disable")) => {
+            let unit = args.get(1).ok_or("falta o serviço (veja hiraku service list)")?;
+            let unit = if unit.ends_with(".service") { unit.clone() } else { format!("{unit}.service") };
+            println!("{}", services.service_action(&unit, action)?);
+            if action != "restart" {
+                println!("Mudou de ideia? hiraku undo");
+            }
+            Ok(())
+        }
+        Some(o) => Err(format!("hiraku service {o}: use list, start, stop, restart, enable ou disable")),
     }
 }
 

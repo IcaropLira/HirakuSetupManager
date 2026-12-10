@@ -6,6 +6,7 @@
 pub mod advice;
 pub mod apps;
 pub mod bump;
+pub mod desktop;
 pub mod configs;
 pub mod configstate;
 pub mod elevate;
