@@ -100,6 +100,29 @@ cargo run -p hiraku-cli -- configure kitty --set style=solid --first-apply pendi
 cargo run -p hiraku-cli -- conflicts
 ```
 
+## Testes de interface
+
+A interface do app (`crates/hiraku-gui/ui`) roda no navegador com um backend simulado (o
+`MOCK` do `app.js`) no lugar do Tauri. Os testes em `crates/hiraku-gui/ui-tests` (Playwright)
+alimentam esse MOCK com o catálogo e as prévias **reais** do registry, gerados pelo mesmo
+código do app (`cargo run -p hiraku-hub --example mock_data`), e falham em qualquer erro de
+JavaScript da página.
+
+```sh
+npm install
+npx playwright install chromium        # uma vez (ou PW_CHROME=/caminho/do/chrome)
+npm run test:ui                        # gera target/ui-mock.json e roda tudo
+npx playwright test personalizar       # só um arquivo
+```
+
+Cobrem o assistente do começo ao fim, as abas e atalhos, ligar módulos, Personalizar (paleta
+do kitty, tema do Neovim sem mexer no Vim, estilos que se combinam, prévias de todos os
+temas, alias `vim=nvim`), conflitos, lembrar o sudo (consentimento, regra antiga), verificar
+integridade e desinstalar. O CI roda no job `ui` e guarda o relatório e o trace se falhar.
+
+Para ver a interface sem o Tauri: `python3 -m http.server -d crates/hiraku-gui/ui` e abra
+`index.html` (`?hub` pula o assistente; `&sudowide`, `&alias` simulam casos).
+
 ## Registry
 
 `registry/modules/` traz os módulos que o app instala. A lista completa, com plataformas, versões

@@ -43,6 +43,30 @@ jobs:
       - name: Vim e Neovim abrem sem erro
         run: python3 scripts/smoke-editors.py
 
+  # Testes de interface (Playwright): o app no Chromium com o backend simulado,
+  # alimentado pelo catálogo real do registry. Falha em qualquer erro de JavaScript.
+  ui:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Testes de interface
+        run: npm run test:ui
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ui-relatorio
+          path: |
+            target/ui-report
+            target/ui-results
+          retention-days: 7
+
   # docs/MODULOS.md é gerado dos manifests: falha se alguém mexer no registry e esquecer.
   docs:
     runs-on: ubuntu-22.04
