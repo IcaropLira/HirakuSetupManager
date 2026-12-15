@@ -11,9 +11,9 @@ discover = ["shell"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["hyperfine"]
 method = "release"
-version = "1.19.0"
+version = "2.0.0"
 url = "https://github.com/sharkdp/hyperfine/releases/download/v{version}/hyperfine-v{version}-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "825287143f397774093539ca2458854ab3735c0e8a1aaf075c22edce7d261556"
+sha256 = "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c"
 dest = "~/.local/share/hiraku/hyperfine"
 strip_components = 1
 bins = [{ src = "hyperfine", link = "~/.local/bin/hyperfine" }]
@@ -23,9 +23,9 @@ bump = { github = "sharkdp/hyperfine" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["hyperfine"]
 method = "release"
-version = "1.19.0"
+version = "2.0.0"
 url = "https://github.com/sharkdp/hyperfine/releases/download/v{version}/hyperfine-v{version}-aarch64-unknown-linux-gnu.tar.gz"
-sha256 = "7f9c0522e1acf869e0558e085c43f2cea3e30e4f7a4b7bc3d5540cbdee7b4273"
+sha256 = "f8244d1e17f8da23ee6b3ae2cdc04a6a185a450f6b74e09bff12e498038fcbc9"
 dest = "~/.local/share/hiraku/hyperfine"
 strip_components = 1
 bins = [{ src = "hyperfine", link = "~/.local/bin/hyperfine" }]

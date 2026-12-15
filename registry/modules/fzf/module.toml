@@ -11,9 +11,9 @@ discover = ["shell", "tmux", "vim"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["fzf"]
 method = "release"
-version = "0.75.0"
+version = "0.76.0"
 url = "https://github.com/junegunn/fzf/releases/download/v{version}/fzf-{version}-linux_amd64.tar.gz"
-sha256 = "0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da1314141c"
+sha256 = "7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5"
 dest = "~/.local/share/hiraku/fzf"
 bins = [{ src = "fzf", link = "~/.local/bin/fzf" }]
 bump = { github = "junegunn/fzf" }
@@ -22,9 +22,9 @@ bump = { github = "junegunn/fzf" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["fzf"]
 method = "release"
-version = "0.75.0"
+version = "0.76.0"
 url = "https://github.com/junegunn/fzf/releases/download/v{version}/fzf-{version}-linux_arm64.tar.gz"
-sha256 = "bd0717badb6a5620387e014bb94209aac4d9eab6ab77b5348eabb0833aeb4d59"
+sha256 = "1c392676742a34bbadbfd8d8b5223836016a6da9afdc35e6785e32d57d5e85b4"
 dest = "~/.local/share/hiraku/fzf"
 bins = [{ src = "fzf", link = "~/.local/bin/fzf" }]
 bump = { github = "junegunn/fzf" }

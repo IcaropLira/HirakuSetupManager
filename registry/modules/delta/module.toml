@@ -11,9 +11,9 @@ discover = ["lazygit", "shell", "nvim"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["delta"]
 method = "release"
-version = "0.18.2"
+version = "0.23.0"
 url = "https://github.com/dandavison/delta/releases/download/{version}/delta-{version}-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "b7ea845004762358a00ef9127dd9fd723e333c7e4b9cb1da220c3909372310ee"
+sha256 = "1472cad04c27ef25e986a04bdec77f8eb0c2ba3b1a8c9c0a5ac5440e2a10c17a"
 dest = "~/.local/share/hiraku/delta"
 strip_components = 1
 bins = [{ src = "delta", link = "~/.local/bin/delta" }]
@@ -23,9 +23,9 @@ bump = { github = "dandavison/delta", tag_prefix = "" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["delta"]
 method = "release"
-version = "0.18.2"
+version = "0.23.0"
 url = "https://github.com/dandavison/delta/releases/download/{version}/delta-{version}-aarch64-unknown-linux-gnu.tar.gz"
-sha256 = "adf7674086daa4582f598f74ce9caa6b70c1ba8f4a57d2911499b37826b014f9"
+sha256 = "372f3247b8a53201f254a914afebf168e56428d2bb4a2066c6cdf917c6a2ba21"
 dest = "~/.local/share/hiraku/delta"
 strip_components = 1
 bins = [{ src = "delta", link = "~/.local/bin/delta" }]

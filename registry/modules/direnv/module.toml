@@ -12,9 +12,9 @@ discover = ["shell"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["direnv"]
 method = "release"
-version = "2.35.0"
+version = "2.38.2"
 url = "https://github.com/direnv/direnv/releases/download/v{version}/direnv.linux-amd64"
-sha256 = "55c294f4376397c68b1f659f049fb104dc2ecd0fcb15a15949d7f748e3f70b66"
+sha256 = "148820a187930d36ca6a204504e5cdb30d8396cd1a97e64c3b3f10d793c11247"
 dest = "~/.local/share/hiraku/direnv"
 bins = [{ src = "direnv.linux-amd64", link = "~/.local/bin/direnv" }]
 bump = { github = "direnv/direnv" }
@@ -23,9 +23,9 @@ bump = { github = "direnv/direnv" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["direnv"]
 method = "release"
-version = "2.35.0"
+version = "2.38.2"
 url = "https://github.com/direnv/direnv/releases/download/v{version}/direnv.linux-arm64"
-sha256 = "b7b49853c7c822714a922a53d6dffded516f72b9a0324d029975a83662e065c2"
+sha256 = "ec2a32dbe2f19dd085bd9315a1b4ea88b55ec288aa7eabe8723490baf466cb23"
 dest = "~/.local/share/hiraku/direnv"
 bins = [{ src = "direnv.linux-arm64", link = "~/.local/bin/direnv" }]
 bump = { github = "direnv/direnv" }

@@ -11,9 +11,9 @@ discover = ["shell"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["lf"]
 method = "release"
-version = "r33"
+version = "r42"
 url = "https://github.com/gokcehan/lf/releases/download/{version}/lf-linux-amd64.tar.gz"
-sha256 = "912eec333b664c4f2500fdbebbf92bec4d316ff68e6a6e31bb61126c51a1f9e1"
+sha256 = "c6abe6c0c11a0a4ae89754884aad67de18decc113935cbc5eaa57dc0d1850fb4"
 dest = "~/.local/share/hiraku/lf"
 bins = [{ src = "lf", link = "~/.local/bin/lf" }]
 bump = { github = "gokcehan/lf", tag_prefix = "" }
@@ -22,9 +22,9 @@ bump = { github = "gokcehan/lf", tag_prefix = "" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["lf"]
 method = "release"
-version = "r33"
+version = "r42"
 url = "https://github.com/gokcehan/lf/releases/download/{version}/lf-linux-arm64.tar.gz"
-sha256 = "5e20663061be89bf5a99a38b604a0557731e26937c01fa6db22bbbf15f3f7b1d"
+sha256 = "b8095f4f9d2561340bea019a21ce5a7ac671f4c76402b7039732c003b6c03951"
 dest = "~/.local/share/hiraku/lf"
 bins = [{ src = "lf", link = "~/.local/bin/lf" }]
 bump = { github = "gokcehan/lf", tag_prefix = "" }

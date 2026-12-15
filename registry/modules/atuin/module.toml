@@ -12,9 +12,9 @@ discover = ["shell"]
 when = { os = "linux", arch = "x86_64" }
 provides = ["atuin"]
 method = "release"
-version = "18.4.0"
+version = "18.28.0"
 url = "https://github.com/atuinsh/atuin/releases/download/v{version}/atuin-x86_64-unknown-linux-musl.tar.gz"
-sha256 = "153f5e4bf0ed770bbb58b2ac3cce68e4be05bd785b9682a9686b1b642698426d"
+sha256 = "f497f5c9af88c45f2015683330d292939ede572283f86b11bf97102d221e0119"
 dest = "~/.local/share/hiraku/atuin"
 strip_components = 1
 bins = [{ src = "atuin", link = "~/.local/bin/atuin" }]
@@ -24,9 +24,9 @@ bump = { github = "atuinsh/atuin" }
 when = { os = "linux", arch = "aarch64" }
 provides = ["atuin"]
 method = "release"
-version = "18.4.0"
+version = "18.28.0"
 url = "https://github.com/atuinsh/atuin/releases/download/v{version}/atuin-aarch64-unknown-linux-musl.tar.gz"
-sha256 = "62617b359a182e1b9132f4b83478dfb0454f44de6c3cf35b5fde3ab92c851d04"
+sha256 = "8848770807b2a9916d644ab84353f6f897b00ed5f9607d9c06b00d24d48621ba"
 dest = "~/.local/share/hiraku/atuin"
 strip_components = 1
 bins = [{ src = "atuin", link = "~/.local/bin/atuin" }]
